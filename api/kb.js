@@ -51,13 +51,13 @@ async function load(token) {
       let stage = 'kb-applied';
       STAGES.forEach(s => { if (tags.includes(s[0])) stage = s[0]; }); // highest stage present wins
       stageCounts[stage]++;
-      if (tags.includes('kb-existing-aplgo')) existing++;
+      if (tags.includes('kb-aplgo-yes')) existing++;
       if (town) towns[town] = (towns[town] || 0) + 1;
       if (region) regions[region] = (regions[region] || 0) + 1;
       people.push({
         id: c.id,
         name: c.contactName || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        town, region, stage, existingAplgo: tags.includes('kb-existing-aplgo'), added: c.dateAdded || ''
+        town, region, stage, existingAplgo: tags.includes('kb-aplgo-yes'), added: c.dateAdded || ''
       });
     }
     const m = j.meta || {};

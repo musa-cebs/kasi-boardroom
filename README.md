@@ -17,7 +17,7 @@ Landing page and back office for the Kasi Boardroom Tour (Gauteng): Lerato Senne
 Without `GHL_TOKEN` the back office runs in sample mode with placeholder numbers.
 
 ## GoHighLevel tags
-Make applies `kasi-boardroom`, `kb-applied`, `kb-region-<region>` and optionally `kb-existing-aplgo` to each applicant.
+Make applies `kasi-boardroom`, `kb-applied`, `kb-region-<region>` and `kb-aplgo-yes` or `kb-aplgo-no` (already an APLGO distributor or not) to each applicant.
 The team moves people through the pipeline by adding tags in GoHighLevel:
 `kb-contacted`, `kb-shortlisted`, `kb-interviewed`, `kb-chosen`, `kb-waitlist`, `kb-joined-aplgo`, `kb-mentoring`.
 
