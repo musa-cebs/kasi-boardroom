@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Back Office | Kasi Boardroom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+:root{--bg:#000;--panel:#0e0b07;--panel2:#17120a;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--gold:#e0a826;--gold2:#f7dc7a;--gold3:#9a6a12;--dark:#1b1203;--ok:#6fcf97;--warn:#f2b84b;
+ --grad:linear-gradient(135deg,#9a6a12 0%,#e0a826 32%,#f9e58a 52%,#d39a1e 76%,#8a5a0b 100%);--display:'Cinzel','Times New Roman',serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);margin:0 0 .4em;line-height:1.2}
+h2{font-size:22px} h3{font-size:16px}
+p{margin:0 0 .8em} a{color:var(--gold2)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 18px;border-radius:999px;border:0;cursor:pointer;font-weight:700;color:var(--dark);background:var(--grad)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:13px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1.5px solid var(--gold3)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.in{width:100%;min-height:42px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#050403}
+.muted{color:var(--muted)} .small{font-size:13px}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+/* gate */
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(700px 400px at 70% 10%,rgba(224,168,38,.15),transparent 60%),#000}
+.gatebox{width:min(400px,100%);background:var(--panel);border:1px solid var(--gold3);border-radius:22px;padding:28px;text-align:center}
+.gatebox img{width:200px;margin:0 auto 14px;mix-blend-mode:lighten}
+.gatebox .in{margin:10px 0 12px;text-align:center}
+.err{margin:8px 0;padding:10px 12px;border-radius:10px;background:#2b0e0b;border:1px solid #7a2a22;color:#ffc9c2;font-size:14px}
+.err[hidden]{display:none}
+
+/* app shell */
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:#050403;position:sticky;top:0;z-index:1200}
+.bar img{height:38px;mix-blend-mode:lighten}
+.bar .ttl{font:700 15px var(--display);letter-spacing:.04em}
+.bar .sp{flex:1}
+.pill{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.pill.live{border-color:#2f6b4a;color:var(--ok)} .pill.sample{border-color:#7a5a12;color:var(--warn)}
+.tabs{display:flex;gap:6px;padding:10px 16px;overflow-x:auto;border-bottom:1px solid var(--line);background:#050403}
+.tab{flex:none;padding:9px 16px;border-radius:999px;border:1.5px solid var(--line);background:transparent;cursor:pointer;font-weight:600}
+.tab[aria-selected=true]{background:var(--grad);color:var(--dark);border-color:transparent}
+main{padding:16px;max-width:1500px;margin:0 auto}
+.banner{padding:10px 14px;border-radius:12px;background:#201808;border:1px solid #6a4d10;color:var(--gold2);font-size:13px;margin-bottom:12px}
+
+/* planner */
+.plan{display:grid;gap:14px}
+@media(min-width:1000px){.plan{grid-template-columns:minmax(0,1.7fr) minmax(340px,1fr);align-items:start}}
+.mapwrap{position:relative;border:1px solid var(--line);border-radius:18px;overflow:hidden}
+#map{height:min(68vh,640px);min-height:380px;background:#0b0905}
+.leaflet-tile-pane{filter:invert(100%) hue-rotate(180deg) brightness(92%) contrast(86%) saturate(55%)}
+.leaflet-container{font-family:var(--body)}
+.leaflet-control-attribution{background:rgba(0,0,0,.7)!important;color:#bbb!important} .leaflet-control-attribution a{color:var(--gold2)!important}
+.legend{position:absolute;left:10px;bottom:26px;z-index:500;background:rgba(0,0,0,.78);border:1px solid var(--line);border-radius:12px;padding:8px 12px;font-size:12px;display:grid;gap:4px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:-1px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px}
+.gps{border-color:var(--gold3);background:linear-gradient(180deg,var(--panel2),var(--panel))}
+.gps label{display:block;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--gold);font-weight:700;margin-bottom:6px}
+.fromto{display:grid;gap:8px;margin-bottom:10px}
+.ft{display:flex;gap:10px;align-items:center;font-size:14px} .ft b{color:var(--muted);font-weight:500;min-width:44px}
+.srch{display:flex;gap:8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{padding:7px 14px;border-radius:999px;border:1.5px solid var(--gold3);background:transparent;color:var(--gold2);cursor:pointer;font-weight:600;font-size:13px;min-height:36px}
+.chip[aria-pressed=true]{background:var(--grad);color:var(--dark);border-color:transparent}
+input[type=range]{width:100%;accent-color:var(--gold)}
+.cand{display:grid;grid-template-columns:34px 1fr;gap:12px;padding:12px;border:1.5px solid var(--line);border-radius:14px;margin-bottom:10px;cursor:pointer;background:#050403;text-align:left;width:100%}
+.cand[aria-pressed=true]{border-color:var(--gold);background:rgba(224,168,38,.08)}
+.rk{width:34px;height:34px;border-radius:50%;background:var(--grad);color:var(--dark);display:grid;place-items:center;font:800 15px var(--display)}
+.cand b{font-size:16px} .cand .m{font-size:13px;color:var(--muted);margin-top:2px}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:10px 0}
+.kv div{background:#050403;border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+.kv b{display:block;font:700 20px var(--display)} .kv span{font-size:12px;color:var(--muted)}
+.form2{display:grid;gap:10px;margin-top:10px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.empty{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--muted);text-align:center}
+
+/* pipeline */
+.pipe{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(220px,1fr))}
+.col{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px;min-height:140px}
+.col h3{display:flex;justify-content:space-between;align-items:baseline}
+.col h3 span{font:800 22px var(--display)}
+.person{padding:8px 10px;border-radius:10px;background:#050403;border:1px solid var(--line);margin-top:8px;font-size:14px}
+.person small{display:block;color:var(--muted)}
+/* tables / lists */
+.row{display:grid;gap:10px;grid-template-columns:44px 1fr auto;align-items:center;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:10px}
+.row .n{width:38px;height:38px;border-radius:50%;background:var(--grad);color:var(--dark);display:grid;place-items:center;font:800 16px var(--display)}
+.acts{display:flex;gap:6px;flex-wrap:wrap}
+.tpl{background:#050403;border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px}
+.tpl pre{white-space:pre-wrap;word-wrap:break-word;margin:8px 0;font:14px/1.5 var(--body);color:var(--ink)}
+.tpl h3{display:flex;justify-content:space-between;gap:8px;align-items:center}
+ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
+.check li{margin-bottom:6px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gatebox" id="gform">
+    <img src="../tour/logo.jpg" alt="Kasi Boardroom" width="200" height="113">
+    <h1 style="font-size:20px">Back Office</h1>
+    <p class="muted small">Enter the team password.</p>
+    <label for="pw" class="small muted" style="display:none">Team password</label>
+    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Team password" required>
+    <div class="err" id="gerr" role="alert" hidden></div>
+    <button class="btn" type="submit" style="width:100%">Sign in</button>
+  </form>
+</div>
+
+<div id="app" hidden>
+  <div class="bar">
+    <img src="../tour/logo.jpg" alt="Kasi Boardroom" width="68" height="38">
+    <span class="ttl">Back Office &middot; Gauteng Tour</span>
+    <span class="sp"></span>
+    <span class="pill sample" id="mode">Sample numbers</span>
+    <button class="btn ghost sm" id="refresh" type="button">Refresh</button>
+    <button class="btn ghost sm" id="out" type="button">Sign out</button>
+  </div>
+  <div class="tabs" role="tablist" aria-label="Back office views">
+    <button class="tab" role="tab" data-v="plan" aria-selected="true">Planner</button>
+    <button class="tab" role="tab" data-v="pipe" aria-selected="false">Pipeline</button>
+    <button class="tab" role="tab" data-v="itin" aria-selected="false">Itinerary</button>
+    <button class="tab" role="tab" data-v="outr" aria-selected="false">Outreach</button>
+  </div>
+
+  <main>
+    <!-- PLANNER -->
+    <section id="v-plan" role="tabpanel">
+      <div class="banner" id="banner"></div>
+      <div class="plan">
+        <div class="mapwrap">
+          <div id="map" role="application" aria-label="Map of Gauteng showing applicants and suggested hubs"></div>
+          <div class="legend" aria-hidden="true">
+            <span><i class="dot" style="background:#e8dcc0"></i>Town (size = applicants)</span>
+            <span><i class="dot" style="background:#e0a826"></i>Covered by a confirmed stop</span>
+            <span><i class="dot" style="background:#f7dc7a;outline:2px solid #1b1203"></i>Suggested hub</span>
+          </div>
+        </div>
+        <div>
+          <div class="panel gps">
+            <label for="dest">Where to next?</label>
+            <div class="fromto">
+              <div class="ft"><b>From</b><span id="fromname">Johannesburg CBD (base)</span></div>
+              <div class="srch">
+                <input class="in" id="dest" list="destlist" placeholder="Type a region or town, e.g. Soweto" autocomplete="off">
+                <button class="btn" id="go" type="button">Go</button>
+              </div>
+              <datalist id="destlist"></datalist>
+            </div>
+            <div class="chips" id="chips" role="group" aria-label="Regions"></div>
+            <div style="margin-top:14px">
+              <label for="reach" style="margin-bottom:2px">Reach around a hub: <span id="reachv">25</span> km</label>
+              <input type="range" id="reach" min="10" max="50" step="5" value="25">
+              <p class="muted small" style="margin:4px 0 0">People inside this circle are invited to that stop.</p>
+            </div>
+            <div class="err" id="perr" role="alert" hidden></div>
+          </div>
+          <div class="panel" id="cands" aria-live="polite"><div class="empty">Choose a destination above to see the best hubs.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PIPELINE -->
+    <section id="v-pipe" role="tabpanel" hidden>
+      <h2>Applicant pipeline</h2>
+      <p class="muted small" id="pipenote"></p>
+      <div style="max-width:260px;margin-bottom:12px"><label for="pf" class="small muted">Region</label><select class="in" id="pf"></select></div>
+      <div class="pipe" id="pipe"></div>
+    </section>
+
+    <!-- ITINERARY -->
+    <section id="v-itin" role="tabpanel" hidden>
+      <h2>Tour itinerary</h2>
+      <p class="muted small">Stops you confirm in the Planner appear here in order. Distances are straight-line estimates multiplied by 1.3 for roads. Stops are saved in this browser only.</p>
+      <div id="itin"></div>
+      <div class="acts" style="margin-top:8px"><button class="btn ghost sm" id="copyit" type="button">Copy itinerary as text</button><span class="small muted" id="copyok" role="status"></span></div>
+    </section>
+
+    <!-- OUTREACH -->
+    <section id="v-outr" role="tabpanel" hidden>
+      <h2>Outreach for a stop</h2>
+      <p class="muted small">Prepares the audience tag, message drafts and the GoHighLevel steps. Nothing is sent from here.</p>
+      <div style="max-width:360px;margin-bottom:12px"><label for="os" class="small muted">Stop</label><select class="in" id="os"></select></div>
+      <div id="outr"></div>
+    </section>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="../data/gauteng.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+function jget(k,d){try{var v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}}
+function jset(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}
+function fmt(n){return Math.round(n).toLocaleString('en-ZA');}
+function slug(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');}
+
+/* ---------- data ---------- */
+var D=window.KB,TOWNS=[],TBN={};
+D.regions.forEach(function(r){r.towns.forEach(function(t){var o={name:t[0],lat:t[1],lon:t[2],w:t[3],rid:r.id,rname:r.name};TOWNS.push(o);TBN[o.name]=o;});});
+var BASE={name:D.base.name,lat:D.base.lat,lon:D.base.lon};
+var KEYV='',live=null,R=25,dest=null,cands=[],selName=null,stops=jget('kb-stops',[]);
+function km(a,b){var r=Math.PI/180,dp=(b.lat-a.lat)*r,dl=(b.lon-a.lon)*r;var h=Math.sin(dp/2)*Math.sin(dp/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dl/2)*Math.sin(dl/2);return 12742*Math.asin(Math.sqrt(h));}
+function hash(s){var h=2166136261;for(var i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0)/4294967296;}
+function A(t){if(live)return live.towns[t.name]||0;return Math.round(t.w*18*(0.7+hash(t.name)*0.6));} /* sample numbers when GHL is not connected */
+function coveredBy(t){return stops.some(function(s){var h=TBN[s.hub];return h&&km(h,t)<=s.r;});}
+function prevPoint(){var s=stops[stops.length-1];return s&&TBN[s.hub]?TBN[s.hub]:BASE;}
+function saveStops(){jset('kb-stops',stops);}
+
+/* ---------- sign in ---------- */
+function api(){return fetch('/api/kb',{headers:{'x-team-key':KEYV}}).then(function(r){return r.json().then(function(j){return{status:r.status,body:j};});});}
+function showApp(){$('gate').hidden=true;$('app').hidden=false;init();}
+$('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw').value;var ge=$('gerr');ge.hidden=true;
+ api().then(function(res){
+  if(res.status===401){ge.textContent='Wrong password.';ge.hidden=false;return;}
+  if(res.status===503){ge.textContent=res.body.error||'Not set up yet.';ge.hidden=false;return;}
+  try{sessionStorage.setItem('kb-key',KEYV);}catch(x){}
+  applyData(res.body);showApp();
+ }).catch(function(){ge.textContent='Could not reach the server. Please try again.';ge.hidden=false;});});
+$('out').addEventListener('click',function(){try{sessionStorage.removeItem('kb-key');}catch(e){}location.reload();});
+$('refresh').addEventListener('click',function(){api().then(function(res){if(res.status===200){applyData(res.body);renderAll();}});});
+function applyData(b){live=b&&b.ghl?b:null;var m=$('mode');
+ if(live){m.textContent='Live from GoHighLevel';m.className='pill live';}else{m.textContent='Sample numbers';m.className='pill sample';}
+ $('banner').textContent=live?('Live applicant counts from GoHighLevel, updated '+new Date(live.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})+'. '+live.total+' applicants in total.'):
+  ((b&&(b.message||b.error))||'Sample mode.')+' Every number below is a placeholder until GoHighLevel is connected. Nothing is sent to anyone.';}
+try{var k0=sessionStorage.getItem('kb-key');if(k0){KEYV=k0;api().then(function(res){if(res.status===200){applyData(res.body);showApp();}else{try{sessionStorage.removeItem('kb-key');}catch(e){}}}).catch(function(){});}}catch(e){}
+
+/* ---------- map ---------- */
+var map,Lg={},needFit=false;
+function initMap(){
+ map=L.map('map',{zoomControl:true,attributionControl:true,zoomAnimation:false,fadeAnimation:false,markerZoomAnimation:false}).setView([-26.1,28.1],9);
+ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:18,attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
+ map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+ ['towns','reach','route','stops','cands'].forEach(function(n){Lg[n]=L.layerGroup().addTo(map);});
+}
+function numIcon(txt,cls){return L.divIcon({className:'',html:'<div style="width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 14px Cinzel,serif;'+cls+'">'+txt+'</div>',iconSize:[30,30],iconAnchor:[15,15]});}
+function drawMap(fit){
+ Object.keys(Lg).forEach(function(k){Lg[k].clearLayers();});
+ TOWNS.forEach(function(t){var a=A(t),cov=coveredBy(t);
+  var m=L.circleMarker([t.lat,t.lon],{radius:4+Math.sqrt(a)*0.55,color:cov?'#e0a826':'#e8dcc0',weight:1,fillColor:cov?'#e0a826':'#e8dcc0',fillOpacity:cov?0.75:0.45}).addTo(Lg.towns);
+  m.bindTooltip(esc(t.name)+' · '+fmt(a)+' applicants'+(cov?' · covered':''));
+  m.on('click',function(){setDest({type:'town',name:t.name});});});
+ var pts=[[BASE.lat,BASE.lon]];
+ stops.forEach(function(s,i){var h=TBN[s.hub];if(!h)return;pts.push([h.lat,h.lon]);
+  L.circle([h.lat,h.lon],{radius:s.r*1000,color:'#e0a826',weight:1,dashArray:'4 6',fillColor:'#e0a826',fillOpacity:.05}).addTo(Lg.reach);
+  L.marker([h.lat,h.lon],{icon:numIcon('S'+(i+1),'background:#000;color:#f7dc7a;border:2px solid #e0a826;'),title:'Stop '+(i+1)+': '+h.name}).addTo(Lg.stops);});
+ if(pts.length>1)L.polyline(pts,{color:'#e0a826',weight:3,dashArray:'8 8',opacity:.9}).addTo(Lg.route);
+ L.circleMarker([BASE.lat,BASE.lon],{radius:6,color:'#fff',weight:2,fillColor:'#000',fillOpacity:1}).bindTooltip('Base: '+esc(BASE.name)).addTo(Lg.route);
+ cands.forEach(function(c,i){var sel=c.t.name===selName;
+  var mk=L.marker([c.t.lat,c.t.lon],{icon:numIcon(i+1,'background:#f7dc7a;color:#1b1203;border:2px solid '+(sel?'#fff':'#1b1203')+';box-shadow:0 0 0 '+(sel?'4':'0')+'px rgba(224,168,38,.4);'),title:'Hub '+(i+1)+': '+c.t.name,zIndexOffset:1000}).addTo(Lg.cands);
+  mk.on('click',function(){selName=c.t.name;renderCands();drawMap(false);});
+  if(sel)L.circle([c.t.lat,c.t.lon],{radius:R*1000,color:'#f7dc7a',weight:2,fillColor:'#f7dc7a',fillOpacity:.1}).addTo(Lg.reach);});
+ if(fit&&$('v-plan').hidden){needFit=true;fit=false;}
+ if(fit){var b=[];if(cands.length){cands.forEach(function(c){b.push([c.t.lat,c.t.lon]);});var s=cands.filter(function(c){return c.t.name===selName;})[0];if(s){var dlat=R/111,dlon=R/(111*Math.cos(s.t.lat*Math.PI/180));b.push([s.t.lat+dlat,s.t.lon+dlon],[s.t.lat-dlat,s.t.lon-dlon]);}}
+  if(b.length)map.fitBounds(L.latLngBounds(b),{padding:[40,40],maxZoom:11,animate:false});else map.setView([-26.1,28.1],9,{animate:false});}
+}
+
+/* ---------- planner logic ---------- */
+function suggest(){
+ if(!dest){cands=[];selName=null;return;}
+ var pool;
+ if(dest.type==='region')pool=TOWNS.filter(function(t){return t.rid===dest.id;});
+ else{var c=TBN[dest.name];pool=TOWNS.filter(function(t){return km(c,t)<=45;});}
+ var prev=prevPoint();
+ cands=pool.filter(function(h){return !stops.some(function(s){return s.hub===h.name;});}).map(function(h){
+  var reach=0,fresh=0,n=0;
+  TOWNS.forEach(function(t){if(km(h,t)<=R){var a=A(t);reach+=a;n++;if(!coveredBy(t))fresh+=a;}});
+  var drive=km(prev,h)*1.3;
+  return{t:h,reach:reach,fresh:fresh,drive:drive,mins:Math.round(drive),n:n,score:fresh-0.1*drive};
+ }).sort(function(a,b){return b.score-a.score;}).slice(0,5);
+ selName=cands.length?cands[0].t.name:null;
+}
+function setDest(d){dest=d;var lab=d.type==='region'?(D.regions.filter(function(r){return r.id===d.id;})[0]||{}).name:d.name;
+ $('dest').value=lab||'';Array.prototype.forEach.call($('chips').children,function(c){c.setAttribute('aria-pressed',d.type==='region'&&c.getAttribute('data-r')===d.id);});
+ $('perr').hidden=true;suggest();renderCands();drawMap(true);}
+function findDest(q){q=q.trim().toLowerCase();if(!q)return null;
+ var r=D.regions.filter(function(x){return x.name.toLowerCase()===q;})[0];if(r)return{type:'region',id:r.id};
+ var t=TOWNS.filter(function(x){return x.name.toLowerCase()===q;})[0];if(t)return{type:'town',name:t.name};
+ r=D.regions.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1;})[0];if(r)return{type:'region',id:r.id};
+ t=TOWNS.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1;})[0];if(t)return{type:'town',name:t.name};
+ return null;}
+$('go').addEventListener('click',function(){var d=findDest($('dest').value);if(!d){$('perr').textContent='We could not find that place. Try a region (for example Tshwane) or a town (for example Soweto).';$('perr').hidden=false;return;}setDest(d);});
+$('dest').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('go').click();}});
+$('reach').addEventListener('input',function(){R=+this.value;$('reachv').textContent=R;suggest();renderCands();drawMap(false);});
+
+function venuesFor(town){var custom=jget('kb-venues',[]);return D.venues.concat(custom).filter(function(v){return v.town===town;});}
+function renderCands(){
+ var el=$('cands');$('fromname').textContent=prevPoint().name+(stops.length?' (last stop)':' (base)');
+ if(!dest){el.innerHTML='<div class="empty">Choose a destination above to see the best hubs.</div>';return;}
+ if(!cands.length){el.innerHTML='<div class="empty">No more hubs to suggest here. Every town in this area already has a stop, or try a wider destination.</div>';return;}
+ var h='<h3>Best hubs for '+esc(dest.type==='region'?(D.regions.filter(function(r){return r.id===dest.id;})[0]||{}).name:dest.name)+'</h3><p class="muted small">Ranked by applicants not yet covered by a confirmed stop, less a small penalty for drive distance.</p>';
+ cands.forEach(function(c,i){var sel=c.t.name===selName;
+  h+='<button type="button" class="cand" data-n="'+esc(c.t.name)+'" aria-pressed="'+sel+'"><span class="rk">'+(i+1)+'</span><span><b>'+esc(c.t.name)+'</b> <span class="muted small">'+esc(c.t.rname)+'</span><div class="m">'+fmt(c.reach)+' applicants within '+R+' km, '+fmt(c.fresh)+' not yet covered · about '+Math.round(c.drive)+' km, ~'+c.mins+' min from '+esc(prevPoint().name)+'</div></span></button>';});
+ var s=cands.filter(function(c){return c.t.name===selName;})[0];
+ if(s){var inR=TOWNS.filter(function(t){return km(s.t,t)<=R;}).sort(function(a,b){return A(b)-A(a);});
+  var vs=venuesFor(s.t.name);
+  h+='<div class="panel" style="margin:12px 0 0"><h3>'+esc(s.t.name)+'</h3><div class="kv"><div><b>'+fmt(s.reach)+'</b><span>applicants in reach</span></div><div><b>'+inR.length+'</b><span>towns in reach</span></div></div>'+
+   '<p class="small muted">Towns in reach: '+inR.slice(0,8).map(function(t){return esc(t.name)+' ('+fmt(A(t))+')';}).join(', ')+(inR.length>8?' and '+(inR.length-8)+' more':'')+'.</p>'+
+   '<div class="form2"><div><label class="small muted" for="cv">Venue</label><input class="in" id="cv" list="vlist" placeholder="'+(vs.length?'Pick a candidate or type a venue':'Type the venue name (TBC if unknown)')+'" value="'+(vs[0]?esc(vs[0].name):'')+'"><datalist id="vlist">'+vs.map(function(v){return '<option value="'+esc(v.name)+'">';}).join('')+'</datalist>'+
+   (vs.length?'<p class="small muted" style="margin:4px 0 0">Candidate venues are unverified. Confirm availability, capacity and cost before you commit.</p>':'<p class="small muted" style="margin:4px 0 0">No candidate venues saved for this town yet.</p>')+'</div>'+
+   '<div class="g2"><div><label class="small muted" for="cd">Date</label><input class="in" id="cd" type="date"></div><div><label class="small muted" for="ct">Start time</label><input class="in" id="ct" type="time" value="09:00"></div></div>'+
+   '<button class="btn" id="confirm" type="button">Confirm this stop</button><div class="err" id="cerr" role="alert" hidden></div></div></div>';}
+ el.innerHTML=h;}
+$('cands').addEventListener('click',function(e){
+ var b=e.target.closest('.cand');if(b){selName=b.getAttribute('data-n');renderCands();drawMap(false);var c=cands.filter(function(x){return x.t.name===selName;})[0];if(c)map.panTo([c.t.lat,c.t.lon],{animate:false});return;}
+ if(e.target.id==='confirm'){var c2=cands.filter(function(x){return x.t.name===selName;})[0];if(!c2)return;
+  var v=($('cv').value||'').trim()||'Venue TBC',d=$('cd').value||'',t=$('ct').value||'';
+  if(d&&new Date(d+'T00:00:00')<new Date(new Date().toDateString())){var er=$('cerr');er.textContent='That date is in the past. Pick a future date, or leave it blank to set later.';er.hidden=false;return;}
+  var known=venuesFor(c2.t.name).some(function(x){return x.name===v;});
+  if(!known&&v!=='Venue TBC'){var cu=jget('kb-venues',[]);cu.push({town:c2.t.name,name:v,note:'Added by team.'});jset('kb-venues',cu);}
+  stops.push({id:Date.now(),hub:c2.t.name,region:c2.t.rname,venue:v,date:d,time:t,r:R,reach:c2.reach,fresh:c2.fresh,status:'planned'});
+  saveStops();dest=null;cands=[];selName=null;$('dest').value='';Array.prototype.forEach.call($('chips').children,function(x){x.setAttribute('aria-pressed','false');});
+  $('cands').innerHTML='<div class="empty"><b>Stop '+stops.length+' confirmed: '+esc(c2.t.name)+'.</b><br>See the Itinerary tab, then prepare its outreach in the Outreach tab. Pick the next destination to keep planning.</div>';
+  $('fromname').textContent=c2.t.name+' (last stop)';drawMap(false);renderAll();}});
+var ch='';D.regions.forEach(function(r){ch+='<button type="button" class="chip" data-r="'+r.id+'" aria-pressed="false">'+esc(r.name)+'</button>';});$('chips').innerHTML=ch;
+$('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)setDest({type:'region',id:b.getAttribute('data-r')});});
+var dl='';D.regions.forEach(function(r){dl+='<option value="'+esc(r.name)+'">';});TOWNS.forEach(function(t){dl+='<option value="'+esc(t.name)+'">';});$('destlist').innerHTML=dl;
+
+/* ---------- pipeline ---------- */
+function renderPipe(){
+ var sel=$('pf');if(!sel.options.length){sel.innerHTML='<option value="">All regions</option>'+D.regions.map(function(r){return '<option>'+esc(r.name)+'</option>';}).join('')+'<option>Outside Gauteng</option>';}
+ var f=sel.value,el=$('pipe'),stages=[['kb-applied','Applied'],['kb-contacted','Contacted'],['kb-shortlisted','Shortlisted'],['kb-interviewed','Interviewed'],['kb-chosen','Chosen'],['kb-waitlist','Waitlist'],['kb-joined-aplgo','Joined APLGO'],['kb-mentoring','In mentoring']];
+ if(!live){var tot=0;TOWNS.forEach(function(t){if(!f||t.rname===f)tot+=A(t);});var sh=[.55,.2,.12,.07,.03,.01,.01,.01];
+  $('pipenote').textContent='Sample mode: counts are placeholders and no names are shown. Connect GoHighLevel to see real applicants.';
+  el.innerHTML=stages.map(function(s,i){return '<div class="col"><h3>'+s[1]+'<span>'+fmt(tot*sh[i])+'</span></h3><p class="muted small">Sample count</p></div>';}).join('');return;}
+ $('pipenote').textContent='Stages come from the tags your team applies in GoHighLevel: '+stages.map(function(s){return s[0];}).join(', ')+'. Names only are shown here. Open the contact in GoHighLevel to reach them.';
+ var by={};stages.forEach(function(s){by[s[0]]=[];});
+ live.people.forEach(function(p){if(f&&p.region!==f)return;(by[p.stage]||by['kb-applied']).push(p);});
+ el.innerHTML=stages.map(function(s){var l=by[s[0]];return '<div class="col"><h3>'+s[1]+'<span>'+l.length+'</span></h3>'+l.slice(0,40).map(function(p){return '<div class="person">'+esc(p.name)+'<small>'+esc(p.town||'Town not given')+(p.region?' · '+esc(p.region):'')+(p.existingAplgo?' · existing APLGO':'')+'</small></div>';}).join('')+(l.length>40?'<p class="muted small" style="margin-top:8px">+ '+(l.length-40)+' more in GoHighLevel</p>':'')+(l.length?'':'<p class="muted small">Nobody here yet.</p>')+'</div>';}).join('');}
+$('pf').addEventListener('change',renderPipe);
+
+/* ---------- itinerary ---------- */
+function dstr(s){if(!s.date)return 'Date to be set';var d=new Date(s.date+'T00:00:00');return d.toLocaleDateString('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'})+(s.time?' at '+s.time:'');}
+function renderItin(){
+ var el=$('itin');if(!stops.length){el.innerHTML='<div class="empty">No stops yet. Use the Planner to choose a destination and confirm a hub.</div>';return;}
+ var prev=BASE;
+ el.innerHTML=stops.map(function(s,i){var h=TBN[s.hub],leg=h?km(prev,h)*1.3:0;if(h)prev=h;
+  return '<div class="row"><div class="n">'+(i+1)+'</div><div><b>'+esc(s.hub)+'</b> <span class="muted small">'+esc(s.region)+'</span><div class="small muted">'+esc(dstr(s))+' · '+esc(s.venue)+'</div><div class="small muted">About '+Math.round(leg)+' km from the previous point · '+fmt(s.reach)+' applicants in a '+s.r+' km reach</div>'+
+  '<div class="small" style="margin-top:6px"><label class="muted" for="st'+i+'">Status </label><select class="in" style="width:auto;min-height:34px;padding:4px 8px" id="st'+i+'" data-i="'+i+'">'+[['planned','Planned'],['outreach-approved','Outreach approved'],['done','Interviews done']].map(function(o){return '<option value="'+o[0]+'"'+(s.status===o[0]?' selected':'')+'>'+o[1]+'</option>';}).join('')+'</select></div></div>'+
+  '<div class="acts"><button class="btn ghost sm" data-up="'+i+'" aria-label="Move stop up"'+(i?'':' disabled')+'>Up</button><button class="btn ghost sm" data-dn="'+i+'" aria-label="Move stop down"'+(i<stops.length-1?'':' disabled')+'>Down</button><button class="btn ghost sm" data-rm="'+i+'" aria-label="Remove stop">Remove</button></div></div>';}).join('');}
+$('itin').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;var i;
+ if(b.hasAttribute('data-up')){i=+b.getAttribute('data-up');if(i>0){var t=stops[i];stops[i]=stops[i-1];stops[i-1]=t;}}
+ else if(b.hasAttribute('data-dn')){i=+b.getAttribute('data-dn');if(i<stops.length-1){var t2=stops[i];stops[i]=stops[i+1];stops[i+1]=t2;}}
+ else if(b.hasAttribute('data-rm')){i=+b.getAttribute('data-rm');if(confirm('Remove stop '+(i+1)+' ('+stops[i].hub+')?'))stops.splice(i,1);else return;}
+ else return;
+ saveStops();renderAll();drawMap(false);});
+$('itin').addEventListener('change',function(e){var s=e.target;if(s.hasAttribute('data-i')){stops[+s.getAttribute('data-i')].status=s.value;saveStops();renderOut();}});
+$('copyit').addEventListener('click',function(){var tx='Kasi Boardroom Tour: Gauteng itinerary\n'+stops.map(function(s,i){return (i+1)+'. '+s.hub+' ('+s.region+'): '+dstr(s)+', '+s.venue;}).join('\n');
+ var ok=function(){$('copyok').textContent='Copied.';},no=function(){$('copyok').textContent='Could not copy. Select the text manually.';};
+ try{navigator.clipboard.writeText(tx).then(ok,no);}catch(x){no();}});
+
+/* ---------- outreach ---------- */
+function renderOut(){
+ var sel=$('os'),cur=sel.value;sel.innerHTML=stops.map(function(s,i){return '<option value="'+i+'">'+(i+1)+'. '+esc(s.hub)+' ('+esc(dstr(s))+')</option>';}).join('');if(cur&&stops[+cur])sel.value=cur;
+ var el=$('outr');if(!stops.length){el.innerHTML='<div class="empty">Confirm a stop in the Planner first.</div>';return;}
+ var s=stops[+sel.value||0],h=TBN[s.hub];if(!h){el.innerHTML='';return;}
+ var inR=TOWNS.filter(function(t){return km(h,t)<=s.r;}),audience=inR.reduce(function(a,t){return a+A(t);},0),tag='kb-stop-'+slug(s.hub);
+ var when=s.date?dstr(s):'[date to be confirmed]',link=location.origin+'/';
+ var T=[
+  ['WhatsApp invite (to contacts who agreed to marketing messages)','Hi {{contact.first_name}}, it\'s the Kasi Boardroom team. Lerato Sennelo will be in '+s.hub+' on '+when+' at '+s.venue+' to meet and interview applicants for the 20 free mentorship places. You applied, so we would love to see you there. Reply YES to book your interview time. Reply STOP to opt out.'],
+  ['SMS invite','Kasi Boardroom: Lerato Sennelo is in '+s.hub+' on '+when+' at '+s.venue+'. Reply YES to book your interview. Reply STOP to opt out.'],
+  ['Reminder (day before)','Hi {{contact.first_name}}, see you tomorrow! Kasi Boardroom interviews: '+s.venue+', '+s.hub+', '+(s.time||'time to be confirmed')+'. Please arrive 15 minutes early and bring your ID. Interviews are filmed and we will ask for your written consent first. Reply STOP to opt out.'],
+  ['Social post (Facebook, TikTok, Instagram)','The Kasi Boardroom Tour is coming to '+s.hub+'! Lerato Sennelo will meet and interview applicants for 20 free mentorship places. Applying is free. Selected applicants join the APLGO business. No earnings are promised. Apply: '+link]
+ ];
+ var ap=s.status==='outreach-approved';
+ el.innerHTML='<div class="panel"><h3>Audience</h3><div class="kv"><div><b>'+fmt(audience)+'</b><span>'+(live?'applicants':'sample applicants')+' within '+s.r+' km</span></div><div><b>'+inR.length+'</b><span>towns in reach</span></div></div>'+
+  '<p class="small">Towns: '+inR.map(function(t){return esc(t.name);}).join(', ')+'.</p><p class="small">GoHighLevel tag for this stop: <b>'+tag+'</b></p>'+
+  '<div class="acts"><button class="btn'+(ap?' ghost':'')+'" id="appr" type="button">'+(ap?'Outreach approved. Tap to undo':'Mark outreach as approved')+'</button></div><p class="small muted" style="margin-top:8px">Approving only records your decision here. It does not send anything.</p></div>'+
+  '<div class="panel"><h3>Message drafts</h3>'+T.map(function(t,i){return '<div class="tpl"><h3>'+esc(t[0])+'<button class="btn ghost sm" data-cp="'+i+'" type="button">Copy</button></h3><pre>'+esc(t[1])+'</pre></div>';}).join('')+
+  '<p class="small muted">{{contact.first_name}} is a GoHighLevel merge field. Edit the wording freely, but keep the opt-out line and avoid any income claims.</p></div>'+
+  '<div class="panel"><h3>Run it in GoHighLevel</h3><ol class="steps"><li>Find contacts whose town is one of the towns above and who carry the tag <b>kasi-boardroom</b>.</li><li>Keep only those who agreed to marketing messages.</li><li>Add the tag <b>'+tag+'</b> to them.</li><li>Create a workflow triggered by that tag: invite, then a reply handler to book interview slots, then the day-before reminder.</li><li>For WhatsApp, submit each message to Meta as a template and wait for approval before use.</li></ol></div>'+
+  '<div class="panel"><h3>Compliance checklist</h3><ul class="check"><li>Only contact people who gave marketing consent, and include an opt-out line.</li><li>Do not mention earnings or income. Keep to "free mentorship" and "applications".</li><li>State that selected applicants join the APLGO business.</li><li>Get written consent from every person before filming.</li><li>Do not target ads by health, financial hardship or other sensitive traits. Use location and age only.</li></ul></div>';
+ el._tpl=T;}
+$('os').addEventListener('change',renderOut);
+$('outr').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;
+ if(b.id==='appr'){var s=stops[+$('os').value||0];s.status=s.status==='outreach-approved'?'planned':'outreach-approved';saveStops();renderOut();renderItin();return;}
+ if(b.hasAttribute('data-cp')){var tx=$('outr')._tpl[+b.getAttribute('data-cp')][1];try{navigator.clipboard.writeText(tx).then(function(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy';},1500);});}catch(x){}}});
+
+/* ---------- tabs ---------- */
+function show(v){['plan','pipe','itin','outr'].forEach(function(n){$('v-'+n).hidden=n!==v;});
+ Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.setAttribute('aria-selected',t.getAttribute('data-v')===v);});
+ if(v==='plan'&&map)setTimeout(function(){map.invalidateSize();if(needFit){needFit=false;drawMap(true);}},50);}
+Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(t){t.addEventListener('click',function(){show(t.getAttribute('data-v'));});});
+function renderAll(){renderPipe();renderItin();renderOut();renderCands();}
+var inited=false;
+function init(){if(inited)return;inited=true;initMap();drawMap(true);renderAll();}
+})();
+</script>
+</body>
+</html>

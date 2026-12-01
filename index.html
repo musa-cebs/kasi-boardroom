@@ -1,0 +1,370 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><!-- remove before public launch -->
+<meta name="theme-color" content="#000000">
+<title>Kasi Boardroom Tour | Apply for free mentorship</title>
+<meta name="description" content="The Kasi Boardroom Tour is coming to Gauteng. Lerato Sennelo will meet, interview and personally mentor 20 people, free of charge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Look: black and gold, taken from the Kasi Boardroom crown logo. Gold is for emphasis only; body text stays cream on black. */
+:root{
+  --bg:#000; --panel:#0e0b07; --panel2:#17120a; --ink:#f6efdc; --muted:#c2b794; --line:#2e2414;
+  --gold:#e0a826; --gold2:#f7dc7a; --gold3:#9a6a12; --dark:#1b1203;
+  --grad:linear-gradient(135deg,#9a6a12 0%,#e0a826 32%,#f9e58a 52%,#d39a1e 76%,#8a5a0b 100%);
+  --display:'Cinzel','Times New Roman',serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;display:block}
+a{color:var(--gold2)}
+.wrap{width:min(1080px,100% - 32px);margin-inline:auto}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0 0 .5em;letter-spacing:.01em}
+h2{font-size:clamp(26px,5vw,40px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 1em}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border-radius:999px;border:0;cursor:pointer;
+  font:700 16px/1 var(--body);letter-spacing:.02em;color:var(--dark);background:var(--grad);text-decoration:none;box-shadow:0 6px 24px rgba(224,168,38,.28);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(224,168,38,.4)}
+.btn:focus-visible,.opt:focus-visible,.chk:focus-visible,.stp:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1.5px solid var(--gold3);box-shadow:none}
+.btn.ghost:hover{background:rgba(224,168,38,.1)}
+.btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.tbc{border-bottom:1.5px dashed var(--gold);color:var(--gold2)} /* placeholder still to be confirmed */
+
+/* ribbon */
+.ribbon{overflow:hidden;white-space:nowrap;background:var(--grad);color:var(--dark);font:700 13px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;padding:11px 0}
+.ribbon span{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}
+@keyframes scroll{to{transform:translateX(-100%)}}
+
+/* hero */
+.hero{position:relative;padding:44px 0 64px;background:radial-gradient(900px 480px at 78% 12%,rgba(224,168,38,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(154,106,18,.18),transparent 60%),#000}
+.hero .wrap{display:grid;gap:40px;align-items:center}
+@media(min-width:900px){.hero .wrap{grid-template-columns:1.1fr .9fr}}
+.logo{width:min(300px,70%);margin:0 0 22px;mix-blend-mode:lighten}
+h1{font-size:clamp(34px,7.2vw,64px);font-weight:800;margin-bottom:.35em}
+.lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.phone{justify-self:center;width:min(300px,78vw);aspect-ratio:9/16;border-radius:34px;padding:8px;background:linear-gradient(160deg,#6b4a0d,#e0a826 40%,#7d5309);box-shadow:0 30px 80px rgba(224,168,38,.22),0 0 0 1px #3a2a0a;position:relative}
+.phone .screen{position:relative;width:100%;height:100%;border-radius:27px;overflow:hidden;background:#000}
+.phone video{width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:var(--grad);cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 30px rgba(0,0,0,.55)}
+.play svg{width:34px;height:34px;margin-left:5px;fill:var(--dark)}
+.play[hidden]{display:none}
+.vcap{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.85));font:600 13px/1.3 var(--body);color:var(--gold2);text-align:center;pointer-events:none}
+.vcap[hidden]{display:none}
+
+/* sections */
+section{padding:64px 0;border-top:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:36px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 12px;text-align:center}
+.stat b{display:block;font:800 clamp(28px,6vw,44px)/1 var(--display)}
+.stat span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.cards{display:grid;gap:14px;margin-top:28px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card .no{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:var(--dark);font:800 16px var(--display);margin-bottom:14px}
+.card p{color:var(--muted);margin:0;font-size:16px}
+.steps{display:grid;gap:10px;margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.stp{display:flex;align-items:center;gap:12px;text-align:left;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;font:600 16px/1.2 var(--body)}
+.stp .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1.5px solid var(--gold3);color:var(--gold2);font:800 15px var(--display)}
+.stp[aria-pressed=true]{border-color:var(--gold);background:var(--panel2)}
+.stp[aria-pressed=true] .n{background:var(--grad);color:var(--dark);border-color:transparent}
+.stpd{margin-top:14px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:18px;min-height:96px;color:var(--ink)}
+.regions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{border:1.5px solid var(--gold3);background:transparent;color:var(--gold2);border-radius:999px;padding:10px 18px;font:600 15px var(--body);cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--grad);color:var(--dark);border-color:transparent}
+.towns{margin-top:16px;color:var(--muted);min-height:3.4em}
+.notice{background:var(--panel);border:1px solid var(--gold3);border-radius:20px;padding:26px}
+.notice ul{margin:12px 0 0;padding-left:1.2em;color:var(--ink)} .notice li{margin-bottom:8px}
+
+/* form */
+.formbox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold3);border-radius:26px;padding:clamp(20px,4vw,38px);margin-top:26px;scroll-margin-top:16px}
+.wz-top{display:flex;justify-content:space-between;gap:12px;font:600 13px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.wz-bar{height:6px;border-radius:99px;background:var(--line);margin:10px 0 24px;overflow:hidden}.wz-bar i{display:block;height:100%;background:var(--grad);transition:width .25s}
+.wz-q{font-size:clamp(22px,4.4vw,30px);margin:0 0 8px}
+.hint{color:var(--muted);font-size:15px;margin:0 0 14px}
+.big{width:100%;min-height:56px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:500 18px var(--body)}
+.big::placeholder{color:#7d7254} textarea.big{min-height:150px;resize:vertical}
+select.big{appearance:auto}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.opt{min-height:54px;padding:12px 16px;text-align:left;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:600 16px/1.25 var(--body);cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(224,168,38,.12);color:var(--gold2)}
+.checks{display:grid;gap:10px}
+.chk{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:500 15px/1.4 var(--body);cursor:pointer}
+.chk i{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--gold3);margin-top:1px;display:grid;place-items:center}
+.chk[aria-pressed=true]{border-color:var(--gold)} .chk[aria-pressed=true] i{background:var(--grad);border-color:transparent}
+.chk[aria-pressed=true] i::after{content:"";width:6px;height:11px;border:solid var(--dark);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk b{color:var(--gold2);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-left:4px}
+.chk em{color:var(--muted);font-size:12px;font-style:normal;text-transform:uppercase;letter-spacing:.08em;margin-left:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.err{margin-top:14px;padding:12px 14px;border-radius:12px;background:#2b0e0b;border:1px solid #7a2a22;color:#ffc9c2;font-size:15px}
+.err[hidden]{display:none}
+.link{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;font:600 15px var(--body);padding:10px 4px}
+.done h2{margin-bottom:.3em}
+.fab{position:fixed;z-index:20;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.6)}
+.fab[hidden]{display:none}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;padding:16px 18px;font:600 17px var(--body);list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--gold);font-size:22px;line-height:1} details[open] summary::after{content:"\2212"}
+details p{padding:0 18px 16px;margin:0;color:var(--muted)}
+.fine{font-size:14px;color:var(--muted)}.fine b{color:var(--ink)}
+footer{padding:40px 0 90px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wrap{display:grid;gap:10px}
+@media(prefers-reduced-motion:reduce){.ribbon span{animation:none;padding-left:0}html{scroll-behavior:auto}.btn{transition:none}}
+</style>
+</head>
+<body>
+
+<div class="ribbon" aria-hidden="true"><span id="rb"></span></div>
+
+<header class="hero">
+  <div class="wrap">
+    <div>
+      <img class="logo" src="tour/logo.jpg" alt="Kasi Boardroom" width="320" height="181">
+      <p class="eyebrow">The Kasi Boardroom Tour &middot; Gauteng</p>
+      <h1><span class="gold">Every empire begins with the sale.</span></h1>
+      <p class="lead">Lerato Sennelo is coming to your part of Gauteng. He will meet, interview and personally mentor <b>20 people</b>, free of charge, using the same system that helped him build his own business.</p>
+      <div class="cta">
+        <a class="btn" href="#apply">Apply now</a>
+        <a class="btn ghost" href="#how">How it works</a>
+      </div>
+      <p class="fine" style="margin-top:18px">Applying is free. Selected applicants join the APLGO business to take up a place. <a href="#before">Read this first.</a></p>
+    </div>
+    <div class="phone">
+      <div class="screen">
+        <video id="vid" preload="metadata" playsinline poster="tour/poster.jpg" aria-label="A message from Lerato Sennelo about the Kasi Boardroom Tour">
+          <source src="tour/promo.mp4" type="video/mp4">
+        </video>
+        <button class="play" id="play" type="button" aria-label="Play the message from Lerato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg></button>
+        <div class="vcap" id="vcap">Watch Lerato's message</div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+<section aria-labelledby="what">
+  <div class="wrap">
+    <p class="eyebrow">What this is</p>
+    <h2 id="what">Not just a business. <span class="gold">A new way to think.</span></h2>
+    <p class="lead">Sales is the cornerstone of entrepreneurship. When you learn to sell, you build the most important skill for your own empire. The tour is how Lerato finds the people he wants to teach it to.</p>
+    <div class="stats">
+      <div class="stat"><b class="gold">20</b><span>places</span></div>
+      <div class="stat"><b class="gold">Free</b><span>mentoring by Lerato</span></div>
+      <div class="stat"><b class="gold">5</b><span>Gauteng regions</span></div>
+    </div>
+    <div class="cards">
+      <div class="card"><div class="no">1</div><h3>Mindset</h3><p>Sell yourself first: your dreams, your potential and the possibility of a different life.</p></div>
+      <div class="card"><div class="no">2</div><h3>Confidence</h3><p>Learn to stand up, speak up and be heard in any room.</p></div>
+      <div class="card"><div class="no">3</div><h3>Communicating value</h3><p>Explain what you offer in a way people understand and want.</p></div>
+      <div class="card"><div class="no">4</div><h3>The fundamentals</h3><p>Practical selling skills you apply in a real business, with Lerato guiding you.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" aria-labelledby="howh">
+  <div class="wrap">
+    <p class="eyebrow">How it works</p>
+    <h2 id="howh">Four steps. <span class="gold">One chance.</span></h2>
+    <p class="hint">Tap a step.</p>
+    <div class="steps" id="steps"></div>
+    <div class="stpd" id="stpd" role="status" aria-live="polite"></div>
+  </div>
+</section>
+
+<section aria-labelledby="where">
+  <div class="wrap">
+    <p class="eyebrow">Where we are going</p>
+    <h2 id="where">The tour moves <span class="gold">across Gauteng.</span></h2>
+    <p class="lead">We start small and grow region by region. Each stop is chosen where the most applicants are, so the more people who apply from your area, the sooner we come.</p>
+    <div class="regions" id="regions" role="group" aria-label="Gauteng regions"></div>
+    <p class="towns" id="towns" role="status" aria-live="polite">Pick a region to see the towns we are looking at.</p>
+    <p class="fine">Stops and dates are announced by WhatsApp. Applying does not guarantee a stop in your town. <span class="tbc">First stop and dates to be announced.</span></p>
+  </div>
+</section>
+
+<section id="before" aria-labelledby="beforeh">
+  <div class="wrap">
+    <div class="notice">
+      <p class="eyebrow">Before you apply</p>
+      <h2 id="beforeh" style="font-size:clamp(22px,4vw,30px)">Please read this. We want you to know exactly what you are applying for.</h2>
+      <ul>
+        <li><b>Applying is free.</b> Lerato's mentoring of the 20 selected people is free of charge.</li>
+        <li><b>Selected applicants must join the APLGO business</b> as independent distributors to take up their place. <span class="tbc">Joining details and any joining cost: to be confirmed.</span></li>
+        <li><b>No earnings are promised.</b> Results depend on your own effort, and they vary from person to person.</li>
+        <li><b>Interviews are filmed</b> as part of the Kasi Boardroom content. We ask for your written consent before any filming, and you can say no.</li>
+        <li>You must be <b>18 or older</b>. Applying does not guarantee selection.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="apply" aria-labelledby="applyh">
+  <div class="wrap">
+    <p class="eyebrow">Apply</p>
+    <h2 id="applyh">Tell Lerato <span class="gold">why it should be you.</span></h2>
+    <p class="lead">One question at a time. It takes about 3 minutes.</p>
+    <div class="formbox" id="box"><div id="wiz"></div></div>
+  </div>
+</section>
+
+<section aria-labelledby="faqh">
+  <div class="wrap">
+    <p class="eyebrow">Quick answers</p>
+    <h2 id="faqh">Questions people ask</h2>
+    <details><summary>Is it really free?</summary><p>Applying is free, and Lerato's mentoring of the 20 selected people is free. Taking up a place means joining the APLGO business, and we will tell you clearly what that involves before you decide. <span class="tbc">Joining cost: to be confirmed.</span></p></details>
+    <details><summary>Do I have to join APLGO?</summary><p>Yes, to be selected and take up a place you must join the APLGO business as an independent distributor. If you are not ready to do that, please do not apply.</p></details>
+    <details><summary>I am already an APLGO distributor. Can I apply?</summary><p>Tell us on the form. <span class="tbc">Eligibility for existing distributors: to be confirmed.</span></p></details>
+    <details><summary>Do I have to live where the tour stops?</summary><p>Applications are open to people in Gauteng for now. We choose each stop based on where applicants are, so please pick your region and town on the form. If you are outside Gauteng, choose "Outside Gauteng" and we will tell you when the tour reaches you.</p></details>
+    <details><summary>What happens in the interview?</summary><p>Shortlisted applicants meet Lerato at a stop in their region. The interview is filmed with your written consent. We ask about your story, your goals and what you are ready to do.</p></details>
+    <details><summary>Will I earn money?</summary><p>We make no promises about earnings. The mentoring teaches practical skills, and your results depend on your own effort.</p></details>
+    <details><summary>Who sees my information?</summary><p>Lerato's team. We use your details only for this selection process and for updates you agreed to. Read the <a href="privacy/">privacy notice</a>.</p></details>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><b>Your information.</b> <span class="tbc">[Company name to be confirmed]</span> is the responsible party under POPIA. Information Officer: Lerato Sennelo. We use your details only for this selection process, and for marketing only if you agree. Our service providers may store data outside South Africa. You can ask to see, correct or delete your information, or withdraw consent, at any time, and you may complain to the Information Regulator.</p>
+    <p><a href="privacy/">Privacy notice</a> &middot; <a href="terms/">Application terms</a></p>
+    <p>&copy; Kasi Boardroom. All rights reserved.</p>
+  </div>
+</footer>
+
+<a class="btn fab" id="fab" href="#apply" hidden>Apply now</a>
+
+<script src="data/gauteng.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';
+var KEY='kb-apply-v1';
+var REG=KB.regions;
+function regionName(id){var r=REG.filter(function(x){return x.id===id;})[0];return r?r.name:(id==='outside'?'Outside Gauteng':'');}
+
+/* ribbon */
+var w='Every empire begins with the sale  •  Kasi Boardroom Tour  •  Gauteng  •  20 places  •  Free mentoring by Lerato Sennelo  •  ';
+$('rb').textContent=w+w+w+w+w+w;
+
+/* video */
+var v=$('vid'),pb=$('play'),cap=$('vcap');
+pb.addEventListener('click',function(){pb.hidden=true;cap.hidden=true;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;cap.hidden=false;});});
+v.addEventListener('ended',function(){pb.hidden=false;cap.hidden=false;cap.textContent='Watch it again';v.controls=false;});
+
+/* steps */
+var ST=[
+ ['Apply','Tell Lerato who you are and why it should be you. It is free and takes about 3 minutes. We read every application.'],
+ ['Meet us on the tour','We announce each stop by WhatsApp, region by region. Shortlisted applicants are invited to meet Lerato in person near them.'],
+ ['The filmed interview','Lerato interviews shortlisted applicants on camera, with your written consent. The journey of shortlisting and choosing is documented.'],
+ ['The final 20','Lerato chooses 20 people to mentor personally, for free. To take up a place you join the APLGO business, and the journey begins.']
+];
+var sh='';ST.forEach(function(s,i){sh+='<button class="stp" type="button" data-i="'+i+'" aria-pressed="'+(i===0)+'"><span class="n">'+(i+1)+'</span>'+s[0]+'</button>';});
+$('steps').innerHTML=sh;$('stpd').textContent=ST[0][1];
+$('steps').addEventListener('click',function(e){var b=e.target.closest('.stp');if(!b)return;var i=+b.getAttribute('data-i');
+ Array.prototype.forEach.call(document.querySelectorAll('.stp'),function(x){x.setAttribute('aria-pressed',x===b);});$('stpd').textContent=ST[i][1];});
+
+/* regions */
+var rh='';REG.forEach(function(r){rh+='<button type="button" class="chip" data-r="'+r.id+'" aria-pressed="false">'+r.name+'</button>';});
+$('regions').innerHTML=rh;
+$('regions').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;
+ Array.prototype.forEach.call(document.querySelectorAll('.chip'),function(x){x.setAttribute('aria-pressed',x===b);});
+ var r=REG.filter(function(x){return x.id===b.getAttribute('data-r');})[0];
+ $('towns').textContent=r.name+': '+r.towns.map(function(t){return t[0];}).join(', ')+'.';});
+
+/* form */
+var ans={},idx=0,busy=false,sent=false;
+try{var d0=JSON.parse(localStorage.getItem(KEY)||'null');if(d0&&d0.ans){ans=d0.ans;idx=d0.idx||0;}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({ans:ans,idx:idx}));}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function townsOf(){var r=REG.filter(function(x){return x.id===ans.region;})[0];return r?r.towns.map(function(t){return t[0];}).sort():[];}
+var STEPS=[
+ {id:'name',t:'text',q:'What should we call you?',ph:'Your first name and surname',req:1,auto:'name'},
+ {id:'whatsapp',t:'tel',q:'What is your WhatsApp number?',ph:'082 000 0000',sub:'We send your tour updates here. We never share your number.',req:1,auto:'tel'},
+ {id:'region',t:'choice',q:'Which part of Gauteng are you in?',req:1,opts:function(){return REG.map(function(r){return [r.id,r.name];}).concat([['outside','Outside Gauteng']]);}},
+ {id:'town',t:'town',q:'And your town or area?',sub:'This helps us decide where the tour stops next.',req:1},
+ {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
+ {id:'aplgo',t:'choice',q:'Are you already an APLGO distributor?',sub:'Either answer is fine. It just helps us plan.',req:1,opts:function(){return [['yes','Yes, I am already a distributor'],['no','No, I am new']];}},
+ {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
+ {id:'consent',t:'consent',q:'Almost done. A few confirmations.',items:[
+   ['k_data','I agree that my details may be used to process my application and contact me about it.',1],
+   ['k_adult','I am 18 years or older.',1],
+   ['k_aplgo','I understand that, if selected, I must join the APLGO business as an independent distributor to take up a place, and that no earnings are guaranteed.',1],
+   ['k_film','I understand that interviews are filmed, and that I will be asked for written consent before any filming.',1],
+   ['k_public','If I am shortlisted or selected, my name and interview may be shared publicly as Kasi Boardroom content. I can withdraw this later.',0],
+   ['k_mkt','Send me updates and tips by WhatsApp and SMS. I can reply STOP at any time.',0]]}
+];
+var wiz=$('wiz');
+function body(s){var v=ans[s.id],h='';
+ if(s.t==='text'||s.t==='tel'){h='<input class="big" id="in" type="'+s.t+'" value="'+esc(v)+'" placeholder="'+esc(s.ph||'')+'"'+(s.t==='tel'?' inputmode="tel"':'')+(s.auto?' autocomplete="'+s.auto+'"':'')+' aria-label="'+esc(s.q)+'">';}
+ else if(s.t==='area'){h='<textarea class="big" id="in" placeholder="Type here…" aria-label="'+esc(s.q)+'">'+esc(v)+'</textarea><p class="hint" id="wc" style="margin-top:8px"></p>';}
+ else if(s.t==='choice'){h='<div class="opts">'+s.opts().map(function(o){var on=String(v)===String(o[0]);return '<button type="button" class="opt" data-v="'+esc(o[0])+'" aria-pressed="'+on+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
+ else if(s.t==='town'){
+   if(ans.region==='outside'){h='<input class="big" id="in" type="text" value="'+esc(ans.town)+'" placeholder="Your town or city" aria-label="'+esc(s.q)+'">';}
+   else{var ts=townsOf();h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
+     if(v==='__other')h+='<input class="big" style="margin-top:14px" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';}}
+ else if(s.t==='consent'){var c=ans.consent||{};h='<div class="checks">'+s.items.map(function(it){var on=!!c[it[0]];return '<button type="button" class="chk" data-c="'+it[0]+'" aria-pressed="'+on+'"><i></i><span>'+esc(it[1])+(it[2]?' <b>Required</b>':' <em>Optional</em>')+'</span></button>';}).join('')+'</div>';}
+ return h;}
+function words(t){var m=String(t||'').trim().match(/\S+/g);return m?m.length:0;}
+function wc(){var e=$('wc'),i=$('in');if(!e||!i)return;var n=words(i.value);e.textContent=n+' words · '+(n<1?'Start with one sentence.':n<12?'Good start. Keep going.':n<35?'Nice. A little more if you can.':'Thank you. That helps Lerato know you.');}
+function err(m){var e=$('er');if(!e)return;e.textContent=m;e.hidden=false;}
+function render(){
+ if(sent)return;
+ var s=STEPS[idx],pct=Math.round(idx/STEPS.length*100),last=idx===STEPS.length-1;
+ var h='<div class="wz-top"><span>Question '+(idx+1)+' of '+STEPS.length+'</span></div><div class="wz-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
+ if(idx===0&&Object.keys(ans).length>0&&ans.name)h+='<p class="hint">Welcome back. Your answers are saved on this device. <button type="button" class="link" id="restart">Start again</button></p>';
+ h+='<h3 class="wz-q">'+esc(s.q)+'</h3>'+(s.sub?'<p class="hint">'+esc(s.sub)+'</p>':'')+body(s)+'<div id="er" class="err" role="alert" hidden></div>';
+ h+='<div class="row">'+(idx>0?'<button type="button" class="btn ghost" id="back">Back</button>':'')+'<button type="button" class="btn" id="next">'+(last?'Send my application':'Continue')+'</button></div>';
+ wiz.innerHTML=h;
+ var i=$('in');if(i&&i.tagName==='INPUT')try{i.focus({preventScroll:true});}catch(e){}
+ if(s.t==='area')wc();
+}
+function problem(s){var v=ans[s.id];
+ if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
+ if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
+ if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
+ if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
+ return String(v==null?'':v).trim()?'':'Please answer this one.';}
+function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+function payload(){var c=ans.consent||{},town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),aplgo:String(ans.aplgo||''),story:String(ans.story||'').trim(),
+  consent_data:c.k_data?'yes':'no',consent_adult:c.k_adult?'yes':'no',consent_aplgo:c.k_aplgo?'yes':'no',consent_filming:c.k_film?'yes':'no',consent_public:c.k_public?'yes':'no',consent_marketing:c.k_mkt?'yes':'no'};}
+function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Sending…';}
+ fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
+ .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
+function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
+ var first=String(ans.name||'').trim().split(/\s+/)[0]||'friend';
+ var share='I just applied for the Kasi Boardroom Tour with Lerato Sennelo. Apply here: '+location.href.split('#')[0];
+ wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">Know someone with drive? Share the tour with them.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">Share on WhatsApp</a></div></div>';}
+wiz.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
+ if(t.id==='next'){var m=problem(s);if(m){err(m);return;}if(idx===STEPS.length-1){submit();}else go(1);return;}
+ if(t.id==='back'){go(-1);return;}
+ if(t.id==='restart'){ans={};idx=0;persist();render();return;}
+ if(!s)return;
+ if(t.hasAttribute('data-v')){var val=t.getAttribute('data-v');ans[s.id]=val;if(s.id==='region'){delete ans.town;delete ans.town_other;}persist();
+   if(val==='__other'){render();var o=$('oth');if(o)o.focus();return;}
+   Array.prototype.forEach.call(wiz.querySelectorAll('.opt'),function(b){b.setAttribute('aria-pressed',b===t);});
+   setTimeout(function(){if(STEPS[idx]===s&&!problem(s))go(1);},260);return;}
+ if(t.hasAttribute('data-c')){var c=ans.consent=ans.consent||{},id=t.getAttribute('data-c');c[id]=!c[id];t.setAttribute('aria-pressed',!!c[id]);persist();var er=$('er');if(er)er.hidden=true;}
+});
+wiz.addEventListener('input',function(e){var t=e.target,s=STEPS[idx];if(!s)return;
+ if(t.id==='in'){ans[s.id]=t.value;if(s.t==='area')wc();persist();var er=$('er');if(er)er.hidden=true;}
+ else if(t.id==='oth'){ans.town_other=t.value;persist();}});
+wiz.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();var n=$('next');if(n)n.click();}});
+if(idx>=STEPS.length)idx=0;
+render();
+
+/* floating apply button: hide while the form or hero is on screen */
+if('IntersectionObserver' in window){var vis={},io=new IntersectionObserver(function(en){en.forEach(function(x){vis[x.target.id||'hero']=x.isIntersecting;});$('fab').hidden=!!(vis.hero||vis.apply);},{threshold:0.1});
+ var hr=document.querySelector('.hero');hr.id='hero';io.observe(hr);io.observe($('apply'));}
+})();
+</script>
+</body>
+</html>
