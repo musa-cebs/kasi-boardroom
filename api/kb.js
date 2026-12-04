@@ -15,7 +15,13 @@ const STAGES = [
   ['kb-chosen', 'Chosen'], ['kb-waitlist', 'Waitlist'], ['kb-joined-aplgo', 'Joined APLGO'], ['kb-mentoring', 'In mentoring']
 ];
 const REGION_PREFIX = 'kb-region-';
-const REGION_NAMES = { johannesburg: 'Johannesburg', tshwane: 'Tshwane', ekurhuleni: 'Ekurhuleni', 'west-rand': 'West Rand', sedibeng: 'Sedibeng', 'outside-gauteng': 'Outside Gauteng' };
+// The intake tag kb-region-<slug> now carries the applicant's PROVINCE (national tour).
+// The old Gauteng sub-regions stay listed so earlier applicants still show correctly.
+const REGION_NAMES = {
+  gauteng: 'Gauteng', 'western-cape': 'Western Cape', 'kwazulu-natal': 'KwaZulu-Natal', 'eastern-cape': 'Eastern Cape', 'free-state': 'Free State',
+  'north-west': 'North West', mpumalanga: 'Mpumalanga', limpopo: 'Limpopo', 'northern-cape': 'Northern Cape',
+  johannesburg: 'Johannesburg', tshwane: 'Tshwane', ekurhuleni: 'Ekurhuleni', 'west-rand': 'West Rand', sedibeng: 'Sedibeng', 'outside-gauteng': 'Outside Gauteng'
+};
 
 let cache = null; // { at, data }
 const TTL_MS = 60 * 1000;

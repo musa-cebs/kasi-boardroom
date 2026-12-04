@@ -168,7 +168,7 @@ ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
     <section id="v-pipe" role="tabpanel" hidden>
       <h2>Applicant pipeline</h2>
       <p class="muted small" id="pipenote"></p>
-      <div style="max-width:260px;margin-bottom:12px"><label for="pf" class="small muted">Region</label><select class="in" id="pf"></select></div>
+      <div style="max-width:260px;margin-bottom:12px"><label for="pf" class="small muted">Province or region</label><select class="in" id="pf"></select></div>
       <div class="pipe" id="pipe"></div>
     </section>
 
@@ -325,7 +325,7 @@ var dl='';D.regions.forEach(function(r){dl+='<option value="'+esc(r.name)+'">';}
 
 /* ---------- pipeline ---------- */
 function renderPipe(){
- var sel=$('pf');if(!sel.options.length){sel.innerHTML='<option value="">All regions</option>'+D.regions.map(function(r){return '<option>'+esc(r.name)+'</option>';}).join('')+'<option>Outside Gauteng</option>';}
+ var sel=$('pf');if(!sel.options.length){sel.innerHTML='<option value="">All provinces and regions</option>'+['Gauteng','Western Cape','KwaZulu-Natal','Eastern Cape','Free State','North West','Mpumalanga','Limpopo','Northern Cape'].map(function(n){return '<option>'+esc(n)+'</option>';}).join('')+D.regions.map(function(r){return '<option>'+esc(r.name)+'</option>';}).join('');}
  var f=sel.value,el=$('pipe'),stages=[['kb-applied','Applied'],['kb-contacted','Contacted'],['kb-shortlisted','Shortlisted'],['kb-interviewed','Interviewed'],['kb-chosen','Chosen'],['kb-waitlist','Waitlist'],['kb-joined-aplgo','Joined APLGO'],['kb-mentoring','In mentoring']];
  if(!live){var tot=0;TOWNS.forEach(function(t){if(!f||t.rname===f)tot+=A(t);});var sh=[.55,.2,.12,.07,.03,.01,.01,.01];
   $('pipenote').textContent='Sample mode: counts are placeholders and no names are shown. Connect GoHighLevel to see real applicants.';
