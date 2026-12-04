@@ -63,7 +63,8 @@ p{margin:0 0 1em}
 h1{font-size:clamp(34px,7.2vw,64px);font-weight:800;margin-bottom:.35em}
 .lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34em}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
-.phone{justify-self:center;width:min(300px,78vw);aspect-ratio:9/16;border-radius:34px;padding:8px;background:linear-gradient(160deg,#6b4a0d,#e0a826 40%,#7d5309);box-shadow:0 30px 80px rgba(224,168,38,.22),0 0 0 1px #3a2a0a;position:relative}
+.phonewrap{justify-self:center;width:min(300px,78vw);aspect-ratio:9/16}
+.phone{width:100%;height:100%;border-radius:34px;padding:8px;background:linear-gradient(160deg,#6b4a0d,#e0a826 40%,#7d5309);box-shadow:0 30px 80px rgba(224,168,38,.22),0 0 0 1px #3a2a0a;position:relative}
 .phone .screen{position:relative;width:100%;height:100%;border-radius:27px;overflow:hidden;background:#000}
 .phone video{width:100%;height:100%;object-fit:cover}
 .play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:0;background:var(--grad);cursor:pointer;display:grid;place-items:center;box-shadow:0 8px 30px rgba(0,0,0,.55)}
@@ -119,27 +120,20 @@ select.big{appearance:auto}
 .err[hidden]{display:none}
 .link{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;font:600 15px var(--body);padding:10px 4px}
 .done h2{margin-bottom:.3em}
-/* apply section: form with a video that stays in view */
-.apply-grid{display:grid;gap:14px;margin-top:26px;align-items:start}
-.apply-grid .formbox{margin-top:0;scroll-margin-top:150px}
-.vdock{position:sticky;top:0;z-index:15;display:flex;align-items:center;gap:12px;background:rgba(0,0,0,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);border:1px solid var(--gold3);border-radius:16px;padding:8px 12px 8px 8px}
-.vdock .phone{width:68px;flex:none;padding:3px;border-radius:13px;box-shadow:none;margin:0}
-.vdock .phone .screen{border-radius:10px}
-.vdock .play{width:30px;height:30px}.vdock .play svg{width:13px;height:13px;margin-left:2px}
-.vtxt{min-width:0}.vtxt b{display:block;font:700 14px/1.3 var(--body);color:var(--gold2)}.vtxt span{display:block;font-size:13px;color:var(--muted);line-height:1.35}
-.vbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.vbtn{background:transparent;border:1.5px solid var(--gold3);color:var(--gold2);border-radius:999px;padding:5px 12px;font:600 12px var(--body);cursor:pointer;min-height:32px}
-.vdock.min{padding:6px 10px}.vdock.min .phone{display:none}.vdock.min .vtxt span{display:none}.vdock.min .vbtns{margin-top:0}
-@media(min-width:1000px){
-  .apply-grid{grid-template-columns:minmax(0,1fr) 300px;gap:28px}
-  .apply-grid .formbox{grid-column:1;grid-row:1;scroll-margin-top:16px}
-  .vdock{grid-column:2;grid-row:1;top:20px;display:block;background:none;border:0;padding:0;-webkit-backdrop-filter:none;backdrop-filter:none}
-  .vdock .phone{width:100%;padding:8px;border-radius:34px;box-shadow:0 30px 80px rgba(224,168,38,.22),0 0 0 1px #3a2a0a}
-  .vdock .phone .screen{border-radius:27px}
-  .vdock .play{width:84px;height:84px}.vdock .play svg{width:34px;height:34px;margin-left:5px}
-  .vtxt{margin-top:14px;text-align:center}.vtxt span{margin-top:2px}.vbtns{justify-content:center}
-  .vdock.min .phone{display:block}.vdock.min .vtxt span{display:block}
-}
+/* floating player: the one hero video lifts into the corner when it scrolls out of view, and keeps playing */
+.fbtn{display:none}
+.phone.float{position:fixed;z-index:60;right:14px;left:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:auto;aspect-ratio:9/16;padding:4px;border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.75),0 0 0 1px #3a2a0a;touch-action:none;cursor:grab;animation:fin .25s ease}
+@media(min-width:700px){.phone.float{width:190px;right:22px;bottom:22px;padding:6px;border-radius:26px}}
+.phone.float .screen{border-radius:16px}
+.phone.float .play{width:44px;height:44px;pointer-events:none}.phone.float .play svg{width:18px;height:18px;margin-left:3px}
+.phone.float .vcap{display:none}
+.phone.float video::-webkit-media-controls{display:none!important}
+.phone.float .fbtn{display:grid;place-items:center;position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:var(--gold2);cursor:pointer;z-index:2;padding:0}
+.phone.float .fbtn svg{width:14px;height:14px}
+.phone.float .fclose{right:6px}.phone.float .ffull{left:6px}
+body.vfloat .fab{display:none}
+@keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.phone.float{animation:none}}
 .fab{position:fixed;z-index:20;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.6)}
 .fab[hidden]{display:none}
 
@@ -170,7 +164,8 @@ footer .wrap{display:grid;gap:10px}
       </div>
       <p class="fine" style="margin-top:18px">Applying is free. Selected applicants join the APLGO business to take up a place. <a href="#before">Read this first.</a></p>
     </div>
-    <div class="phone">
+    <div class="phonewrap" id="phonewrap">
+    <div class="phone" id="phone">
       <div class="screen">
         <video id="vid" preload="metadata" playsinline poster="tour/poster.jpg" aria-label="A message from Lerato Sennelo about the Kasi Boardroom Tour">
           <source src="tour/promo.mp4" type="video/mp4">
@@ -178,6 +173,9 @@ footer .wrap{display:grid;gap:10px}
         <button class="play" id="play" type="button" aria-label="Play the message from Lerato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg></button>
         <div class="vcap" id="vcap">Watch Lerato's message</div>
       </div>
+      <button class="fbtn ffull" id="ffull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="fbtn fclose" id="fclose" type="button" aria-label="Close the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
+    </div>
     </div>
   </div>
 </header>
@@ -244,17 +242,7 @@ footer .wrap{display:grid;gap:10px}
     <p class="eyebrow">Join</p>
     <h2 id="applyh">Join Kasi Boardroom <span class="gold">and tell Lerato who you are.</span></h2>
     <p class="lead">One question at a time. It takes about 3 minutes.</p>
-    <div class="apply-grid">
-      <aside class="vdock" id="vdock" aria-label="Lerato's message">
-        <div class="phone"><div class="screen">
-          <video id="vid2" preload="none" playsinline poster="tour/poster.jpg" aria-label="A message from Lerato Sennelo about the Kasi Boardroom Tour"><source src="tour/promo.mp4" type="video/mp4"></video>
-          <button class="play" id="play2" type="button" aria-label="Play the message from Lerato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg></button>
-        </div></div>
-        <div class="vtxt"><b>Lerato's message</b><span>Keep watching while you fill in the form.</span>
-          <div class="vbtns"><button class="vbtn" id="vfull" type="button">Full screen</button><button class="vbtn" id="vmin" type="button" aria-expanded="true" aria-controls="vdock">Hide video</button></div></div>
-      </aside>
-      <div class="formbox" id="box"><div id="wiz"></div></div>
-    </div>
+    <div class="formbox" id="box"><div id="wiz"></div></div>
   </div>
 </section>
 
@@ -325,27 +313,48 @@ var v=$('vid'),pb=$('play'),cap=$('vcap');
 pb.addEventListener('click',function(){pb.hidden=true;cap.hidden=true;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;cap.hidden=false;});});
 v.addEventListener('ended',function(){pb.hidden=false;cap.hidden=false;cap.textContent='Watch it again';v.controls=false;});
 
-/* second player next to the form, so the video stays in view while people fill it in */
-var v2=$('vid2'),pb2=$('play2'),dock=$('vdock'),resume=null;
-pb2.addEventListener('click',function(){pb2.hidden=true;v2.controls=true;var p=v2.play();if(p&&p.catch)p.catch(function(){pb2.hidden=false;});});
-v2.addEventListener('ended',function(){pb2.hidden=false;v2.controls=false;});
-v.addEventListener('play',function(){if(!v2.paused)v2.pause();});
-v2.addEventListener('play',function(){if(!v.paused)v.pause();pb2.hidden=true;v2.controls=true;});
-$('vfull').addEventListener('click',function(){
- var f=v2.requestFullscreen||v2.webkitRequestFullscreen||v2.webkitEnterFullscreen;
- pb2.hidden=true;v2.controls=true;var p=v2.play();if(p&&p.catch)p.catch(function(){});
- try{if(f)f.call(v2);}catch(e){}});
-$('vmin').addEventListener('click',function(){var m=!dock.classList.contains('min');dock.classList.toggle('min',m);this.textContent=m?'Show video':'Hide video';this.setAttribute('aria-expanded',String(!m));});
-/* hand-off: someone watching the top video who scrolls down to the form carries on in the new player, and back again */
-if('IntersectionObserver' in window){
- new IntersectionObserver(function(en){en.forEach(function(x){
-  if(!x.isIntersecting&&!v.paused){resume=v.currentTime;v.pause();}
-  else if(x.isIntersecting&&!v2.paused){var t=v2.currentTime;v2.pause();v.currentTime=t;pb.hidden=true;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;cap.hidden=false;});}
- });},{threshold:0}).observe(document.querySelector('.hero .phone'));
- new IntersectionObserver(function(en){en.forEach(function(x){
-  if(x.isIntersecting&&resume!==null){var t=resume;resume=null;v2.currentTime=t;var p=v2.play();if(p&&p.catch)p.catch(function(){pb2.hidden=false;});}
- });},{threshold:0.3}).observe(dock);
+/* Floating player. There is ONE video and it never moves in the page, so it never pauses.
+   When it scrolls out of view it lifts into a small player in the corner (drag it anywhere, tap to play or pause). */
+var phone=$('phone'),wrap=$('phonewrap'),fclosed=false;
+try{fclosed=sessionStorage.getItem('kb-vclosed')==='1';}catch(e){}
+function floating(){return phone.classList.contains('float');}
+function setFloat(on){
+ if(on===floating())return;
+ phone.classList.toggle('float',on);document.body.classList.toggle('vfloat',on);
+ if(on){v.controls=false;cap.hidden=true;if(v.paused&&!v.ended)pb.hidden=false;}
+ else{phone.style.left=phone.style.top=phone.style.right=phone.style.bottom='';if(!v.paused)v.controls=true;}
 }
+v.addEventListener('pause',function(){if(floating()&&!v.ended)pb.hidden=false;});
+v.addEventListener('play',function(){pb.hidden=true;cap.hidden=true;if(!floating())v.controls=true;});
+/* float once the top video has been scrolled PAST (above the screen), not while it is still below the fold.
+   A scroll check (not an observer) so a quick jump or the anchor-link scroll cannot skip it. */
+var tick=false;
+function checkFloat(){tick=false;setFloat(wrap.getBoundingClientRect().bottom<=0&&!fclosed);}
+function queueCheck(){if(!tick){tick=true;requestAnimationFrame(checkFloat);}}
+window.addEventListener('scroll',queueCheck,{passive:true});window.addEventListener('resize',queueCheck);checkFloat();
+$('fclose').addEventListener('click',function(e){e.stopPropagation();v.pause();fclosed=true;try{sessionStorage.setItem('kb-vclosed','1');}catch(x){}setFloat(false);});
+$('ffull').addEventListener('click',function(e){e.stopPropagation();
+ var f=v.requestFullscreen||v.webkitRequestFullscreen||v.webkitEnterFullscreen;pb.hidden=true;
+ var p=v.play();if(p&&p.catch)p.catch(function(){});try{if(f)f.call(v);}catch(x){}});
+(function(){
+ var down=false,moved=false,sx=0,sy=0,ox=0,oy=0;
+ function clamp(){var w=phone.offsetWidth,h=phone.offsetHeight,r=phone.getBoundingClientRect();
+  var x=Math.max(6,Math.min(innerWidth-w-6,r.left)),y=Math.max(6,Math.min(innerHeight-h-6,r.top));
+  phone.style.left=x+'px';phone.style.top=y+'px';phone.style.right='auto';phone.style.bottom='auto';}
+ phone.addEventListener('pointerdown',function(e){if(!floating()||e.target.closest('.fbtn'))return;
+  var r=phone.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;down=true;moved=false;
+  try{phone.setPointerCapture(e.pointerId);}catch(x){}});
+ phone.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;
+  if(!moved&&Math.abs(dx)+Math.abs(dy)<8)return;moved=true;
+  var w=phone.offsetWidth,h=phone.offsetHeight;
+  phone.style.left=Math.max(6,Math.min(innerWidth-w-6,ox+dx))+'px';phone.style.top=Math.max(6,Math.min(innerHeight-h-6,oy+dy))+'px';
+  phone.style.right='auto';phone.style.bottom='auto';});
+ phone.addEventListener('pointerup',function(e){if(!down)return;down=false;
+  if(!moved){if(v.paused){pb.hidden=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;});}else{v.pause();}}
+  try{phone.releasePointerCapture(e.pointerId);}catch(x){}});
+ phone.addEventListener('pointercancel',function(){down=false;});
+ window.addEventListener('resize',function(){if(floating()&&phone.style.left)clamp();});
+})();
 
 /* steps */
 var ST=[
