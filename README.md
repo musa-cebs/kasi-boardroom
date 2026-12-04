@@ -24,7 +24,7 @@ The team moves people through the pipeline by adding tags in GoHighLevel:
 ## Before public launch
 - Fill the highlighted blanks (company name, APLGO joining cost, dates, contact email, retention period).
 - Have `/privacy/` and `/terms/` reviewed by a legal adviser.
-- Remove the `noindex` meta tags once ready.
+- The landing page is public and indexable. `/team/`, `/api/` and the draft legal pages stay `noindex` (see `robots.txt` and `vercel.json`).
 - Activate the Make scenario "Kasi Boardroom Intake -> GHL" and test with a clearly marked test contact.
 
 Map tiles: OpenStreetMap, rendered with Leaflet 1.9.4 (no account or API key needed).
