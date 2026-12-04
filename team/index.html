@@ -168,6 +168,7 @@ ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
     <section id="v-pipe" role="tabpanel" hidden>
       <h2>Applicant pipeline</h2>
       <p class="muted small" id="pipenote"></p>
+      <div id="srcs" class="panel" style="margin-bottom:12px" hidden></div>
       <div style="max-width:260px;margin-bottom:12px"><label for="pf" class="small muted">Province or region</label><select class="in" id="pf"></select></div>
       <div class="pipe" id="pipe"></div>
     </section>
@@ -329,11 +330,17 @@ function renderPipe(){
  var f=sel.value,el=$('pipe'),stages=[['kb-applied','Applied'],['kb-contacted','Contacted'],['kb-shortlisted','Shortlisted'],['kb-interviewed','Interviewed'],['kb-chosen','Chosen'],['kb-waitlist','Waitlist'],['kb-joined-aplgo','Joined APLGO'],['kb-mentoring','In mentoring']];
  if(!live){var tot=0;TOWNS.forEach(function(t){if(!f||t.rname===f)tot+=A(t);});var sh=[.55,.2,.12,.07,.03,.01,.01,.01];
   $('pipenote').textContent='Sample mode: counts are placeholders and no names are shown. Connect GoHighLevel to see real applicants.';
+  $('srcs').hidden=true;
   el.innerHTML=stages.map(function(s,i){return '<div class="col"><h3>'+s[1]+'<span>'+fmt(tot*sh[i])+'</span></h3><p class="muted small">Sample count</p></div>';}).join('');return;}
+ renderSources();
  $('pipenote').textContent='Stages come from the tags your team applies in GoHighLevel: '+stages.map(function(s){return s[0];}).join(', ')+'. Names only are shown here. Open the contact in GoHighLevel to reach them.';
  var by={};stages.forEach(function(s){by[s[0]]=[];});
  live.people.forEach(function(p){if(f&&p.region!==f)return;(by[p.stage]||by['kb-applied']).push(p);});
  el.innerHTML=stages.map(function(s){var l=by[s[0]];return '<div class="col"><h3>'+s[1]+'<span>'+l.length+'</span></h3>'+l.slice(0,40).map(function(p){return '<div class="person">'+esc(p.name)+'<small>'+esc(p.town||'Town not given')+(p.region?' · '+esc(p.region):'')+(p.existingAplgo?' · existing APLGO':'')+'</small></div>';}).join('')+(l.length>40?'<p class="muted small" style="margin-top:8px">+ '+(l.length-40)+' more in GoHighLevel</p>':'')+(l.length?'':'<p class="muted small">Nobody here yet.</p>')+'</div>';}).join('');}
+function renderSources(){var el=$('srcs'),src=(live&&live.sources)||{},keys=Object.keys(src).sort(function(a,b){return src[b]-src[a];});
+ if(!keys.length){el.hidden=true;return;}
+ var names={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',whatsapp:'WhatsApp',direct:'Direct link',untracked:'Before tracking'};
+ el.hidden=false;el.innerHTML='<h3>Where people joined from</h3><div class="chips">'+keys.map(function(k){return '<span class="chip" style="cursor:default">'+esc(names[k]||k)+' &middot; '+src[k]+'</span>';}).join('')+'</div><p class="small muted" style="margin:8px 0 0">All applicants. Add <b>?utm_source=facebook</b>, <b>instagram</b>, <b>tiktok</b> or <b>whatsapp</b> to the link you share on each platform.</p>';}
 $('pf').addEventListener('change',renderPipe);
 
 /* ---------- itinerary ---------- */

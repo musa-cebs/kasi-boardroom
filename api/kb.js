@@ -33,7 +33,7 @@ function safeEqual(a, b) {
 }
 
 async function load(token) {
-  const towns = {}, regions = {}, stageCounts = {}, people = [];
+  const towns = {}, regions = {}, sources = {}, stageCounts = {}, people = [];
   STAGES.forEach(s => { stageCounts[s[0]] = 0; });
   let total = 0, existing = 0, after = '', afterId = '', pages = 0;
   while (pages < 80) {
@@ -58,12 +58,16 @@ async function load(token) {
       STAGES.forEach(s => { if (tags.includes(s[0])) stage = s[0]; }); // highest stage present wins
       stageCounts[stage]++;
       if (tags.includes('kb-aplgo-yes')) existing++;
+      // kb-src-<platform> is added by the intake scenario; applicants from before tracking began have none
+      const srcTag = tags.find(t => t.startsWith('kb-src-'));
+      const source = srcTag ? srcTag.slice(7) : 'untracked';
+      sources[source] = (sources[source] || 0) + 1;
       if (town) towns[town] = (towns[town] || 0) + 1;
       if (region) regions[region] = (regions[region] || 0) + 1;
       people.push({
         id: c.id,
         name: c.contactName || [c.firstName, c.lastName].filter(Boolean).join(' ') || 'Unnamed',
-        town, region, stage, existingAplgo: tags.includes('kb-aplgo-yes'), added: c.dateAdded || ''
+        town, region, source, stage, existingAplgo: tags.includes('kb-aplgo-yes'), added: c.dateAdded || ''
       });
     }
     const m = j.meta || {};
@@ -71,7 +75,7 @@ async function load(token) {
     after = m.startAfter; afterId = m.startAfterId; pages++;
   }
   people.sort((a, b) => String(b.added).localeCompare(String(a.added)));
-  return { total, existing, towns, regions, stageCounts, stages: STAGES, people };
+  return { total, existing, towns, regions, sources, stageCounts, stages: STAGES, people };
 }
 
 module.exports = async (req, res) => {

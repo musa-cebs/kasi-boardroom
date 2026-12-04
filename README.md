@@ -28,3 +28,9 @@ The team moves people through the pipeline by adding tags in GoHighLevel:
 - Activate the Make scenario "Kasi Boardroom Intake -> GHL" and test with a clearly marked test contact.
 
 Map tiles: OpenStreetMap, rendered with Leaflet 1.9.4 (no account or API key needed).
+
+## Source tracking
+Share the landing page with a source on the link, one per platform:
+`/?utm_source=facebook`, `/?utm_source=instagram`, `/?utm_source=tiktok`, `/?utm_source=whatsapp`
+(optionally `&utm_campaign=launch`). The page sends it as `channel`/`campaign`; Make adds the tag `kb-src-<platform>`,
+and the back office Pipeline tab shows the counts. Applicants with no source are tagged `kb-src-direct`.

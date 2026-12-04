@@ -246,6 +246,17 @@ footer .wrap{display:grid;gap:10px}
 var $=function(id){return document.getElementById(id);};
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
 var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';
+/* Where did this person come from? Links look like  ?utm_source=tiktok  (also facebook, instagram, whatsapp).
+   Kept for the whole visit and sent with the application so the back office can show which platform works. */
+var SRC={channel:'direct',campaign:''};
+(function(){
+ function clean(v,n){return String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,n||30);}
+ var alias={fb:'facebook',ig:'instagram',tt:'tiktok',wa:'whatsapp'};
+ var q=new URLSearchParams(location.search),ch=clean(q.get('utm_source')||q.get('src')),cp=clean(q.get('utm_campaign'),40),old=null;
+ try{old=JSON.parse(sessionStorage.getItem('kb-src')||'null');}catch(e){}
+ if(ch){SRC={channel:alias[ch]||ch,campaign:cp};try{sessionStorage.setItem('kb-src',JSON.stringify(SRC));}catch(e){}}
+ else if(old&&old.channel){SRC=old;}
+})();
 var KEY='kb-apply-v2';
 var PROV=[['gauteng','Gauteng'],['western-cape','Western Cape'],['kwazulu-natal','KwaZulu-Natal'],['eastern-cape','Eastern Cape'],['free-state','Free State'],['north-west','North West'],['mpumalanga','Mpumalanga'],['limpopo','Limpopo'],['northern-cape','Northern Cape']];
 var PLACES={
@@ -345,7 +356,7 @@ function problem(s){var v=ans[s.id];
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var c=ans.consent||{},town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
  return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),aplgo:String(ans.aplgo||''),story:String(ans.story||'').trim(),
-  consent_data:c.k_data?'yes':'no',consent_adult:c.k_adult?'yes':'no',consent_aplgo:c.k_aplgo?'yes':'no',consent_filming:c.k_film?'yes':'no',consent_public:c.k_public?'yes':'no',consent_marketing:c.k_mkt?'yes':'no'};}
+  channel:SRC.channel,campaign:SRC.campaign,consent_data:c.k_data?'yes':'no',consent_adult:c.k_adult?'yes':'no',consent_aplgo:c.k_aplgo?'yes':'no',consent_filming:c.k_film?'yes':'no',consent_public:c.k_public?'yes':'no',consent_marketing:c.k_mkt?'yes':'no'};}
 function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Sending…';}
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
