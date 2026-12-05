@@ -125,13 +125,21 @@ select.big{appearance:auto}
 .phone.float{position:fixed;z-index:60;right:14px;left:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:auto;aspect-ratio:9/16;padding:4px;border-radius:20px;box-shadow:0 14px 44px rgba(0,0,0,.75),0 0 0 1px #3a2a0a;touch-action:none;cursor:grab;animation:fin .25s ease}
 @media(min-width:700px){.phone.float{width:190px;right:22px;bottom:22px;padding:6px;border-radius:26px}}
 .phone.float .screen{border-radius:16px}
-.phone.float .play{width:44px;height:44px;pointer-events:none}.phone.float .play svg{width:18px;height:18px;margin-left:3px}
+.phone.float .play{width:44px;height:44px}.phone.float .play svg{width:18px;height:18px;margin-left:3px}
 .phone.float .vcap{display:none}
 .phone.float video::-webkit-media-controls{display:none!important}
 .phone.float .fbtn{display:grid;place-items:center;position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:var(--gold2);cursor:pointer;z-index:2;padding:0}
 .phone.float .fbtn svg{width:14px;height:14px}
 .phone.float .fclose{right:6px}.phone.float .ffull{left:6px}
 body.vfloat .fab{display:none}
+.vload{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.4);pointer-events:none}
+.vload[hidden]{display:none}
+.vload i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(247,220,122,.25);border-top-color:var(--gold2);animation:spin .9s linear infinite}
+.phone.float .vload i{width:28px;height:28px;border-width:3px}
+.vmsg{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;font:600 12px/1.3 var(--body);color:var(--gold2);background:rgba(0,0,0,.82);border-radius:10px;padding:7px 8px;text-decoration:underline;z-index:1}
+.vmsg[hidden]{display:none}
+.phone.float .vmsg{font-size:10px;padding:4px 5px;left:4px;right:4px;bottom:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.phone.float{animation:none}}
 .fab{position:fixed;z-index:20;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.6)}
@@ -168,10 +176,12 @@ footer .wrap{display:grid;gap:10px}
     <div class="phone" id="phone">
       <div class="screen">
         <video id="vid" preload="metadata" playsinline poster="tour/poster.jpg" aria-label="A message from Lerato Sennelo about the Kasi Boardroom Tour">
-          <source src="tour/promo.mp4" type="video/mp4">
+          <source src="tour/promo-v2.mp4" type="video/mp4">
         </video>
         <button class="play" id="play" type="button" aria-label="Play the message from Lerato"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg></button>
         <div class="vcap" id="vcap">Watch Lerato's message</div>
+        <div class="vload" id="vload" hidden><i></i></div>
+        <a class="vmsg" id="vmsg" href="tour/promo-v2.mp4" target="_blank" rel="noopener" hidden>Slow connection? Open the video</a>
       </div>
       <button class="fbtn ffull" id="ffull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="fbtn fclose" id="fclose" type="button" aria-label="Close the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
@@ -310,7 +320,9 @@ $('rb').textContent=w+w+w+w+w+w;
 
 /* video */
 var v=$('vid'),pb=$('play'),cap=$('vcap');
-pb.addEventListener('click',function(){pb.hidden=true;cap.hidden=true;v.controls=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;cap.hidden=false;});});
+function startPlay(){pb.hidden=true;cap.hidden=true;v.controls=!phone.classList.contains('float');
+ var p=v.play();if(p&&p.catch)p.catch(function(err){if(err&&err.name==='NotAllowedError'){pb.hidden=false;cap.hidden=false;}else{failLoad();}});}
+pb.addEventListener('click',startPlay);
 v.addEventListener('ended',function(){pb.hidden=false;cap.hidden=false;cap.textContent='Watch it again';v.controls=false;});
 
 /* Floating player. There is ONE video and it never moves in the page, so it never pauses.
@@ -326,6 +338,19 @@ function setFloat(on){
 }
 v.addEventListener('pause',function(){if(floating()&&!v.ended)pb.hidden=false;});
 v.addEventListener('play',function(){pb.hidden=true;cap.hidden=true;if(!floating())v.controls=true;});
+/* loading feedback: a spinner while the video buffers, and an "open the video" link if it is slow or cannot load */
+var vload=$('vload'),vmsg=$('vmsg'),slowT=null;
+function showLoad(){vload.hidden=false;clearTimeout(slowT);slowT=setTimeout(function(){vmsg.hidden=false;},7000);}
+function hideLoad(){vload.hidden=true;clearTimeout(slowT);vmsg.hidden=true;}
+function failLoad(){vload.hidden=true;clearTimeout(slowT);vmsg.textContent='Could not play here. Tap to open the video';vmsg.hidden=false;pb.hidden=false;}
+v.addEventListener('play',function(){if(v.readyState<3)showLoad();});
+v.addEventListener('waiting',showLoad);
+v.addEventListener('stalled',function(){if(!v.paused)showLoad();});
+v.addEventListener('playing',hideLoad);v.addEventListener('pause',hideLoad);v.addEventListener('ended',hideLoad);
+v.addEventListener('error',failLoad);
+(function(){var src=v.querySelector('source');if(src)src.addEventListener('error',failLoad);})();
+window.addEventListener('load',function(){setTimeout(function(){if(v.error||v.networkState===3)failLoad();},1500);});
+
 /* float once the top video has been scrolled PAST (above the screen), not while it is still below the fold.
    A scroll check (not an observer) so a quick jump or the anchor-link scroll cannot skip it. */
 var tick=false;
@@ -334,14 +359,14 @@ function queueCheck(){if(!tick){tick=true;requestAnimationFrame(checkFloat);}}
 window.addEventListener('scroll',queueCheck,{passive:true});window.addEventListener('resize',queueCheck);checkFloat();
 $('fclose').addEventListener('click',function(e){e.stopPropagation();v.pause();fclosed=true;try{sessionStorage.setItem('kb-vclosed','1');}catch(x){}setFloat(false);});
 $('ffull').addEventListener('click',function(e){e.stopPropagation();
- var f=v.requestFullscreen||v.webkitRequestFullscreen||v.webkitEnterFullscreen;pb.hidden=true;
- var p=v.play();if(p&&p.catch)p.catch(function(){});try{if(f)f.call(v);}catch(x){}});
+ var f=v.requestFullscreen||v.webkitRequestFullscreen||v.webkitEnterFullscreen;
+ startPlay();try{if(f)f.call(v);}catch(x){}});
 (function(){
  var down=false,moved=false,sx=0,sy=0,ox=0,oy=0;
  function clamp(){var w=phone.offsetWidth,h=phone.offsetHeight,r=phone.getBoundingClientRect();
   var x=Math.max(6,Math.min(innerWidth-w-6,r.left)),y=Math.max(6,Math.min(innerHeight-h-6,r.top));
   phone.style.left=x+'px';phone.style.top=y+'px';phone.style.right='auto';phone.style.bottom='auto';}
- phone.addEventListener('pointerdown',function(e){if(!floating()||e.target.closest('.fbtn'))return;
+ phone.addEventListener('pointerdown',function(e){if(!floating()||e.target.closest('.fbtn,.play'))return;
   var r=phone.getBoundingClientRect();sx=e.clientX;sy=e.clientY;ox=r.left;oy=r.top;down=true;moved=false;
   try{phone.setPointerCapture(e.pointerId);}catch(x){}});
  phone.addEventListener('pointermove',function(e){if(!down)return;var dx=e.clientX-sx,dy=e.clientY-sy;
@@ -350,7 +375,7 @@ $('ffull').addEventListener('click',function(e){e.stopPropagation();
   phone.style.left=Math.max(6,Math.min(innerWidth-w-6,ox+dx))+'px';phone.style.top=Math.max(6,Math.min(innerHeight-h-6,oy+dy))+'px';
   phone.style.right='auto';phone.style.bottom='auto';});
  phone.addEventListener('pointerup',function(e){if(!down)return;down=false;
-  if(!moved){if(v.paused){pb.hidden=true;var p=v.play();if(p&&p.catch)p.catch(function(){pb.hidden=false;});}else{v.pause();}}
+  if(!moved){if(v.paused){startPlay();}else{v.pause();}}
   try{phone.releasePointerCapture(e.pointerId);}catch(x){}});
  phone.addEventListener('pointercancel',function(){down=false;});
  window.addEventListener('resize',function(){if(floating()&&phone.style.left)clamp();});
