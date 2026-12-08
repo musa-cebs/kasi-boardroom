@@ -21,7 +21,8 @@
 <title>Kasi Boardroom Tour | Apply for free mentorship</title>
 <meta name="description" content="Join Kasi Boardroom. Lerato Sennelo is taking the tour across South Africa and wants to hear from you. Free to apply.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
 <style>
 /* Look: black and gold, taken from the Kasi Boardroom crown logo. Gold is for emphasis only; body text stays cream on black. */
 :root{
@@ -161,6 +162,47 @@ details p{padding:0 18px 16px;margin:0;color:var(--muted)}
 footer{padding:40px 0 90px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
 footer .wrap{display:grid;gap:10px}
 @media(prefers-reduced-motion:reduce){.ribbon span{animation:none;padding-left:0}html{scroll-behavior:auto}.btn{transition:none}}
+
+/* ===== phones: tighter, cleaner, easier to tap ===== */
+html{-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
+.btn:active,.opt:active,.chip:active,.stp:active,.chk:active{transform:scale(.98)}
+@media(max-width:640px){
+  section{padding:44px 0}
+  .hero{padding:24px 0 38px}
+  .hero .wrap{gap:24px}
+  .logo{width:min(200px,56%);margin:0 0 12px}
+  .eyebrow{margin-bottom:10px;font-size:11.5px}
+  h1{font-size:clamp(29px,8.6vw,40px);line-height:1.12}
+  .lead{font-size:16.5px;line-height:1.55}
+  .lead-more{display:none}
+  .cta{margin-top:18px;gap:10px}.cta .btn{flex:1 1 150px;min-height:50px}
+  h2{font-size:clamp(23px,6.6vw,30px)}
+  .stats{gap:8px;margin-top:24px}.stat{padding:14px 6px;border-radius:14px}
+  .stat b{font-size:clamp(24px,7vw,32px)}.stat span{font-size:12.5px}
+  .cards{gap:10px;margin-top:20px}
+  .card{display:grid;grid-template-columns:36px 1fr;column-gap:14px;row-gap:3px;padding:15px 16px;border-radius:16px;align-items:start}
+  .card .no{grid-row:1 / span 2;margin:1px 0 0;width:34px;height:34px;font-size:15px}
+  .card h3{font-size:17px;margin:0}.card p{font-size:15px;line-height:1.5}
+  .steps{gap:8px}.stp{padding:12px 14px}
+  .stpd{padding:15px;font-size:16px;min-height:0}
+  .notice{padding:20px 18px;border-radius:18px}.notice h2{font-size:19px!important;line-height:1.25}
+  .notice li{font-size:16px}
+  .formbox{padding:18px 16px;border-radius:20px;margin-top:18px}
+  .opts{grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}
+  .opt{padding:11px 13px;font-size:15px;min-height:50px}
+  .wz-q{font-size:22px}
+  .big{font-size:17px}
+  .chk{padding:12px;font-size:15px}
+  summary{padding:14px;font-size:16px}
+  details p{padding:0 14px 14px;font-size:15.5px}
+  footer{padding:28px 0 100px}
+}
+@media(max-width:480px){.cta{flex-direction:column;align-items:stretch}.cta .btn{flex:none;width:100%;white-space:nowrap}.cta .btn.ghost{min-height:46px}}
+@media(max-width:360px){.wrap{width:calc(100% - 28px)}h1{font-size:28px}.btn{padding:12px 18px}.stat span{font-size:12px}}
+@media(max-width:340px),(max-height:620px){.logo{width:150px;margin-bottom:8px}.hero{padding:16px 0 30px}.lead{font-size:15.5px}.eyebrow{margin-bottom:6px}.cta{margin-top:14px;gap:8px}.cta .btn{min-height:48px}}
+@media(max-height:500px) and (orientation:landscape){.phone.float{width:72px;right:10px;bottom:10px}.hero{padding:18px 0}}
 </style>
 </head>
 <body>
@@ -170,10 +212,10 @@ footer .wrap{display:grid;gap:10px}
 <header class="hero">
   <div class="wrap">
     <div>
-      <img class="logo" src="tour/logo.jpg" alt="Kasi Boardroom" width="320" height="181">
+      <img class="logo" src="tour/logo.jpg" alt="Kasi Boardroom" width="320" height="181" fetchpriority="high" decoding="async">
       <p class="eyebrow">The Kasi Boardroom National Tour</p>
       <h1><span class="gold">Every empire begins with the sale.</span></h1>
-      <p class="lead">Lerato Sennelo is taking Kasi Boardroom across South Africa, and he wants to hear from <b>you</b>. Join now, tell him who you are and where you are, and help decide where the tour goes first. He personally mentors the people he selects, free of charge, using the same system that helped him build his own business.</p>
+      <p class="lead">Lerato Sennelo is taking Kasi Boardroom across South Africa, and he wants to hear from <b>you</b>. Join now, tell him who you are and where you are, and help decide where the tour goes first.<span class="lead-more"> He personally mentors the people he selects, free of charge, using the same system that helped him build his own business.</span></p>
       <div class="cta">
         <a class="btn" href="#apply">Join Kasi Boardroom</a>
         <a class="btn ghost" href="#how">How it works</a>
