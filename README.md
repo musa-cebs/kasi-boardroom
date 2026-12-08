@@ -34,3 +34,6 @@ Share the landing page with a source on the link, one per platform:
 `/?utm_source=facebook`, `/?utm_source=instagram`, `/?utm_source=tiktok`, `/?utm_source=whatsapp`
 (optionally `&utm_campaign=launch`). The page sends it as `channel`/`campaign`; Make adds the tag `kb-src-<platform>`,
 and the back office Pipeline tab shows the counts. Applicants with no source are tagged `kb-src-direct`.
+
+## Test guide
+`/test/` is a phone-friendly checklist for testers (noindex). It builds a report they can send by WhatsApp. Remove the folder when testing is finished.

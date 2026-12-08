@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Test guide | Kasi Boardroom</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--panel:#0e0b07;--gold:#e0a826;--gold2:#f7dc7a;--gold3:#9a6a12;--dark:#1b1203;--ok:#6fcf97;--bad:#ff8a7a;
+ --grad:linear-gradient(135deg,#9a6a12 0%,#e0a826 32%,#f9e58a 52%,#d39a1e 76%,#8a5a0b 100%)}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:#000;color:var(--ink);font:400 16px/1.55 Inter,system-ui,sans-serif;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left)}
+.w{width:min(720px,100% - 28px);margin:0 auto;padding:22px 0 80px}
+img.logo{width:150px;display:block;mix-blend-mode:lighten}
+h1{font:800 clamp(26px,7vw,36px)/1.15 Cinzel,serif;margin:14px 0 6px}
+h2{font:700 19px/1.25 Cinzel,serif;margin:0;color:var(--gold2)}
+p{margin:0 0 .8em}a{color:var(--gold2)}.m{color:var(--muted);font-size:14px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:14px 0}
+.box.note{border-color:var(--gold3)}
+.sec{margin:22px 0 0}.sec h2{display:flex;justify-content:space-between;gap:10px;align-items:baseline;margin-bottom:8px}.sec h2 small{font:600 13px Inter;color:var(--muted)}
+.it{display:grid;grid-template-columns:46px 1fr;gap:12px;align-items:start;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--panel);margin-bottom:8px}
+.st{width:46px;height:46px;border-radius:50%;border:2px solid var(--gold3);background:transparent;color:var(--ink);font:700 20px/1 Inter;cursor:pointer;touch-action:manipulation}
+.st[data-s="1"]{background:#123a26;border-color:var(--ok);color:var(--ok)}.st[data-s="2"]{background:#3a1512;border-color:var(--bad);color:var(--bad)}
+.it b{display:block}.it span{color:var(--muted);font-size:14.5px}
+details.team{border:1px dashed var(--gold3);border-radius:16px;padding:6px 14px;margin-top:22px}details.team summary{cursor:pointer;padding:12px 0;font:700 17px Cinzel,serif;color:var(--gold2)}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,textarea{width:100%;font:16px Inter;color:var(--ink);background:#050403;border:1.5px solid var(--line);border-radius:12px;padding:12px;min-height:46px}
+textarea{min-height:110px;resize:vertical}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:50px;padding:12px 22px;border-radius:999px;border:0;background:var(--grad);color:var(--dark);font:700 16px Inter;cursor:pointer;width:100%;margin-top:10px;touch-action:manipulation}
+.btn.g{background:transparent;color:var(--gold2);border:1.5px solid var(--gold3)}
+.bar{position:sticky;top:0;z-index:5;background:rgba(0,0,0,.95);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:10px 0 8px;margin:0 0 4px;border-bottom:1px solid var(--line)}
+.bar i{display:block;height:8px;border-radius:99px;background:var(--line);overflow:hidden}.bar i b{display:block;height:100%;width:0;background:var(--grad);transition:width .25s}
+.bar div{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);margin-bottom:6px}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--muted)}.leg b{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:2px solid var(--gold3);margin-right:6px;font-size:14px}
+.ok{color:var(--ok)}.bad{color:var(--bad)}
+</style>
+</head>
+<body><div class="w">
+<img class="logo" src="../tour/logo.jpg" alt="Kasi Boardroom">
+<h1>Test guide</h1>
+<p class="m">About 15 minutes. Thank you for helping us get Kasi Boardroom right before we promote it.</p>
+
+<div class="box note">
+  <p><b>Before you start</b></p>
+  <p class="m">1. Use your own phone. Please also try mobile data, not only Wi-Fi.<br>2. When you fill in the form, type <b>TEST</b> at the start of your name.<br>3. Some text says "to be confirmed" (the first stop and dates, and whether existing APLGO distributors can apply). That is expected for now. Tell us about anything else that looks unfinished.</p>
+  <p class="m" style="margin:0">Open the page: <a href="../">kasi-boardroom.vercel.app</a></p>
+</div>
+
+<div class="box"><p style="margin:0 0 8px"><b>How to mark each step</b></p>
+  <div class="leg"><span><b>&#9675;</b>not tried yet</span><span><b class="ok" style="border-color:var(--ok)">&#10003;</b>works</span><span><b class="bad" style="border-color:var(--bad)">&#10007;</b>problem</span></div>
+  <p class="m" style="margin:8px 0 0">Tap the circle to change it: works, then problem, then back to not tried. At the bottom, tap <b>Send my report</b>.</p></div>
+
+<div class="bar" id="bar"><div><span id="pt">0 of 0 done</span><span id="pp"></span></div><i><b id="pb"></b></i></div>
+<div id="secs"></div>
+
+<details class="team"><summary>Team only: the back office</summary>
+  <p class="m">Open <a href="../team/">/team/</a> and sign in with the password you were given. Please do not share it.</p>
+  <div id="teamsecs"></div>
+</details>
+
+<div class="box" style="margin-top:26px">
+  <h2>Send my report</h2>
+  <label for="who">Your name (optional)</label><input id="who" autocomplete="name">
+  <label for="dev">Phone model (for example Samsung A14, iPhone 12)</label><input id="dev">
+  <label for="brw">Browser (Chrome, Safari, Samsung Internet…)</label><input id="brw">
+  <label for="net">Connection (Wi-Fi or mobile data)</label><input id="net">
+  <label for="notes">Anything else? Problems, confusing words, ideas</label><textarea id="notes"></textarea>
+  <button class="btn" id="wa" type="button">Send on WhatsApp</button>
+  <button class="btn g" id="cp" type="button">Copy my report</button>
+  <p class="m" id="msg" role="status" style="margin-top:10px"></p>
+  <textarea id="out" readonly hidden aria-label="Your report"></textarea>
+  <p class="m" style="margin-top:6px">Tip: if you found a problem, a screenshot helps a lot. Send it in the same chat.</p>
+</div>
+</div>
+<script>
+(function(){
+'use strict';
+var $=function(i){return document.getElementById(i);},KEY='kb-test-v1';
+var S=[
+ ['A. First look',[
+  ['a1','The page opens quickly and does not move sideways when you swipe left or right.'],
+  ['a2','The logo, headline and text are easy to read, and the "Join Kasi Boardroom" button is easy to tap.']]],
+ ['B. The video',[
+  ['b1','Tap play. The video starts within a few seconds (a spinner while it loads is fine).'],
+  ['b2','You can hear Lerato clearly and the picture is smooth, with no long freezes.'],
+  ['b3','While it plays, scroll down. It moves into a small player in the corner and keeps playing.'],
+  ['b4','Tap the small player: it pauses. Tap again: it plays.'],
+  ['b5','Drag the small player to a different spot on the screen.'],
+  ['b6','The full-screen button (top left of the small player) works, and you can exit full screen.'],
+  ['b7','The X button (top right) closes the small player.']]],
+ ['C. Reading the page',[
+  ['c1','Tap each of the four steps under "How it works". The text below changes.'],
+  ['c2','Tap a province under "Where we are going". A list of towns appears.'],
+  ['c3','The "Before you apply" box is clear about the cost (joining APLGO starts at R2 500), the filming, and that no earnings are promised.'],
+  ['c4','Each question in "Quick answers" opens and closes.'],
+  ['c5','The Privacy notice and Application terms links open and are readable.']]],
+ ['D. Apply (put TEST at the start of your name)',[
+  ['d1','Tap Continue with the name box empty. You see a helpful message.'],
+  ['d2','Enter TEST and your name, then Continue.'],
+  ['d3','Enter a short number such as 123. You see a message. Then enter your real 10-digit WhatsApp number.'],
+  ['d4','Pick a province, then a town. Also try "Somewhere else" and type a town.'],
+  ['d5','Answer the situation question and the "already an APLGO distributor" question.'],
+  ['d6','Write fewer than 20 characters and press Continue: you see a message. Then write two real sentences.'],
+  ['d7','Press Send without ticking the required boxes: you see a message. Tick the required boxes and press Send.'],
+  ['d8','You see the Thank you screen. The "Share on WhatsApp" button opens WhatsApp.'],
+  ['d9','Start another application. Use Back on a middle question: your answers are kept.'],
+  ['d10','Close the page halfway through an application, then open it again: you see "Welcome back" with your answers saved.']]],
+ ['E. Different conditions',[
+  ['e1','Turn your phone sideways (landscape). The page is still usable.'],
+  ['e2','Open the page in a second browser (for example Chrome and Safari). It looks and works the same.'],
+  ['e3','On the last form question, switch on airplane mode and press Send. You see a message that your answers are safe. Switch it off and press Send again: you reach the Thank you screen.']]]
+];
+var TEAM=[
+ ['F. Back office',[
+  ['f1','Sign in works. The header is neat and all four tabs fit on one line.'],
+  ['f2','Planner: type "Soweto" or tap a region. The map zooms in and ranked hubs appear below it.'],
+  ['f3','Tap a hub, choose a date, and press "Confirm this stop".'],
+  ['f4','Itinerary: the stop is listed. The Up, Down and Remove buttons are easy to tap.'],
+  ['f5','Outreach: the message drafts show. Copy works. Nothing mentions "20 places".'],
+  ['f6','Pipeline: the stage buttons switch lists. Your TEST application appears under Applied within a minute or two, and "Where people joined from" shows.']]],
+ ['G. In GoHighLevel',[
+  ['g1','Your TEST contact appears with the tags kasi-boardroom, kb-applied, a kb-region tag for the province, kb-aplgo-yes or kb-aplgo-no, and a kb-src tag.'],
+  ['g2','Delete all TEST contacts when testing is finished.']]]
+];
+var st={};try{st=JSON.parse(localStorage.getItem(KEY)||'{}');}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(st));}catch(e){}}
+function render(list,el,team){el.innerHTML=list.map(function(sec){return '<div class="sec"><h2>'+sec[0]+'</h2>'+sec[1].map(function(it){var v=st[it[0]]||0;
+ return '<div class="it"><button class="st" type="button" data-id="'+it[0]+'" data-s="'+v+'" aria-label="'+it[1].replace(/"/g,'&quot;')+' Status: '+['not tried','works','problem'][v]+'">'+['○','✓','✗'][v]+'</button><div><span>'+it[1].replace(/&/g,'&amp;').replace(/</g,'&lt;')+'</span></div></div>';}).join('')+'</div>';}).join('');}
+function counts(){var all=S.concat(TEAM),n=0,done=0,ok=0,bad=0;
+ all.forEach(function(sec,si){var isTeam=si>=S.length;sec[1].forEach(function(it){var v=st[it[0]]||0;if(isTeam&&!v)return;n++;if(v){done++;if(v===1)ok++;else bad++;}});});
+ return {n:n,done:done,ok:ok,bad:bad};}
+function paint(){var c=counts();$('pt').textContent=c.done+' of '+c.n+' done';$('pp').textContent=c.bad?c.bad+' problem'+(c.bad>1?'s':''):'';$('pb').style.width=(c.n?Math.round(c.done/c.n*100):0)+'%';}
+function bind(el){el.addEventListener('click',function(e){var b=e.target.closest('.st');if(!b)return;var id=b.getAttribute('data-id'),v=((st[id]||0)+1)%3;st[id]=v;save();
+ b.setAttribute('data-s',v);b.textContent=['○','✓','✗'][v];b.setAttribute('aria-label',b.getAttribute('aria-label').replace(/Status: .*$/,'Status: '+['not tried','works','problem'][v]));paint();});}
+render(S,$('secs'));render(TEAM,$('teamsecs'),true);bind($('secs'));bind($('teamsecs'));paint();
+['who','dev','brw','net','notes'].forEach(function(id){var k=KEY+'-'+id;try{$(id).value=localStorage.getItem(k)||'';}catch(e){}$(id).addEventListener('input',function(){try{localStorage.setItem(k,$(id).value);}catch(e){}});});
+function report(){var lines=['Kasi Boardroom test report'],c=counts(),all=S.concat(TEAM),prob=[],untried=[];
+ if($('who').value.trim())lines.push('Tester: '+$('who').value.trim());
+ lines.push('Phone: '+($('dev').value.trim()||'?')+' | Browser: '+($('brw').value.trim()||'?')+' | Connection: '+($('net').value.trim()||'?'));
+ lines.push('Result: '+c.done+' of '+c.n+' done. '+c.ok+' work, '+c.bad+' problem'+(c.bad===1?'':'s')+', '+(c.n-c.done)+' not tried.');
+ all.forEach(function(sec,si){sec[1].forEach(function(it){var v=st[it[0]]||0;if(v===2)prob.push('['+it[0].toUpperCase()+'] '+it[1]);else if(!v&&si<S.length)untried.push(it[0].toUpperCase());});});
+ lines.push('');lines.push(prob.length?'PROBLEMS':'No problems marked.');prob.forEach(function(p){lines.push('- '+p);});
+ if(untried.length){lines.push('');lines.push('NOT TRIED: '+untried.join(', '));}
+ if($('notes').value.trim()){lines.push('');lines.push('NOTES');lines.push($('notes').value.trim());}
+ return lines.join('\n');}
+$('wa').addEventListener('click',function(){var t=report();$('out').value=t;window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank','noopener');$('msg').textContent='WhatsApp is opening. Choose the chat to send it to.';});
+$('cp').addEventListener('click',function(){var t=report(),o=$('out');o.value=t;o.hidden=false;
+ var done=function(){$('msg').textContent='Copied. Paste it into WhatsApp.';},fail=function(){o.focus();o.select();$('msg').textContent='Select the text below, copy it, and paste it into WhatsApp.';};
+ try{navigator.clipboard.writeText(t).then(done,fail);}catch(e){fail();}});
+})();
+</script>
+</body></html>

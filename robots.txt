@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /team/
 Disallow: /api/
+Disallow: /test/
