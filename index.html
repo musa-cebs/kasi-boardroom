@@ -31,7 +31,8 @@
   --display:'Cinzel','Times New Roman',serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
 }
 *{box-sizing:border-box} html{scroll-behavior:smooth}
-body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
 img,video{max-width:100%;display:block}
 a{color:var(--gold2)}
 .wrap{width:min(1080px,100% - 32px);margin-inline:auto}
@@ -56,7 +57,7 @@ p{margin:0 0 1em}
 @keyframes scroll{to{transform:translateX(-100%)}}
 
 /* hero */
-.hero{position:relative;padding:44px 0 64px;background:radial-gradient(900px 480px at 78% 12%,rgba(224,168,38,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(154,106,18,.18),transparent 60%),#000}
+.hero{overflow-x:clip;position:relative;padding:44px 0 64px;background:radial-gradient(900px 480px at 78% 12%,rgba(224,168,38,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(154,106,18,.18),transparent 60%),#000}
 .hero .wrap{display:grid;gap:40px;align-items:center}
 @media(min-width:900px){.hero .wrap{grid-template-columns:1.1fr .9fr}}
 .logo{width:min(300px,70%);margin:0 0 22px;mix-blend-mode:lighten}
@@ -64,13 +65,13 @@ h1{font-size:clamp(34px,7.2vw,64px);font-weight:800;margin-bottom:.35em}
 .lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34em}
 .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
 .phonewrap{position:relative;justify-self:center;width:min(320px,80vw);aspect-ratio:9/16}
-.phonewrap::before{content:"";position:absolute;inset:-14% -28%;background:radial-gradient(closest-side,rgba(224,168,38,.20),rgba(224,168,38,.06) 55%,transparent 75%);pointer-events:none;z-index:0}
+.phonewrap::before{content:"";position:absolute;inset:-8% -12%;background:radial-gradient(closest-side,rgba(224,168,38,.20),rgba(224,168,38,.06) 55%,transparent 75%);pointer-events:none;z-index:0}
 .phone{position:relative;z-index:1;width:100%;height:100%;padding:0;border-radius:0;background:none;box-shadow:none}
 .phone .screen{position:relative;width:100%;height:100%;border-radius:0;overflow:hidden;background:transparent}
 .phone video{width:100%;height:100%;object-fit:cover;
   /* soft edges: the picture fades to the page background on all four sides, so there is no box or border */
-  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 11%,#000 80%,transparent 100%);
-  mask-image:linear-gradient(to right,transparent 0,#000 17%,#000 83%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 11%,#000 80%,transparent 100%);
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 4%,#000 92%,transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 6%,#000 94%,transparent 100%),linear-gradient(to bottom,transparent 0,#000 4%,#000 92%,transparent 100%);
   -webkit-mask-composite:source-in;mask-composite:intersect}
 .play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:1.5px solid rgba(247,220,122,.85);background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 36px rgba(0,0,0,.55),0 0 0 8px rgba(247,220,122,.08);transition:transform .2s,background .2s}
 .play:hover{transform:scale(1.06);background:rgba(0,0,0,.5)}
