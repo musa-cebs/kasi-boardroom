@@ -95,6 +95,60 @@ input[type=range]{width:100%;accent-color:var(--gold)}
 ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
 .check li{margin-bottom:6px}
 [hidden]{display:none!important}
+
+/* ===== phones ===== */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+button,.btn,.tab,.chip,.cand{touch-action:manipulation}
+.ps{display:none}.stagebar{display:none}
+.mapwrap{scroll-margin-top:68px}#cands .panel{scroll-margin-top:68px}
+@media(max-width:999px){
+  /* search first, then the map, then the ranked hubs */
+  .plan>div:not(.mapwrap){display:contents}
+  .plan .gps{order:1;margin-bottom:0}
+  .mapwrap{order:2}
+  #cands{order:3}
+  #cands.panel{margin-bottom:0}
+}
+@media(max-width:700px){
+  input,select,textarea,.in{font-size:16px}
+  .in{min-height:46px}
+  .bar{flex-wrap:nowrap;gap:8px;padding:8px 12px}
+  .bar img{height:30px;flex:none}
+  .bar .ttl{display:none}
+  .pill{padding:6px 10px;font-size:12px;white-space:nowrap}
+  .pf{display:none}.ps{display:inline}
+  .bar .btn.sm{min-height:42px;padding:6px 12px;font-size:13px;flex:none}
+  .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:8px 12px;overflow:visible}
+  .tab{padding:10px 2px;min-height:44px;font-size:14px;text-align:center}
+  main{padding:12px}
+  h2{font-size:20px}
+  .banner{font-size:13px;padding:8px 12px;margin-bottom:10px}
+  .plan{gap:12px}
+  #map{height:min(52vh,420px);min-height:300px}
+  .legend{font-size:12px;padding:6px 9px;left:8px;bottom:22px;gap:2px}
+  .panel{padding:14px;border-radius:16px}
+  .gps label{font-size:13px}
+  .chip{min-height:44px;padding:8px 14px;font-size:14px}
+  input[type=range]{height:36px}
+  .srch .btn{min-height:46px}
+  .kv b{font-size:18px}
+  .pipe .col:not(.on){display:none}
+  .stagebar{display:flex;gap:8px;overflow-x:auto;margin:0 -12px 8px;padding:2px 12px 10px;-webkit-overflow-scrolling:touch}
+  .stagebar .chip{flex:none}
+  .col{min-height:0}
+  .person{font-size:15px;padding:10px 12px}
+  #pipenote{font-size:13px}
+  .row{grid-template-columns:40px 1fr;gap:8px 12px;padding:12px}
+  .row .acts{grid-column:1 / -1}
+  .row .acts .btn{flex:1;min-height:44px}
+  .tpl h3{font-size:14px;align-items:flex-start}
+  .btn.sm{min-height:44px}
+  #copyit{width:100%}
+}
+@media(min-width:431px) and (max-width:700px){.bar .ttl{display:block;font-size:13px}}
+@media(max-width:420px){#refresh{font-size:0;width:44px;padding:0}#refresh::before{content:"\21BB";font-size:21px;line-height:1}}
+@media(max-width:360px){.tab{font-size:13px}}
+@media(max-width:700px){input[type=range]{height:44px}.row select.in{min-height:44px!important}}
 </style>
 </head>
 <body>
@@ -114,10 +168,10 @@ ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
 <div id="app" hidden>
   <div class="bar">
     <img src="../tour/logo.jpg" alt="Kasi Boardroom" width="68" height="38">
-    <span class="ttl">Back Office &middot; Gauteng Tour</span>
+    <span class="ttl">Back Office</span>
     <span class="sp"></span>
     <span class="pill sample" id="mode">Sample numbers</span>
-    <button class="btn ghost sm" id="refresh" type="button">Refresh</button>
+    <button class="btn ghost sm" id="refresh" type="button" aria-label="Refresh the numbers">Refresh</button>
     <button class="btn ghost sm" id="out" type="button">Sign out</button>
   </div>
   <div class="tabs" role="tablist" aria-label="Back office views">
@@ -170,6 +224,7 @@ ol.steps{padding-left:1.2em;margin:0} ol.steps li{margin-bottom:6px}
       <p class="muted small" id="pipenote"></p>
       <div id="srcs" class="panel" style="margin-bottom:12px" hidden></div>
       <div style="max-width:260px;margin-bottom:12px"><label for="pf" class="small muted">Province or region</label><select class="in" id="pf"></select></div>
+      <div class="stagebar" id="stagebar" role="group" aria-label="Pipeline stages"></div>
       <div class="pipe" id="pipe"></div>
     </section>
 
@@ -228,7 +283,7 @@ $('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw')
 $('out').addEventListener('click',function(){try{sessionStorage.removeItem('kb-key');}catch(e){}location.reload();});
 $('refresh').addEventListener('click',function(){api().then(function(res){if(res.status===200){applyData(res.body);renderAll();}});});
 function applyData(b){live=b&&b.ghl?b:null;var m=$('mode');
- if(live){m.textContent='Live from GoHighLevel';m.className='pill live';}else{m.textContent='Sample numbers';m.className='pill sample';}
+ if(live){m.innerHTML='<span class="pf">Live from GoHighLevel</span><span class="ps">Live</span>';m.className='pill live';}else{m.innerHTML='<span class="pf">Sample numbers</span><span class="ps">Sample</span>';m.className='pill sample';}
  $('banner').textContent=live?('Live applicant counts from GoHighLevel, updated '+new Date(live.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'})+'. '+live.total+' applicants in total.'):
   ((b&&(b.message||b.error))||'Sample mode.')+' Every number below is a placeholder until GoHighLevel is connected. Nothing is sent to anyone.';}
 try{var k0=sessionStorage.getItem('kb-key');if(k0){KEYV=k0;api().then(function(res){if(res.status===200){applyData(res.body);showApp();}else{try{sessionStorage.removeItem('kb-key');}catch(e){}}}).catch(function(){});}}catch(e){}
@@ -278,16 +333,17 @@ function suggest(){
  }).sort(function(a,b){return b.score-a.score;}).slice(0,5);
  selName=cands.length?cands[0].t.name:null;
 }
-function setDest(d){dest=d;var lab=d.type==='region'?(D.regions.filter(function(r){return r.id===d.id;})[0]||{}).name:d.name;
+function narrow(){return !!(window.matchMedia&&matchMedia('(max-width:999px)').matches);}
+function setDest(d,scrollTo){dest=d;var lab=d.type==='region'?(D.regions.filter(function(r){return r.id===d.id;})[0]||{}).name:d.name;
  $('dest').value=lab||'';Array.prototype.forEach.call($('chips').children,function(c){c.setAttribute('aria-pressed',d.type==='region'&&c.getAttribute('data-r')===d.id);});
- $('perr').hidden=true;suggest();renderCands();drawMap(true);}
+ $('perr').hidden=true;suggest();renderCands();drawMap(true);if(scrollTo&&narrow()){var mw=document.querySelector('.mapwrap');if(mw)mw.scrollIntoView({behavior:'smooth',block:'start'});}}
 function findDest(q){q=q.trim().toLowerCase();if(!q)return null;
  var r=D.regions.filter(function(x){return x.name.toLowerCase()===q;})[0];if(r)return{type:'region',id:r.id};
  var t=TOWNS.filter(function(x){return x.name.toLowerCase()===q;})[0];if(t)return{type:'town',name:t.name};
  r=D.regions.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1;})[0];if(r)return{type:'region',id:r.id};
  t=TOWNS.filter(function(x){return x.name.toLowerCase().indexOf(q)>-1;})[0];if(t)return{type:'town',name:t.name};
  return null;}
-$('go').addEventListener('click',function(){var d=findDest($('dest').value);if(!d){$('perr').textContent='We could not find that place. Try a region (for example Tshwane) or a town (for example Soweto).';$('perr').hidden=false;return;}setDest(d);});
+$('go').addEventListener('click',function(){var d=findDest($('dest').value);if(!d){$('perr').textContent='We could not find that place. Try a region (for example Tshwane) or a town (for example Soweto).';$('perr').hidden=false;return;}setDest(d,true);});
 $('dest').addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();$('go').click();}});
 $('reach').addEventListener('input',function(){R=+this.value;$('reachv').textContent=R;suggest();renderCands();drawMap(false);});
 
@@ -310,7 +366,7 @@ function renderCands(){
    '<button class="btn" id="confirm" type="button">Confirm this stop</button><div class="err" id="cerr" role="alert" hidden></div></div></div>';}
  el.innerHTML=h;}
 $('cands').addEventListener('click',function(e){
- var b=e.target.closest('.cand');if(b){selName=b.getAttribute('data-n');renderCands();drawMap(false);var c=cands.filter(function(x){return x.t.name===selName;})[0];if(c)map.panTo([c.t.lat,c.t.lon],{animate:false});return;}
+ var b=e.target.closest('.cand');if(b){selName=b.getAttribute('data-n');renderCands();drawMap(false);var c=cands.filter(function(x){return x.t.name===selName;})[0];if(c)map.panTo([c.t.lat,c.t.lon],{animate:false});if(narrow()){var dp=document.querySelector('#cands .panel');if(dp)dp.scrollIntoView({behavior:'smooth',block:'start'});}return;}
  if(e.target.id==='confirm'){var c2=cands.filter(function(x){return x.t.name===selName;})[0];if(!c2)return;
   var v=($('cv').value||'').trim()||'Venue TBC',d=$('cd').value||'',t=$('ct').value||'';
   if(d&&new Date(d+'T00:00:00')<new Date(new Date().toDateString())){var er=$('cerr');er.textContent='That date is in the past. Pick a future date, or leave it blank to set later.';er.hidden=false;return;}
@@ -321,22 +377,27 @@ $('cands').addEventListener('click',function(e){
   $('cands').innerHTML='<div class="empty"><b>Stop '+stops.length+' confirmed: '+esc(c2.t.name)+'.</b><br>See the Itinerary tab, then prepare its outreach in the Outreach tab. Pick the next destination to keep planning.</div>';
   $('fromname').textContent=c2.t.name+' (last stop)';drawMap(false);renderAll();}});
 var ch='';D.regions.forEach(function(r){ch+='<button type="button" class="chip" data-r="'+r.id+'" aria-pressed="false">'+esc(r.name)+'</button>';});$('chips').innerHTML=ch;
-$('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)setDest({type:'region',id:b.getAttribute('data-r')});});
+$('chips').addEventListener('click',function(e){var b=e.target.closest('.chip');if(b)setDest({type:'region',id:b.getAttribute('data-r')},true);});
 var dl='';D.regions.forEach(function(r){dl+='<option value="'+esc(r.name)+'">';});TOWNS.forEach(function(t){dl+='<option value="'+esc(t.name)+'">';});$('destlist').innerHTML=dl;
 
 /* ---------- pipeline ---------- */
+var pstage='kb-applied';
+function renderStageBar(stages,counts){$('stagebar').innerHTML=stages.map(function(s){return '<button type="button" class="chip" data-s="'+s[0]+'" aria-pressed="'+(s[0]===pstage)+'">'+s[1]+' &middot; '+fmt(counts[s[0]]||0)+'</button>';}).join('');}
+$('stagebar').addEventListener('click',function(e){var b=e.target.closest('.chip');if(!b)return;pstage=b.getAttribute('data-s');renderPipe();});
 function renderPipe(){
  var sel=$('pf');if(!sel.options.length){sel.innerHTML='<option value="">All provinces and regions</option>'+['Gauteng','Western Cape','KwaZulu-Natal','Eastern Cape','Free State','North West','Mpumalanga','Limpopo','Northern Cape'].map(function(n){return '<option>'+esc(n)+'</option>';}).join('')+D.regions.map(function(r){return '<option>'+esc(r.name)+'</option>';}).join('');}
  var f=sel.value,el=$('pipe'),stages=[['kb-applied','Applied'],['kb-contacted','Contacted'],['kb-shortlisted','Shortlisted'],['kb-interviewed','Interviewed'],['kb-chosen','Chosen'],['kb-waitlist','Waitlist'],['kb-joined-aplgo','Joined APLGO'],['kb-mentoring','In mentoring']];
  if(!live){var tot=0;TOWNS.forEach(function(t){if(!f||t.rname===f)tot+=A(t);});var sh=[.55,.2,.12,.07,.03,.01,.01,.01];
   $('pipenote').textContent='Sample mode: counts are placeholders and no names are shown. Connect GoHighLevel to see real applicants.';
   $('srcs').hidden=true;
-  el.innerHTML=stages.map(function(s,i){return '<div class="col"><h3>'+s[1]+'<span>'+fmt(tot*sh[i])+'</span></h3><p class="muted small">Sample count</p></div>';}).join('');return;}
+  renderStageBar(stages,stages.reduce(function(o,s,i){o[s[0]]=Math.round(tot*sh[i]);return o;},{}));
+  el.innerHTML=stages.map(function(s,i){return '<div class="col'+(s[0]===pstage?' on':'')+'"><h3>'+s[1]+'<span>'+fmt(tot*sh[i])+'</span></h3><p class="muted small">Sample count</p></div>';}).join('');return;}
  renderSources();
  $('pipenote').textContent='Stages come from the tags your team applies in GoHighLevel: '+stages.map(function(s){return s[0];}).join(', ')+'. Names only are shown here. Open the contact in GoHighLevel to reach them.';
  var by={};stages.forEach(function(s){by[s[0]]=[];});
  live.people.forEach(function(p){if(f&&p.region!==f)return;(by[p.stage]||by['kb-applied']).push(p);});
- el.innerHTML=stages.map(function(s){var l=by[s[0]];return '<div class="col"><h3>'+s[1]+'<span>'+l.length+'</span></h3>'+l.slice(0,40).map(function(p){return '<div class="person">'+esc(p.name)+'<small>'+esc(p.town||'Town not given')+(p.region?' · '+esc(p.region):'')+(p.existingAplgo?' · existing APLGO':'')+'</small></div>';}).join('')+(l.length>40?'<p class="muted small" style="margin-top:8px">+ '+(l.length-40)+' more in GoHighLevel</p>':'')+(l.length?'':'<p class="muted small">Nobody here yet.</p>')+'</div>';}).join('');}
+ renderStageBar(stages,stages.reduce(function(o,s){o[s[0]]=by[s[0]].length;return o;},{}));
+ el.innerHTML=stages.map(function(s){var l=by[s[0]];return '<div class="col'+(s[0]===pstage?' on':'')+'"><h3>'+s[1]+'<span>'+l.length+'</span></h3>'+l.slice(0,40).map(function(p){return '<div class="person">'+esc(p.name)+'<small>'+esc(p.town||'Town not given')+(p.region?' · '+esc(p.region):'')+(p.existingAplgo?' · existing APLGO':'')+'</small></div>';}).join('')+(l.length>40?'<p class="muted small" style="margin-top:8px">+ '+(l.length-40)+' more in GoHighLevel</p>':'')+(l.length?'':'<p class="muted small">Nobody here yet.</p>')+'</div>';}).join('');}
 function renderSources(){var el=$('srcs'),src=(live&&live.sources)||{},keys=Object.keys(src).sort(function(a,b){return src[b]-src[a];});
  if(!keys.length){el.hidden=true;return;}
  var names={facebook:'Facebook',instagram:'Instagram',tiktok:'TikTok',whatsapp:'WhatsApp',direct:'Direct link',untracked:'Before tracking'};
@@ -371,10 +432,10 @@ function renderOut(){
  var inR=TOWNS.filter(function(t){return km(h,t)<=s.r;}),audience=inR.reduce(function(a,t){return a+A(t);},0),tag='kb-stop-'+slug(s.hub);
  var when=s.date?dstr(s):'[date to be confirmed]',link=location.origin+'/';
  var T=[
-  ['WhatsApp invite (to contacts who agreed to marketing messages)','Hi {{contact.first_name}}, it\'s the Kasi Boardroom team. Lerato Sennelo will be in '+s.hub+' on '+when+' at '+s.venue+' to meet and interview applicants for the 20 free mentorship places. You applied, so we would love to see you there. Reply YES to book your interview time. Reply STOP to opt out.'],
+  ['WhatsApp invite (to contacts who agreed to marketing messages)','Hi {{contact.first_name}}, it\'s the Kasi Boardroom team. Lerato Sennelo will be in '+s.hub+' on '+when+' at '+s.venue+' to meet and interview applicants for free mentorship. You applied, so we would love to see you there. Reply YES to book your interview time. Reply STOP to opt out.'],
   ['SMS invite','Kasi Boardroom: Lerato Sennelo is in '+s.hub+' on '+when+' at '+s.venue+'. Reply YES to book your interview. Reply STOP to opt out.'],
   ['Reminder (day before)','Hi {{contact.first_name}}, see you tomorrow! Kasi Boardroom interviews: '+s.venue+', '+s.hub+', '+(s.time||'time to be confirmed')+'. Please arrive 15 minutes early and bring your ID. Interviews are filmed and we will ask for your written consent first. Reply STOP to opt out.'],
-  ['Social post (Facebook, TikTok, Instagram)','The Kasi Boardroom Tour is coming to '+s.hub+'! Lerato Sennelo will meet and interview applicants for 20 free mentorship places. Applying is free. Selected applicants join the APLGO business. No earnings are promised. Apply: '+link]
+  ['Social post (Facebook, TikTok, Instagram)','The Kasi Boardroom Tour is coming to '+s.hub+'! Lerato Sennelo will meet and interview applicants for free mentorship. Joining is free. Selected applicants join the APLGO business. No earnings are promised. Apply: '+link]
  ];
  var ap=s.status==='outreach-approved';
  el.innerHTML='<div class="panel"><h3>Audience</h3><div class="kv"><div><b>'+fmt(audience)+'</b><span>'+(live?'applicants':'sample applicants')+' within '+s.r+' km</span></div><div><b>'+inR.length+'</b><span>towns in reach</span></div></div>'+
