@@ -404,9 +404,13 @@ function checkFloat(){tick=false;setFloat(wrap.getBoundingClientRect().bottom<=0
 function queueCheck(){if(!tick){tick=true;requestAnimationFrame(checkFloat);}}
 window.addEventListener('scroll',queueCheck,{passive:true});window.addEventListener('resize',queueCheck);checkFloat();
 $('fclose').addEventListener('click',function(e){e.stopPropagation();v.pause();fclosed=true;try{sessionStorage.setItem('kb-vclosed','1');}catch(x){}setFloat(false);});
-$('ffull').addEventListener('click',function(e){e.stopPropagation();
- var f=v.requestFullscreen||v.webkitRequestFullscreen||v.webkitEnterFullscreen;
- startPlay();try{if(f)f.call(v);}catch(x){}});
+/* full screen: iPhone Safari only offers webkitEnterFullscreen, and only once the video's details have loaded */
+function enterFullscreen(){
+ var f=v.requestFullscreen||v.webkitRequestFullscreen||v.webkitEnterFullscreen;if(!f)return;
+ var go=function(){try{f.call(v);}catch(x){}};
+ if(v.readyState>=1)go();else v.addEventListener('loadedmetadata',go,{once:true});
+}
+$('ffull').addEventListener('click',function(e){e.stopPropagation();startPlay();enterFullscreen();});
 (function(){
  var down=false,moved=false,sx=0,sy=0,ox=0,oy=0;
  function clamp(){var w=phone.offsetWidth,h=phone.offsetHeight,r=phone.getBoundingClientRect();
