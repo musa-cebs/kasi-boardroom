@@ -59,8 +59,10 @@ p{margin:0 0 1em}
 
 /* hero */
 .hero{overflow-x:clip;position:relative;padding:44px 0 64px;background:radial-gradient(900px 480px at 78% 12%,rgba(224,168,38,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(154,106,18,.18),transparent 60%),#000}
-.hero .wrap{display:grid;gap:40px;align-items:center}
-@media(min-width:900px){.hero .wrap{grid-template-columns:1.1fr .9fr}}
+.hero .wrap{display:grid;gap:26px;align-items:center;grid-template-areas:"intro" "video" "actions"}
+.h-intro{grid-area:intro}.phonewrap{grid-area:video}.h-actions{grid-area:actions}
+@media(min-width:900px){.hero .wrap{grid-template-columns:1.1fr .9fr;grid-template-areas:"intro video" "actions video";column-gap:40px;row-gap:0;align-items:start}
+ .h-intro{align-self:end}.h-actions{align-self:start}.phonewrap{align-self:center}}
 .logo{width:min(300px,70%);margin:0 0 22px;mix-blend-mode:lighten}
 h1{font-size:clamp(34px,7.2vw,64px);font-weight:800;margin-bottom:.35em}
 .lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34em}
@@ -160,7 +162,8 @@ footer .wrap{display:grid;gap:10px}
 @media(prefers-reduced-motion:reduce){.ribbon span{animation:none;padding-left:0}html{scroll-behavior:auto}.btn{transition:none}}
 
 /* ===== phones: tighter, cleaner, easier to tap ===== */
-@media(max-width:899px){.phonewrap{order:-1}}
+/* phones and tablets: one centred column. Logo and intro, then the video, then the buttons */
+@media(max-width:899px){.hero .wrap{text-align:center}.logo,.lead{margin-left:auto;margin-right:auto}.cta{justify-content:center}}
 html{-webkit-tap-highlight-color:transparent}
 body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
 button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
@@ -170,7 +173,7 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
   .hero{padding:24px 0 38px}
   .hero .wrap{gap:24px}
   .phonewrap{width:min(290px,74vw)}
-  .logo{width:min(200px,56%);margin:0 0 12px}
+  .logo{width:min(200px,56%);margin:0 auto 12px}
   .eyebrow{margin-bottom:10px;font-size:11.5px}
   h1{font-size:clamp(29px,8.6vw,40px);line-height:1.12}
   .lead{font-size:16.5px;line-height:1.55}
@@ -209,16 +212,11 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
 
 <header class="hero">
   <div class="wrap">
-    <div>
+    <div class="h-intro">
       <img class="logo" src="tour/logo.jpg" alt="Kasi Boardroom" width="320" height="181" fetchpriority="high" decoding="async">
       <p class="eyebrow">The Kasi Boardroom National Tour</p>
       <h1><span class="gold">Every empire begins with the sale.</span></h1>
       <p class="lead">Lerato Sennelo is taking Kasi Boardroom across South Africa, and he wants to hear from <b>you</b>. Join now, tell him who you are and where you are, and help decide where the tour goes first.<span class="lead-more"> He personally mentors the people he selects, using the same system that helped him build his own business.</span></p>
-      <div class="cta">
-        <a class="btn" href="#box" data-join>Join Kasi Boardroom</a>
-        <a class="btn ghost" href="#how">How it works</a>
-      </div>
-      <p class="fine" style="margin-top:18px">Applying takes about 3 minutes. <a href="#before">Read this first.</a></p>
     </div>
     <div class="phonewrap" id="phonewrap">
     <div class="phone" id="phone">
@@ -234,6 +232,13 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
       <button class="fbtn ffull" id="ffull" type="button" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button class="fbtn fclose" id="fclose" type="button" aria-label="Close the video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg></button>
     </div>
+    </div>
+    <div class="h-actions">
+      <div class="cta">
+        <a class="btn" href="#box" data-join>Join Kasi Boardroom</a>
+        <a class="btn ghost" href="#how">How it works</a>
+      </div>
+      <p class="fine" style="margin-top:18px">Applying takes about 3 minutes. <a href="#before">Read this first.</a></p>
     </div>
   </div>
 </header>
