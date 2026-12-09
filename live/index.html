@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0d0b08">
+<title>Kasi Boardroom Live</title>
+<style>
+:root{--bg:#0d0b08;--card:#171410;--line:#2a241b;--gold:#e0b04a;--txt:#f4ede0;--mut:#a39a88;--ok:#4cc38a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding:env(safe-area-inset-top) 16px calc(24px + env(safe-area-inset-bottom));overflow-x:hidden}
+.wrap{max-width:640px;margin:0 auto}
+h1{font-size:15px;letter-spacing:.14em;text-transform:uppercase;color:var(--gold);margin:22px 0 4px;display:flex;align-items:center;gap:8px}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 0 var(--ok);animation:p 2s infinite}
+@keyframes p{70%{box-shadow:0 0 0 8px transparent}100%{box-shadow:0 0 0 0 transparent}}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.stat b{display:block;font-size:42px;line-height:1.05;color:var(--gold)}
+.stat span{color:var(--mut);font-size:13px}
+.upd{color:var(--mut);font-size:12px;margin-bottom:12px}
+.p{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;margin-bottom:10px}
+.p.new{border-color:var(--gold)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.n{font-weight:700;font-size:17px}
+.t{color:var(--mut);font-size:12px;white-space:nowrap}
+.w{color:var(--mut);font-size:14px;margin-top:2px}
+.s{margin-top:8px;font-size:14px;color:#d8cfbd}
+.act{display:flex;gap:8px;margin-top:10px}
+.act a{flex:1;text-align:center;text-decoration:none;font-weight:600;font-size:14px;padding:10px;border-radius:12px;background:#25d366;color:#06220f}
+.act a.c{background:transparent;border:1px solid var(--line);color:var(--txt)}
+.badge{display:inline-block;font-size:11px;font-weight:700;background:var(--gold);color:#241a05;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:middle}
+.err{background:#2a1512;border:1px solid #5a2a22;border-radius:12px;padding:12px;color:#ffb4a6;margin:14px 0}
+input{width:100%;font:inherit;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--txt)}
+button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;background:var(--gold);color:#241a05;width:100%;margin-top:10px}
+.ctl{display:flex;gap:8px;margin-bottom:12px}
+.ctl button{margin:0;padding:10px;background:var(--card);color:var(--txt);border:1px solid var(--line);font-weight:600;font-size:14px}
+.ctl button.on{border-color:var(--gold);color:var(--gold)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1><span class="dot"></span> Kasi Boardroom Live</h1>
+<div id="gate" hidden>
+  <p>Enter your access key to see new sign-ups.</p>
+  <input id="k" type="password" placeholder="Access key" autocomplete="current-password">
+  <button id="go">Open</button>
+</div>
+<div id="app" hidden>
+  <div class="big"><div class="stat"><b id="tot">0</b><span>people joined</span></div><div class="stat"><b id="today">0</b><span>joined today</span></div></div>
+  <div class="upd" id="upd">Loading…</div>
+  <div class="ctl"><button data-f="all" class="on">All</button><button data-f="today">Today</button><button data-f="new">New</button></div>
+  <div id="err"></div>
+  <div id="list"></div>
+</div>
+</div>
+<script>
+(function(){
+var LS='kb-live-key',KEYS='kb-live-seen',key='',seen=0,filter='all',data=null;
+function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
+function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
+var m=location.hash.match(/k=([^&]+)/);
+if(m){key=decodeURIComponent(m[1]);s(LS,key);history.replaceState(null,'',location.pathname)}else key=g(LS);
+seen=parseInt(g(KEYS)||'0',10)||0;
+var $=function(i){return document.getElementById(i)};
+function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function digits(p){var d=String(p||'').replace(/\D/g,'');if(d.charAt(0)==='0')d='27'+d.slice(1);return d}
+function ago(iso){var t=new Date(iso).getTime();if(!t)return '';var m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';return new Date(t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}
+function isToday(iso){var d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()}
+function render(){
+  if(!data)return;
+  var ps=data.people,newCount=0;
+  ps.forEach(function(p){if(new Date(p.added).getTime()>seen)newCount++});
+  $('tot').textContent=data.total;
+  $('today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
+  $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:true});
+  $('list').innerHTML=shown.length?shown.map(function(p){
+    var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
+    return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
+    +'<div class="w">'+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
+    +(p.story?'<div class="s">“'+esc(p.story)+'”</div>':'')
+    +(d?'<div class="act"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a><a class="c" href="tel:+'+d+'">'+esc(p.phone)+'</a></div>':'')+'</div>'
+  }).join(''):'<div class="upd">Nothing here yet.</div>';
+}
+function load(){
+  fetch('/api/live',{headers:{'x-live-key':key},cache:'no-store'}).then(function(r){
+    if(r.status===401){s(LS,'');key='';$('app').hidden=true;$('gate').hidden=false;return null}
+    return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})
+  }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
+}
+function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(function(){if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}
+document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
+// mark everything seen when the page is left, so "NEW" means since your last visit
+addEventListener('pagehide',function(){if(data&&data.people[0])s(KEYS,String(new Date(data.people[0].added).getTime()))});
+$('go').onclick=function(){key=$('k').value.trim();if(key){s(LS,key);start()}};
+if(key)start();else $('gate').hidden=false;
+})();
+</script>
+</body>
+</html>
