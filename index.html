@@ -138,7 +138,6 @@ select.big{appearance:auto}
 .phone.float .fbtn{display:grid;place-items:center;position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:var(--gold2);cursor:pointer;z-index:2;padding:0}
 .phone.float .fbtn svg{width:14px;height:14px}
 .phone.float .fclose{right:6px}.phone.float .ffull{left:6px}
-body.vfloat .fab{display:none}
 .vload{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.4);pointer-events:none}
 .vload[hidden]{display:none}
 .vload i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(247,220,122,.25);border-top-color:var(--gold2);animation:spin .9s linear infinite}
@@ -149,7 +148,7 @@ body.vfloat .fab{display:none}
 @keyframes spin{to{transform:rotate(360deg)}}
 @keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){.phone.float{animation:none}}
-.fab{position:fixed;z-index:20;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.6)}
+.fab{position:fixed;z-index:20;left:16px;right:auto;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.65);min-height:48px;padding:12px 24px;font-size:15px}
 .fab[hidden]{display:none}
 
 details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
@@ -533,9 +532,14 @@ wiz.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName=
 if(idx>=STEPS.length)idx=0;
 render();
 
-/* floating apply button: hide while the form or hero is on screen */
-if('IntersectionObserver' in window){var vis={},io=new IntersectionObserver(function(en){en.forEach(function(x){vis[x.target.id||'hero']=x.isIntersecting;});$('fab').hidden=!!(vis.hero||vis.apply);},{threshold:0.1});
- var hr=document.querySelector('.hero');hr.id='hero';io.observe(hr);io.observe($('apply'));}
+/* "Join now" button: shown from the moment the page opens, and hidden only while another Join button or the form is on screen */
+(function(){var fab=$('fab');
+ if(!('IntersectionObserver' in window)){fab.hidden=false;return;}
+ var seen={},n=0;
+ var io=new IntersectionObserver(function(en){en.forEach(function(x){var k=x.target.getAttribute('data-k');if(x.isIntersecting&&!seen[k]){seen[k]=1;n++;}else if(!x.isIntersecting&&seen[k]){delete seen[k];n--;}});fab.hidden=n>0;},{threshold:0.2});
+ var i=0;Array.prototype.forEach.call(document.querySelectorAll('a[data-join]'),function(a){if(a.id==='fab')return;a.setAttribute('data-k','j'+(i++));io.observe(a);});
+ var ap=$('apply');ap.setAttribute('data-k','apply');io.observe(ap);fab.hidden=false;
+})();
 })();
 </script>
 </body>
