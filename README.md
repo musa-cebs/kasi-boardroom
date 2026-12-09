@@ -1,6 +1,6 @@
 # Kasi Boardroom Tour
 
-Landing page and back office for the Kasi Boardroom Tour (Gauteng): Lerato Sennelo meets, interviews and mentors 20 people.
+Landing page and back office for the Kasi Boardroom National Tour: Lerato Sennelo meets and mentors the people he selects.
 
 | Path | What it is |
 |---|---|
