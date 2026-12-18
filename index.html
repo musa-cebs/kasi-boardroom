@@ -515,9 +515,18 @@ function problem(s){var v=ans[s.id];
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
  return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign};}
-function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Sending…';}
+function sendIntake(){
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
+function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Checking…';}
+ fetch('/api/check-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ans.whatsapp})})
+ .then(function(r){return r.json();})
+ .then(function(j){
+   if(j&&j.duplicate){busy=false;if(b){b.disabled=false;b.textContent='Send my application';}
+     err('This WhatsApp number has already applied. If that was not you, please WhatsApp us directly.');return;}
+   if(b)b.textContent='Sending…';sendIntake();
+ })
+ .catch(function(){if(b)b.textContent='Sending…';sendIntake();});}
 function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  var first=String(ans.name||'').trim().split(/\s+/)[0]||'friend';
  var share='I just applied for the Kasi Boardroom Tour with Lerato Sennelo. Apply here: '+location.href.split('#')[0];
