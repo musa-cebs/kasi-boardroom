@@ -42,9 +42,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 <div class="wrap">
 <h1><span class="dot"></span> Kasi Boardroom Live</h1>
 <div id="gate" hidden>
-  <p>Enter your access key to see new sign-ups.</p>
-  <input id="k" type="password" placeholder="Access key" autocomplete="current-password">
-  <button id="go">Open</button>
+  <p>This link isn't valid any more. Ask for a new one.</p>
 </div>
 <div id="app" hidden>
   <div class="big"><div class="stat"><b id="tot">0</b><span>people joined</span></div><div class="stat"><b id="today">0</b><span>joined today</span></div></div>
@@ -93,7 +91,9 @@ function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(
 document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
 // mark everything seen when the page is left, so "NEW" means since your last visit
 addEventListener('pagehide',function(){if(data&&data.people[0])s(KEYS,String(new Date(data.people[0].added).getTime()))});
-$('go').onclick=function(){key=$('k').value.trim();if(key){s(LS,key);start()}};
+// The link itself carries the key (#k=...) — no box to type into. A visit with no
+// key anywhere (fresh device, no hash, nothing saved) just gets the "ask for a new
+// link" message below instead of an invitation to type one in.
 if(key)start();else $('gate').hidden=false;
 })();
 </script>
