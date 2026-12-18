@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
+<title>Chats | Kasi Boardroom</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root{--bg:#000;--panel:#0e0b07;--panel2:#17120a;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--gold:#e0a826;--gold2:#f7dc7a;--gold3:#9a6a12;--dark:#1b1203;--ok:#6fcf97;--warn:#f2b84b;
+ --grad:linear-gradient(135deg,#9a6a12 0%,#e0a826 32%,#f9e58a 52%,#d39a1e 76%,#8a5a0b 100%);--display:'Cinzel','Times New Roman',serif;--body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 15px/1.5 var(--body);-webkit-font-smoothing:antialiased}
+h1,h2,h3{font-family:var(--display);margin:0 0 .4em;line-height:1.2}
+h2{font-size:18px}
+p{margin:0 0 .8em} a{color:var(--gold2)}
+button,input,select,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:42px;padding:9px 18px;border-radius:999px;border:0;cursor:pointer;font-weight:700;color:var(--dark);background:var(--grad)}
+.btn.sm{min-height:34px;padding:6px 14px;font-size:13px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1.5px solid var(--gold3)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.in{width:100%;min-height:42px;padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#050403;color:var(--ink)}
+.muted{color:var(--muted)} .small{font-size:13px}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+
+#gate{min-height:100vh;display:grid;place-items:center;padding:24px;background:radial-gradient(700px 400px at 70% 10%,rgba(224,168,38,.15),transparent 60%),#000}
+.gatebox{width:min(400px,100%);background:var(--panel);border:1px solid var(--gold3);border-radius:22px;padding:28px;text-align:center}
+.gatebox img{width:200px;margin:0 auto 14px;mix-blend-mode:lighten}
+.gatebox .in{margin:10px 0 12px;text-align:center}
+.err{margin:8px 0;padding:10px 12px;border-radius:10px;background:#2b0e0b;border:1px solid #7a2a22;color:#ffc9c2;font-size:14px}
+.err[hidden]{display:none}
+
+.bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:10px 16px;border-bottom:1px solid var(--line);background:#050403;position:sticky;top:0;z-index:50}
+.bar img{height:34px;mix-blend-mode:lighten}
+.bar .ttl{font:700 15px var(--display);letter-spacing:.04em}
+.bar .sp{flex:1}
+.pill{padding:5px 12px;border-radius:999px;font-size:12px;font-weight:600;border:1px solid var(--line)}
+.pill.on{border-color:#2f6b4a;color:var(--ok)} .pill.off{border-color:var(--line);color:var(--muted)}
+
+#app{display:none}
+.shell{display:grid;grid-template-columns:220px 320px 1fr;height:calc(100vh - 57px)}
+@media(max-width:900px){.shell{grid-template-columns:1fr;height:auto}.col{border:0!important;border-bottom:1px solid var(--line)!important}}
+.col{overflow-y:auto}
+.col.roster{border-right:1px solid var(--line);padding:14px}
+.col.list{border-right:1px solid var(--line)}
+.roster h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:16px 0 8px}
+.roster h3:first-child{margin-top:0}
+.me{background:var(--panel);border:1px solid var(--gold3);border-radius:14px;padding:12px}
+.me .name{font-weight:700;margin-bottom:8px}
+.agent-row{display:flex;align-items:center;gap:8px;padding:8px 4px;font-size:14px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.on{background:var(--ok)} .dot.off{background:#5a5140}
+
+.search{padding:10px;border-bottom:1px solid var(--line)}
+.chat-row{display:block;width:100%;text-align:left;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:transparent;cursor:pointer}
+.chat-row:hover,.chat-row.active{background:var(--panel2)}
+.chat-row .top{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--muted)}
+.chat-row .nm{font-weight:700;color:var(--ink)}
+.chat-row .pv{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.badge{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11px;font-weight:700;background:var(--grad);color:var(--dark)}
+
+.thread{display:flex;flex-direction:column;height:100%}
+.thread .hd{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.thread .msgs{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:72%;padding:10px 14px;border-radius:14px;font-size:14px;line-height:1.4}
+.msg.customer{align-self:flex-start;background:var(--panel2);border:1px solid var(--line)}
+.msg.agent{align-self:flex-end;background:var(--grad);color:var(--dark)}
+.msg .meta{font-size:11px;opacity:.7;margin-top:4px}
+.composer{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px}
+.composer textarea{flex:1;min-height:46px;max-height:140px;resize:vertical}
+.empty{display:grid;place-items:center;height:100%;color:var(--muted);padding:40px;text-align:center}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <form class="gatebox" id="gform">
+    <img src="../../tour/logo.jpg" alt="Kasi Boardroom" width="200" height="113">
+    <h1 style="font-size:20px">Chats</h1>
+    <p class="muted small">Enter the agent password.</p>
+    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Agent password" required>
+    <div class="err" id="gerr" role="alert" hidden></div>
+    <button class="btn" type="submit" style="width:100%">Sign in</button>
+  </form>
+</div>
+
+<div id="whoami" style="display:none">
+  <div style="min-height:100vh;display:grid;place-items:center;padding:24px">
+    <form class="gatebox" id="wform">
+      <img src="../../tour/logo.jpg" alt="Kasi Boardroom" width="200" height="113">
+      <h1 style="font-size:20px">Who are you?</h1>
+      <p class="muted small">Your name on the roster, so chats can be assigned to you.</p>
+      <input class="in" id="meName" type="text" placeholder="Your first name" required>
+      <button class="btn" type="submit" style="width:100%">Continue</button>
+    </form>
+  </div>
+</div>
+
+<div id="app">
+  <div class="bar">
+    <img src="../../tour/logo.jpg" alt="Kasi Boardroom">
+    <span class="ttl">Chats</span>
+    <span class="sp"></span>
+    <span class="pill" id="mypill">...</span>
+    <button class="btn ghost sm" id="clockbtn" type="button">Clock in</button>
+    <button class="btn ghost sm" id="out" type="button">Sign out</button>
+  </div>
+  <div class="shell">
+    <div class="col roster">
+      <h3>Team</h3>
+      <div id="roster"></div>
+    </div>
+    <div class="col list">
+      <div class="search"><input class="in" id="search" placeholder="Search name or number"></div>
+      <div id="chatlist"></div>
+    </div>
+    <div class="col">
+      <div id="thread" class="empty">Pick a chat to read it — and step in whenever you need to.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
+var KEYV='',ME='',state={agents:[],conversations:[]},selPhone=null,poll=null;
+
+function api(action,opts){
+ opts=opts||{};
+ var url='/api/chats?action='+encodeURIComponent(action)+(opts.qs||'');
+ return fetch(url,{method:opts.method||'GET',headers:Object.assign({'x-agent-key':KEYV},opts.json?{'Content-Type':'application/json'}:{}),body:opts.json?JSON.stringify(opts.json):undefined})
+  .then(function(r){return r.json().then(function(j){return{status:r.status,body:j};});});
+}
+
+/* ---------- sign in ---------- */
+function showWho(){$('gate').hidden=true;$('whoami').style.display='block';}
+function showApp(){$('gate').hidden=true;$('whoami').style.display='none';$('app').style.display='block';start();}
+$('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw').value;var ge=$('gerr');ge.hidden=true;
+ api('state').then(function(res){
+  if(res.status===401){ge.textContent='Wrong password.';ge.hidden=false;return;}
+  if(res.status===503){ge.textContent=res.body.error||'Not set up yet.';ge.hidden=false;return;}
+  try{sessionStorage.setItem('kb-agent-key',KEYV);}catch(x){}
+  state=res.body;
+  ME=localStorage.getItem('kb-agent-me')||'';
+  if(ME)showApp();else showWho();
+ }).catch(function(){ge.textContent='Could not reach the server. Please try again.';ge.hidden=false;});});
+$('wform').addEventListener('submit',function(e){e.preventDefault();var n=$('meName').value.trim();if(!n)return;
+ api('add-agent',{method:'POST',json:{name:n}}).then(function(){ME=n;try{localStorage.setItem('kb-agent-me',n);}catch(x){}showApp();});});
+$('out').addEventListener('click',function(){try{sessionStorage.removeItem('kb-agent-key');}catch(e){}location.reload();});
+try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=localStorage.getItem('kb-agent-me')||'';if(ME)showApp();else showWho();}else{try{sessionStorage.removeItem('kb-agent-key');}catch(e){}}});}}catch(e){}
+
+/* ---------- app ---------- */
+function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
+function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;renderAll();}});}
+function start(){refresh();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);}
+
+$('clockbtn').addEventListener('click',function(){
+ var m=myAgent(),goingOnline=!(m&&m.online);
+ api('clock',{method:'POST',json:{agent:ME,online:goingOnline}}).then(refresh);
+});
+
+function renderAll(){renderRoster();renderList();}
+function renderRoster(){
+ var m=myAgent(),on=!!(m&&m.online);
+ $('mypill').textContent=ME+(on?' · On shift':' · Off');
+ $('mypill').className='pill '+(on?'on':'off');
+ $('clockbtn').textContent=on?'Clock out':'Clock in';
+ var h='';
+ state.agents.forEach(function(a){
+  if(a.name===ME)return;
+  h+='<div class="agent-row"><span class="dot '+(a.online?'on':'off')+'"></span>'+esc(a.name)+' <span class="muted small">'+(a.online?'On shift':'Off')+'</span></div>';
+ });
+ $('roster').innerHTML='<h3>You</h3><div class="agent-row"><span class="dot '+(on?'on':'off')+'"></span>'+esc(ME)+'</div>'+(h?'<h3>Others</h3>'+h:'');
+}
+function filtered(){
+ var q=($('search').value||'').toLowerCase().trim();
+ return state.conversations.filter(function(c){if(!q)return true;return (c.display_name||'').toLowerCase().indexOf(q)>-1||c.phone.indexOf(q)>-1;});
+}
+function agentName(id){var a=state.agents.filter(function(x){return x.id===id;})[0];return a?a.name:null;}
+function renderList(){
+ var rows=filtered();
+ $('chatlist').innerHTML=rows.map(function(c){
+  var who=agentName(c.assigned_agent_id);
+  return '<button class="chat-row'+(c.phone===selPhone?' active':'')+'" data-p="'+esc(c.phone)+'">'
+   +'<div class="top"><span class="nm">'+esc(c.display_name||c.phone)+'</span>'+(c.needs_reply?'<span class="badge">Needs reply</span>':'')+'</div>'
+   +'<div class="pv">'+esc(c.last_message_preview||'')+'</div>'
+   +'<div class="small muted" style="margin-top:4px">'+(who?'Assigned: '+esc(who):'Unassigned')+'</div>'
+   +'</button>';
+ }).join('')||'<div class="empty" style="height:auto;padding:24px">No chats yet.</div>';
+ Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
+}
+$('search').addEventListener('input',renderList);
+
+function openThread(phone){
+ var c=state.conversations.filter(function(x){return x.phone===phone;})[0];
+ if(!c)return;
+ api('messages',{qs:'&phone='+encodeURIComponent(phone)}).then(function(res){
+  var msgs=(res.body&&res.body.messages)||[];
+  var who=agentName(c.assigned_agent_id);
+  var h='<div class="thread"><div class="hd"><b>'+esc(c.display_name||phone)+'</b><span class="muted small">'+esc(phone)+'</span>'
+   +(who?'<span class="pill on">With '+esc(who)+'</span>':'<button class="btn ghost sm" id="claim">Take this chat</button>')
+   +'</div><div class="msgs" id="msgsbox">'
+   +msgs.map(function(m){return '<div class="msg '+(m.sender==='agent'?'agent':'customer')+'">'+esc(m.body)+'<div class="meta">'+(m.sender==='agent'?esc(m.agent_name||'Team'):'')+' '+new Date(m.created_at).toLocaleString('en-ZA')+'</div></div>';}).join('')
+   +'</div><div class="composer"><textarea class="in" id="reply" placeholder="Type a reply…"></textarea><button class="btn" id="send">Send</button></div></div>';
+  $('thread').className='';$('thread').innerHTML=h;
+  var box=$('msgsbox');box.scrollTop=box.scrollHeight;
+  var claimBtn=$('claim');if(claimBtn)claimBtn.addEventListener('click',function(){api('claim',{method:'POST',json:{phone:phone,agent:ME}}).then(refresh).then(function(){openThread(phone);});});
+  $('send').addEventListener('click',function(){
+   var t=$('reply').value.trim();if(!t)return;
+   $('send').disabled=true;
+   api('send',{method:'POST',json:{phone:phone,agent:ME,body:t}}).then(function(res){
+    $('send').disabled=false;
+    if(res.status!==200){alert((res.body&&res.body.error)||'Could not send.');return;}
+    $('reply').value='';refresh().then(function(){openThread(phone);});
+   });
+  });
+ });
+}
+})();
+</script>
+</body>
+</html>
