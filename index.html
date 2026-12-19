@@ -479,8 +479,11 @@ var STEPS=[
  {id:'region',t:'choice',q:'Which province are you in?',req:1,opts:function(){return PROV.map(function(r){return [r[0],r[1]];});}},
  {id:'town',t:'town',q:'And your town or area?',sub:'This is how Lerato decides where the tour goes first.',req:1},
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
- {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20}
+ {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
+ {id:'shared',t:'share',q:'Last step: share with 3 friends',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. Then come back here to send your application.',req:1}
 ];
+function shareUrl(){var link=location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
+ return 'https://wa.me/?text='+encodeURIComponent('I am applying for the Kasi Boardroom Tour with Lerato Sennelo. If you want to build something of your own, apply here: '+link);}
 var wiz=$('wiz');
 function body(s){var v=ans[s.id],h='';
  if(s.t==='text'||s.t==='tel'){h='<input class="big" id="in" type="'+s.t+'" value="'+esc(v)+'" placeholder="'+esc(s.ph||'')+'"'+(s.t==='tel'?' inputmode="tel"':'')+(s.auto?' autocomplete="'+s.auto+'"':'')+' aria-label="'+esc(s.q)+'">';}
@@ -489,6 +492,7 @@ function body(s){var v=ans[s.id],h='';
  else if(s.t==='town'){
    var ts=townsOf();h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
      if(v==='__other')h+='<input class="big" style="margin-top:14px" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';}
+ else if(s.t==='share'){h='<div class="row"><a class="btn" id="shbtn" target="_blank" rel="noopener" href="'+shareUrl()+'">Share with 3 friends on WhatsApp</a></div><p class="hint" id="shok" style="margin-top:10px"'+(ans.shared?'':' hidden')+'>Thank you for sharing. You can send your application now.</p>';}
  else if(s.t==='consent'){var c=ans.consent||{};h='<div class="checks">'+s.items.map(function(it){var on=!!c[it[0]];return '<button type="button" class="chk" data-c="'+it[0]+'" aria-pressed="'+on+'"><i></i><span>'+esc(it[1])+(it[2]?' <b>Required</b>':' <em>Optional</em>')+'</span></button>';}).join('')+'</div>';}
  return h;}
 function words(t){var m=String(t||'').trim().match(/\S+/g);return m?m.length:0;}
@@ -508,13 +512,14 @@ function render(){
 }
 function problem(s){var v=ans[s.id];
  if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
+ if(s.t==='share')return ans.shared?'':'Please tap the share button and send it to 3 friends first.';
  if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
  if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
  if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
  return String(v==null?'':v).trim()?'':'Please answer this one.';}
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
- return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign};}
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,shared:ans.shared?'yes':'no'};}
 function sendIntake(){
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
@@ -529,9 +534,12 @@ function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true
  .catch(function(){if(b)b.textContent='Sending…';sendIntake();});}
 function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  var first=String(ans.name||'').trim().split(/\s+/)[0]||'friend';
- var share='I just applied for the Kasi Boardroom Tour with Lerato Sennelo. Apply here: '+location.href.split('#')[0];
- wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">Know someone with drive? Share the tour with them.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">Share on WhatsApp</a></div></div>';}
-wiz.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
+ var share='I just applied for the Kasi Boardroom Tour with Lerato Sennelo. Apply here: '+location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
+ wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">Know someone with drive? Share the tour with them.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">Share on WhatsApp</a></div><div id="race"></div></div>';
+ fetch('/api/towns').then(function(r){return r.json();}).then(function(j){var el=$('race');if(!el||!j||!j.top||!j.top.length)return;
+  el.innerHTML='<h3 class="wz-q" style="margin-top:22px">Which town is leading?</h3><p class="hint">Applications so far. Get your friends to push your town up the list.</p><ol style="padding-left:20px;margin:10px 0 0">'+j.top.map(function(t){return '<li style="margin:4px 0"><b>'+esc(t.town)+'</b> · '+t.n+'</li>';}).join('')+'</ol>';}).catch(function(){});}
+wiz.addEventListener('click',function(e){var sh=e.target.closest('#shbtn');if(sh){ans.shared=1;persist();var ok=$('shok');if(ok)ok.hidden=false;var er0=$('er');if(er0)er0.hidden=true;return;}
+ var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
  if(t.id==='next'){var m=problem(s);if(m){err(m);return;}if(idx===STEPS.length-1){submit();}else go(1);return;}
  if(t.id==='back'){go(-1);return;}
  if(t.id==='restart'){ans={};idx=0;persist();render();return;}
