@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="index,follow">
+<link rel="canonical" href="https://kasi-boardroom.vercel.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Kasi Boardroom">
+<meta property="og:title" content="Join Kasi Boardroom | National Tour with Lerato Sennelo">
+<meta property="og:description" content="Every empire begins with the sale. Join Kasi Boardroom, tell Lerato Sennelo who you are and where you are, and help decide where the tour goes first.">
+<meta property="og:url" content="https://kasi-boardroom.vercel.app/">
+<meta property="og:image" content="https://kasi-boardroom.vercel.app/tour/poster.jpg">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="1280">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Join Kasi Boardroom | National Tour with Lerato Sennelo">
+<meta name="twitter:description" content="Every empire begins with the sale. Open to everyone in South Africa.">
+<meta name="twitter:image" content="https://kasi-boardroom.vercel.app/tour/poster.jpg">
+<meta name="theme-color" content="#000000">
+<title>Join Kasi Boardroom</title>
+<meta name="description" content="Tell Lerato Sennelo who you are. Takes about 3 minutes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Look: black and gold, taken from the Kasi Boardroom crown logo. Gold is for emphasis only; body text stays cream on black. */
+:root{
+  --bg:#000; --panel:#0e0b07; --panel2:#17120a; --ink:#f6efdc; --muted:#c2b794; --line:#2e2414;
+  --gold:#e0a826; --gold2:#f7dc7a; --gold3:#9a6a12; --dark:#1b1203;
+  --grad:linear-gradient(135deg,#9a6a12 0%,#e0a826 32%,#f9e58a 52%,#d39a1e 76%,#8a5a0b 100%);
+  --display:'Cinzel','Times New Roman',serif; --body:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+*{box-sizing:border-box} html{scroll-behavior:smooth}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{overflow-x:hidden;margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img,video{max-width:100%;display:block}
+a{color:var(--gold2)}
+.wrap{width:min(1080px,100% - 32px);margin-inline:auto}
+.gold{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+h1,h2,h3{font-family:var(--display);line-height:1.15;margin:0 0 .5em;letter-spacing:.01em}
+h2{font-size:clamp(26px,5vw,40px);font-weight:700}
+h3{font-size:20px;font-weight:700}
+p{margin:0 0 1em}
+.eyebrow{font:600 12px/1 var(--body);letter-spacing:.22em;text-transform:uppercase;color:var(--gold);margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 26px;border-radius:999px;border:0;cursor:pointer;
+  font:700 16px/1 var(--body);letter-spacing:.02em;color:var(--dark);background:var(--grad);text-decoration:none;box-shadow:0 6px 24px rgba(224,168,38,.28);transition:transform .15s,box-shadow .15s}
+.btn:hover{transform:translateY(-2px);box-shadow:0 10px 30px rgba(224,168,38,.4)}
+.btn:focus-visible,.opt:focus-visible,.chk:focus-visible,.stp:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid var(--gold2);outline-offset:3px}
+.btn.ghost{background:transparent;color:var(--gold2);border:1.5px solid var(--gold3);box-shadow:none}
+.btn.ghost:hover{background:rgba(224,168,38,.1)}
+.btn[disabled]{opacity:.6;cursor:wait;transform:none}
+.tbc{border-bottom:1.5px dashed var(--gold);color:var(--gold2)} /* placeholder still to be confirmed */
+
+/* ribbon */
+.ribbon{overflow:hidden;white-space:nowrap;background:var(--grad);color:var(--dark);font:700 13px/1 var(--display);letter-spacing:.14em;text-transform:uppercase;padding:11px 0}
+.ribbon span{display:inline-block;padding-left:100%;animation:scroll 60s linear infinite}
+@keyframes scroll{to{transform:translateX(-100%)}}
+
+/* hero */
+.hero{overflow-x:clip;position:relative;padding:44px 0 64px;background:radial-gradient(900px 480px at 78% 12%,rgba(224,168,38,.16),transparent 60%),radial-gradient(600px 400px at 0% 100%,rgba(154,106,18,.18),transparent 60%),#000}
+.hero .wrap{display:grid;gap:26px;align-items:center;grid-template-areas:"intro" "video" "actions"}
+.h-intro{grid-area:intro}.phonewrap{grid-area:video}.h-actions{grid-area:actions}
+@media(min-width:900px){.hero .wrap{grid-template-columns:1.1fr .9fr;grid-template-areas:"intro video" "actions video";column-gap:40px;row-gap:0;align-items:start}
+ .h-intro{align-self:end}.h-actions{align-self:start}.phonewrap{align-self:center}}
+.logo{width:min(300px,70%);margin:0 0 22px;mix-blend-mode:lighten}
+h1{font-size:clamp(34px,7.2vw,64px);font-weight:800;margin-bottom:.35em}
+.lead{font-size:clamp(17px,2.4vw,20px);color:var(--muted);max-width:34em}
+.cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.phonewrap{position:relative;justify-self:center;width:min(320px,80vw);aspect-ratio:9/16}
+.phonewrap::before{content:"";position:absolute;inset:-8% -12%;background:radial-gradient(closest-side,rgba(224,168,38,.20),rgba(224,168,38,.06) 55%,transparent 75%);pointer-events:none;z-index:0}
+.phone{position:relative;z-index:1;width:100%;height:100%;padding:0;border-radius:0;background:none;box-shadow:none}
+.phone .screen{position:relative;width:100%;height:100%;border-radius:20px;overflow:hidden;background:#000}
+.phone video{width:100%;height:100%;object-fit:cover}
+.play{position:absolute;inset:0;margin:auto;width:84px;height:84px;border-radius:50%;border:1.5px solid rgba(247,220,122,.85);background:rgba(0,0,0,.38);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);cursor:pointer;display:grid;place-items:center;box-shadow:0 10px 36px rgba(0,0,0,.55),0 0 0 8px rgba(247,220,122,.08);transition:transform .2s,background .2s}
+.play:hover{transform:scale(1.06);background:rgba(0,0,0,.5)}
+.play svg{width:32px;height:32px;margin-left:5px;fill:var(--gold2)}
+.play[hidden]{display:none}
+.vcap{position:absolute;left:0;right:0;bottom:0;padding:44px 16px 16px;background:linear-gradient(transparent,rgba(0,0,0,.72));text-shadow:0 1px 8px #000;font:600 13px/1.3 var(--body);color:var(--gold2);text-align:center;pointer-events:none}
+.vcap[hidden]{display:none}
+
+/* sections */
+section{padding:64px 0;border-top:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:36px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:18px 12px;text-align:center}
+.stat b{display:block;font:800 clamp(28px,6vw,44px)/1 var(--display)}
+.stat span{display:block;font-size:13px;color:var(--muted);margin-top:6px}
+.cards{display:grid;gap:14px;margin-top:28px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:22px}
+.card .no{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:var(--dark);font:800 16px var(--display);margin-bottom:14px}
+.card p{color:var(--muted);margin:0;font-size:16px}
+.steps{display:grid;gap:10px;margin-top:26px}
+.step{display:block}
+.stp{width:100%;display:flex;align-items:center;gap:12px;text-align:left;background:var(--panel);color:var(--ink);border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;font:600 16px/1.2 var(--body)}
+.stp .n{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--panel2);border:1.5px solid var(--gold3);color:var(--gold2);font:800 15px var(--display)}
+.stp .t{flex:1}
+.chev{flex:none;width:9px;height:9px;border-right:2px solid var(--gold2);border-bottom:2px solid var(--gold2);transform:rotate(45deg);margin:-4px 6px 0 auto;transition:transform .2s,margin .2s}
+.step.open .stp{border-color:var(--gold);background:var(--panel2)}
+.step.open .stp .n{background:var(--grad);color:var(--dark);border-color:transparent}
+.step.open .chev{transform:rotate(-135deg);margin-top:5px}
+.stpd{margin:6px 0 4px;background:var(--panel2);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:16px 18px;color:var(--ink)}
+.stpd[hidden]{display:none}
+.step.open .stpd{animation:drop .22s ease}
+@keyframes drop{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+/* laptops: three tabs in a row with the text underneath, as before */
+@media(min-width:900px){.steps{grid-template-columns:repeat(3,1fr)}.step{display:contents}.stp{grid-row:1}.stpd{grid-row:2;grid-column:1 / -1;margin:4px 0 0;min-height:96px}.chev{display:none}}
+@media(prefers-reduced-motion:reduce){.step.open .stpd{animation:none}.chev{transition:none}}
+.regions{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.chip{border:1.5px solid var(--gold3);background:transparent;color:var(--gold2);border-radius:999px;padding:10px 18px;font:600 15px var(--body);cursor:pointer;min-height:44px}
+.chip[aria-pressed=true]{background:var(--grad);color:var(--dark);border-color:transparent}
+.towns{margin-top:16px;color:var(--muted);min-height:3.4em}
+.notice{background:var(--panel);border:1px solid var(--gold3);border-radius:20px;padding:26px}
+.notice ul{margin:12px 0 0;padding-left:1.2em;color:var(--ink)} .notice li{margin-bottom:8px}
+
+/* form */
+.formbox{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--gold3);border-radius:26px;padding:clamp(20px,4vw,38px);margin-top:26px;scroll-margin-top:16px}
+.wz-top{display:flex;justify-content:space-between;gap:12px;font:600 13px var(--body);color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+.wz-bar{height:6px;border-radius:99px;background:var(--line);margin:10px 0 24px;overflow:hidden}.wz-bar i{display:block;height:100%;background:var(--grad);transition:width .25s}
+.wz-q{font-size:clamp(22px,4.4vw,30px);margin:0 0 8px}
+.hint{color:var(--muted);font-size:15px;margin:0 0 14px}
+.big{width:100%;min-height:56px;padding:14px 16px;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:500 18px var(--body)}
+.big::placeholder{color:#7d7254} textarea.big{min-height:150px;resize:vertical}
+select.big{appearance:auto}
+.opts{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.opt{min-height:54px;padding:12px 16px;text-align:left;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:600 16px/1.25 var(--body);cursor:pointer}
+.opt[aria-pressed=true]{border-color:var(--gold);background:rgba(224,168,38,.12);color:var(--gold2)}
+.checks{display:grid;gap:10px}
+.chk{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:14px;border-radius:14px;border:1.5px solid var(--line);background:#050403;color:var(--ink);font:500 15px/1.4 var(--body);cursor:pointer}
+.chk i{flex:none;width:22px;height:22px;border-radius:6px;border:2px solid var(--gold3);margin-top:1px;display:grid;place-items:center}
+.chk[aria-pressed=true]{border-color:var(--gold)} .chk[aria-pressed=true] i{background:var(--grad);border-color:transparent}
+.chk[aria-pressed=true] i::after{content:"";width:6px;height:11px;border:solid var(--dark);border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.chk b{color:var(--gold2);font-size:12px;letter-spacing:.08em;text-transform:uppercase;margin-left:4px}
+.chk em{color:var(--muted);font-size:12px;font-style:normal;text-transform:uppercase;letter-spacing:.08em;margin-left:4px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-top:22px}
+.err{margin-top:14px;padding:12px 14px;border-radius:12px;background:#2b0e0b;border:1px solid #7a2a22;color:#ffc9c2;font-size:15px}
+.err[hidden]{display:none}
+.link{background:none;border:0;color:var(--gold2);text-decoration:underline;cursor:pointer;font:600 15px var(--body);padding:10px 4px}
+.done h2{margin-bottom:.3em}
+/* floating player: the one hero video lifts into the corner when it scrolls out of view, and keeps playing */
+.fbtn{display:none}
+.phone.float{position:fixed;z-index:60;right:14px;left:auto;top:auto;bottom:calc(14px + env(safe-area-inset-bottom));width:112px;height:auto;aspect-ratio:9/16;padding:0;border-radius:18px;background:#000;overflow:hidden;box-shadow:0 14px 44px rgba(0,0,0,.75),0 0 0 1px rgba(255,255,255,.16);touch-action:none;cursor:grab;animation:fin .25s ease}
+.phone.float video{-webkit-mask-image:none;mask-image:none}
+@media(min-width:700px){.phone.float{width:190px;right:22px;bottom:22px;border-radius:22px}}
+.phone.float .screen{border-radius:inherit;background:#000}
+.phone.float .play{width:44px;height:44px}.phone.float .play svg{width:18px;height:18px;margin-left:3px}
+.phone.float .vcap{display:none}
+.phone.float video::-webkit-media-controls{display:none!important}
+.phone.float .fbtn{display:grid;place-items:center;position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:var(--gold2);cursor:pointer;z-index:2;padding:0}
+.phone.float .fbtn svg{width:14px;height:14px}
+.phone.float .fclose{right:6px}.phone.float .ffull{left:6px}
+.vload{position:absolute;inset:0;display:grid;place-items:center;background:rgba(0,0,0,.4);pointer-events:none}
+.vload[hidden]{display:none}
+.vload i{width:46px;height:46px;border-radius:50%;border:4px solid rgba(247,220,122,.25);border-top-color:var(--gold2);animation:spin .9s linear infinite}
+.phone.float .vload i{width:28px;height:28px;border-width:3px}
+.vmsg{position:absolute;left:8px;right:8px;bottom:8px;text-align:center;font:600 12px/1.3 var(--body);color:var(--gold2);background:rgba(0,0,0,.82);border-radius:10px;padding:7px 8px;text-decoration:underline;z-index:1}
+.vmsg[hidden]{display:none}
+.phone.float .vmsg{font-size:10px;padding:4px 5px;left:4px;right:4px;bottom:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes fin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.phone.float{animation:none}}
+.fab{position:fixed;z-index:20;left:16px;right:auto;bottom:calc(16px + env(safe-area-inset-bottom));box-shadow:0 10px 34px rgba(0,0,0,.65);min-height:48px;padding:12px 24px;font-size:15px}
+.fab[hidden]{display:none}
+
+details{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:10px}
+summary{cursor:pointer;padding:16px 18px;font:600 17px var(--body);list-style:none;display:flex;justify-content:space-between;gap:12px}
+summary::after{content:"+";color:var(--gold);font-size:22px;line-height:1} details[open] summary::after{content:"\2212"}
+details p{padding:0 18px 16px;margin:0;color:var(--muted)}
+.fine{font-size:14px;color:var(--muted)}.fine b{color:var(--ink)}
+footer{padding:40px 0 90px;border-top:1px solid var(--line);color:var(--muted);font-size:14px}
+footer .wrap{display:grid;gap:10px}
+@media(prefers-reduced-motion:reduce){.ribbon span{animation:none;padding-left:0}html{scroll-behavior:auto}.btn{transition:none}}
+
+/* ===== phones: tighter, cleaner, easier to tap ===== */
+/* phones and tablets: one centred column. Logo and intro, then the video, then the buttons */
+@media(max-width:899px){.hero .wrap{text-align:center}.logo,.lead{margin-left:auto;margin-right:auto}.cta{justify-content:center}}
+html{-webkit-tap-highlight-color:transparent}
+body{padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)}
+button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
+.btn:active,.opt:active,.chip:active,.stp:active,.chk:active{transform:scale(.98)}
+@media(max-width:640px){
+  section{padding:44px 0}
+  .hero{padding:24px 0 38px}
+  .hero .wrap{gap:24px}
+  .phonewrap{width:min(290px,74vw)}
+  .logo{width:min(200px,56%);margin:0 auto 12px}
+  .eyebrow{margin-bottom:10px;font-size:11.5px}
+  h1{font-size:clamp(29px,8.6vw,40px);line-height:1.12}
+  .lead{font-size:16.5px;line-height:1.55}
+  .lead-more{display:none}
+  .cta{margin-top:18px;gap:10px}.cta .btn{flex:1 1 150px;min-height:50px}
+  h2{font-size:clamp(23px,6.6vw,30px)}
+  .stats{gap:8px;margin-top:24px}.stat{padding:14px 6px;border-radius:14px}
+  .stat b{font-size:clamp(24px,7vw,32px)}.stat span{font-size:12.5px}
+  .cards{gap:10px;margin-top:20px}
+  .card{display:grid;grid-template-columns:36px 1fr;column-gap:14px;row-gap:3px;padding:15px 16px;border-radius:16px;align-items:start}
+  .card .no{grid-row:1 / span 2;margin:1px 0 0;width:34px;height:34px;font-size:15px}
+  .card h3{font-size:17px;margin:0}.card p{font-size:15px;line-height:1.5}
+  .steps{gap:8px}.stp{padding:13px 14px;min-height:56px}
+  .stpd{padding:14px 15px;font-size:16px}
+  .notice{padding:20px 18px;border-radius:18px}.notice h2{font-size:19px!important;line-height:1.25}
+  .notice li{font-size:16px}
+  .formbox{padding:18px 16px;border-radius:20px;margin-top:18px}
+  .opts{grid-template-columns:repeat(auto-fit,minmax(142px,1fr));gap:8px}
+  .opt{padding:11px 13px;font-size:15px;min-height:50px}
+  .wz-q{font-size:22px}
+  .big{font-size:17px}
+  .chk{padding:12px;font-size:15px}
+  summary{padding:14px;font-size:16px}
+  details p{padding:0 14px 14px;font-size:15.5px}
+  footer{padding:28px 0 100px}
+}
+@media(max-width:480px){.cta{flex-direction:column;align-items:stretch}.cta .btn{flex:none;width:100%;white-space:nowrap}.cta .btn.ghost{min-height:46px}}
+@media(max-width:360px){.wrap{width:calc(100% - 28px)}h1{font-size:28px}.btn{padding:12px 18px}.stat span{font-size:12px}}
+@media(max-width:340px),(max-height:620px){.logo{width:150px;margin-bottom:8px}.hero{padding:16px 0 30px}.lead{font-size:15.5px}.eyebrow{margin-bottom:6px}.cta{margin-top:14px;gap:8px}.cta .btn{min-height:48px}}
+@media(max-height:500px) and (orientation:landscape){.phone.float{width:72px;right:10px;bottom:10px}.hero{padding:18px 0}}
+</style>
+<style>.chatwrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}.chatwrap h1{font-size:clamp(26px,7vw,36px);line-height:1.15;margin:6px 0 12px}.chatwrap .lead{margin:0 0 18px}</style>
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+<main class="chatwrap">
+<p class="eyebrow">Kasi Boardroom</p>
+<h1><span class="gold">Tell Lerato who you are.</span></h1>
+<p class="lead">Kasi Boardroom is a national tour where Lerato Sennelo personally mentors people who want to build something of their own, in any town in South Africa. One question at a time. It takes about 3 minutes.</p>
+<div class="formbox" id="box"><div id="wiz"></div></div>
+<p class="fine" style="margin-top:18px">We never share your number. <a href="../privacy/" target="_blank" rel="noopener">Privacy notice</a> · <a href="../terms/" target="_blank" rel="noopener">Terms</a></p>
+</main>
+<script src="../data/gauteng.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';var KEY='kb-chat-v1';var SRC={channel:'whatsapp-chat',campaign:'lerato'};
+var PROV=[['gauteng','Gauteng'],['western-cape','Western Cape'],['kwazulu-natal','KwaZulu-Natal'],['eastern-cape','Eastern Cape'],['free-state','Free State'],['north-west','North West'],['mpumalanga','Mpumalanga'],['limpopo','Limpopo'],['northern-cape','Northern Cape']];
+var PLACES={
+ 'gauteng':(function(){var a=[];KB.regions.forEach(function(r){r.towns.forEach(function(t){a.push(t[0]);});});return a.sort();})(),
+ 'western-cape':['Beaufort West','Cape Town','George','Khayelitsha','Mitchells Plain','Mossel Bay','Oudtshoorn','Paarl','Stellenbosch','Worcester'],
+ 'kwazulu-natal':['Durban','Empangeni','Ladysmith','Newcastle','Pietermaritzburg','Pinetown','Port Shepstone','Richards Bay','Ulundi','Umlazi'],
+ 'eastern-cape':['Bhisho','Cradock','East London','Gqeberha','Kariega','Komani','Lusikisiki','Makhanda','Mthatha'],
+ 'free-state':['Bethlehem','Bloemfontein','Botshabelo','Kroonstad','Parys','Phuthaditjhaba','Sasolburg','Thaba Nchu','Virginia','Welkom'],
+ 'north-west':['Brits','Klerksdorp','Lichtenburg','Mahikeng','Potchefstroom','Rustenburg','Vryburg'],
+ 'mpumalanga':['Barberton','Bushbuckridge','Emalahleni','Ermelo','Mbombela','Middelburg','Piet Retief','Secunda','Standerton'],
+ 'limpopo':['Bela-Bela','Burgersfort','Giyani','Lephalale','Mokopane','Musina','Phalaborwa','Polokwane','Thohoyandou','Tzaneen'],
+ 'northern-cape':['Calvinia','Colesberg','De Aar','Kimberley','Kuruman','Postmasburg','Springbok','Upington']
+};
+function regionName(id){var p=PROV.filter(function(x){return x[0]===id;})[0];return p?p[1]:'';}
+var ans={},idx=0,busy=false,sent=false;
+/* every Join button goes to the form; on a computer the first box is ready to type in */
+document.addEventListener('click',function(e){var a=e.target.closest('a[data-join]');if(!a)return;
+ setTimeout(function(){if(window.matchMedia&&matchMedia('(hover:hover)').matches){var i=document.getElementById('in');if(i&&i.tagName==='INPUT')try{i.focus({preventScroll:true});}catch(x){}}},750);});
+try{var d0=JSON.parse(localStorage.getItem(KEY)||'null');if(d0&&d0.ans){ans=d0.ans;idx=d0.idx||0;}}catch(e){}
+function persist(){try{localStorage.setItem(KEY,JSON.stringify({ans:ans,idx:idx}));}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function townsOf(){return (PLACES[ans.region]||[]).slice();}
+var STEPS=[
+ {id:'name',t:'text',q:"What's your name?",ph:'Your first name and surname',req:1,auto:'name'},
+ {id:'whatsapp',t:'tel',q:'What is your WhatsApp number?',ph:'082 000 0000',sub:'We send your tour updates here. We never share your number.',req:1,auto:'tel'},
+ {id:'region',t:'choice',q:'Which province are you in?',req:1,opts:function(){return PROV.map(function(r){return [r[0],r[1]];});}},
+ {id:'town',t:'town',q:'And your town or area?',sub:'This is how Lerato decides where the tour goes first.',req:1},
+ {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
+ {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20}
+];
+var wiz=$('wiz');
+function body(s){var v=ans[s.id],h='';
+ if(s.t==='text'||s.t==='tel'){h='<input class="big" id="in" type="'+s.t+'" value="'+esc(v)+'" placeholder="'+esc(s.ph||'')+'"'+(s.t==='tel'?' inputmode="tel"':'')+(s.auto?' autocomplete="'+s.auto+'"':'')+' aria-label="'+esc(s.q)+'">';}
+ else if(s.t==='area'){h='<textarea class="big" id="in" placeholder="Type here…" aria-label="'+esc(s.q)+'">'+esc(v)+'</textarea><p class="hint" id="wc" style="margin-top:8px"></p>';}
+ else if(s.t==='choice'){h='<div class="opts">'+s.opts().map(function(o){var on=String(v)===String(o[0]);return '<button type="button" class="opt" data-v="'+esc(o[0])+'" aria-pressed="'+on+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
+ else if(s.t==='town'){
+   var ts=townsOf();h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
+     if(v==='__other')h+='<input class="big" style="margin-top:14px" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';}
+
+ else if(s.t==='consent'){var c=ans.consent||{};h='<div class="checks">'+s.items.map(function(it){var on=!!c[it[0]];return '<button type="button" class="chk" data-c="'+it[0]+'" aria-pressed="'+on+'"><i></i><span>'+esc(it[1])+(it[2]?' <b>Required</b>':' <em>Optional</em>')+'</span></button>';}).join('')+'</div>';}
+ return h;}
+function words(t){var m=String(t||'').trim().match(/\S+/g);return m?m.length:0;}
+function wc(){var e=$('wc'),i=$('in');if(!e||!i)return;var n=words(i.value);e.textContent=n+' words · '+(n<1?'Start with one sentence.':n<12?'Good start. Keep going.':n<35?'Nice. A little more if you can.':'Thank you. That helps Lerato know you.');}
+function err(m){var e=$('er');if(!e)return;e.textContent=m;e.hidden=false;}
+function render(){
+ if(sent)return;
+ var s=STEPS[idx],pct=Math.round(idx/STEPS.length*100),last=idx===STEPS.length-1;
+ var h='<div class="wz-top"><span>Question '+(idx+1)+' of '+STEPS.length+'</span></div><div class="wz-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
+ if(idx===0&&Object.keys(ans).length>0&&ans.name)h+='<p class="hint">Welcome back. Your answers are saved on this device. <button type="button" class="link" id="restart">Start again</button></p>';
+ h+='<h3 class="wz-q">'+esc(s.q)+'</h3>'+(s.sub?'<p class="hint">'+esc(s.sub)+'</p>':'')+body(s)+'<div id="er" class="err" role="alert" hidden></div>';
+ if(last)h+='<p class="hint" style="margin:14px 0 0">By sending your application you agree that we may use your details to process it and contact you about it. <a href="../privacy/" target="_blank" rel="noopener">Privacy notice</a></p>';
+ h+='<div class="row">'+(idx>0?'<button type="button" class="btn ghost" id="back">Back</button>':'')+'<button type="button" class="btn" id="next">'+(last?'Send my application':'Continue')+'</button></div>';
+ wiz.innerHTML=h;
+ var i=$('in');if(i&&i.tagName==='INPUT')try{i.focus({preventScroll:true});}catch(e){}
+ if(s.t==='area')wc();
+}
+function problem(s){var v=ans[s.id];
+ if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
+ if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
+ if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
+ if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
+ return String(v==null?'':v).trim()?'':'Please answer this one.';}
+function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
+function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign};}
+function sendIntake(){
+ fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
+ .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
+function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Checking…';}
+ fetch('/api/check-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ans.whatsapp})})
+ .then(function(r){return r.json();})
+ .then(function(j){
+   if(j&&j.duplicate){busy=false;if(b){b.disabled=false;b.textContent='Send my application';}
+     err('This WhatsApp number has already applied. If that was not you, please WhatsApp us directly.');return;}
+   if(b)b.textContent='Sending…';sendIntake();
+ })
+ .catch(function(){if(b)b.textContent='Sending…';sendIntake();});}
+function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
+ var first=String(ans.name||'').trim().split(/\s+/)[0]||'friend';
+ wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. Lerato will message you here on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">You can close this page and go back to your WhatsApp chat.</p></div>';}
+wiz.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
+ if(t.id==='next'){var m=problem(s);if(m){err(m);return;}if(idx===STEPS.length-1){submit();}else go(1);return;}
+ if(t.id==='back'){go(-1);return;}
+ if(t.id==='restart'){ans={};idx=0;persist();render();return;}
+ if(!s)return;
+ if(t.hasAttribute('data-v')){var val=t.getAttribute('data-v');ans[s.id]=val;if(s.id==='region'){delete ans.town;delete ans.town_other;}persist();
+   if(val==='__other'){render();var o=$('oth');if(o)o.focus();return;}
+   Array.prototype.forEach.call(wiz.querySelectorAll('.opt'),function(b){b.setAttribute('aria-pressed',b===t);});
+   setTimeout(function(){if(STEPS[idx]===s&&!problem(s))go(1);},260);return;}
+ if(t.hasAttribute('data-c')){var c=ans.consent=ans.consent||{},id=t.getAttribute('data-c');c[id]=!c[id];t.setAttribute('aria-pressed',!!c[id]);persist();var er=$('er');if(er)er.hidden=true;}
+});
+wiz.addEventListener('input',function(e){var t=e.target,s=STEPS[idx];if(!s)return;
+ if(t.id==='in'){ans[s.id]=t.value;if(s.t==='area')wc();persist();var er=$('er');if(er)er.hidden=true;}
+ else if(t.id==='oth'){ans.town_other=t.value;persist();}});
+wiz.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target.tagName==='INPUT'){e.preventDefault();var n=$('next');if(n)n.click();}});
+if(idx>=STEPS.length)idx=0;
+render();
+
+
+})();
+</script>
+</body>
+</html>

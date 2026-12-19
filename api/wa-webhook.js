@@ -6,6 +6,10 @@
 const crypto = require('crypto');
 const db = require('../lib/db');
 
+const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/';
+const INTRO = "This is Lerato Sennelo's team. Kasi Boardroom is a national tour where Lerato personally mentors people who want to build something of their own, in any town in South Africa. " +
+  "To be considered, please fill in this short form (about 3 minutes): " + FORM_URL + " . Lerato reads every application and will message you here on WhatsApp.";
+
 function normalize(raw) {
   let d = String(raw || '').replace(/\D/g, '');
   d = d.replace(/^0/, '27');
@@ -61,12 +65,13 @@ module.exports = async (req, res) => {
       || ('[' + (message.type || 'message') + ']');
     const displayName = (value.contacts && value.contacts[0] && value.contacts[0].profile && value.contacts[0].profile.name) || null;
 
-    await db.query(
+    const upserted = await db.query(
       `INSERT INTO kb_conversations (phone, display_name, last_inbound_at, last_message_preview, needs_reply)
        VALUES ($1, $2, now(), $3, TRUE)
        ON CONFLICT (phone) DO UPDATE SET
          display_name = COALESCE(kb_conversations.display_name, EXCLUDED.display_name),
-         last_inbound_at = now(), last_message_preview = EXCLUDED.last_message_preview, needs_reply = TRUE`,
+         last_inbound_at = now(), last_message_preview = EXCLUDED.last_message_preview, needs_reply = TRUE
+       RETURNING (xmax = 0) AS is_new`,
       [phone, displayName, text]
     );
     await db.query(
@@ -74,6 +79,27 @@ module.exports = async (req, res) => {
        ON CONFLICT (wa_message_id) DO NOTHING`,
       [phone, text, message.id || null]
     );
+
+    // First-ever message from this person: send the short intro and the form link once.
+    // A human still follows up (the chat stays marked "needs reply").
+    if (upserted[0] && upserted[0].is_new && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+      const first = String(displayName || '').trim().split(/\s+/)[0];
+      const intro = (first ? 'Hi ' + first + '! ' : 'Hi! ') + INTRO;
+      const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
+        method: 'POST',
+        headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ messaging_product: 'whatsapp', to: phone, type: 'text', text: { body: intro, preview_url: true } })
+      });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok) {
+        await db.query(
+          `INSERT INTO kb_messages (phone, sender, body, wa_message_id) VALUES ($1, 'bot', $2, $3) ON CONFLICT (wa_message_id) DO NOTHING`,
+          [phone, intro, (j.messages && j.messages[0] && j.messages[0].id) || null]
+        );
+      } else {
+        console.error('wa-webhook intro send failed:', j.error && j.error.message || r.status);
+      }
+    }
   } catch (e) {
     console.error('wa-webhook inbound handling failed:', e);
   }
