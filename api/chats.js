@@ -86,6 +86,15 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
     }
 
+    if (action === 'purge-chat') {
+      // Test clean-up: removes one conversation and its messages. Needs the agent key and an exact phone.
+      const ph = normPhone(String(req.query.phone || ''));
+      if (!/^\d{9,15}$/.test(ph)) return res.status(400).json({ error: 'phone required' });
+      const m = await db.query('DELETE FROM kb_messages WHERE phone = $1 RETURNING 1', [ph]);
+      const c = await db.query('DELETE FROM kb_conversations WHERE phone = $1 RETURNING 1', [ph]);
+      return res.status(200).json({ ok: true, messages: m.length, conversations: c.length });
+    }
+
     if (action === 'backfill-enquiries') {
       // Idempotent: puts every WhatsApp chatter into GHL as an enquiry (tags only, never overwrites).
       const rows = await db.query('SELECT phone, display_name FROM kb_conversations');
