@@ -136,7 +136,11 @@ module.exports = async (req, res) => {
       if (!/^\d{9,15}$/.test(ph)) return res.status(400).json({ error: 'phone required' });
       const m = await db.query('DELETE FROM kb_messages WHERE phone = $1 RETURNING 1', [ph]);
       const c = await db.query('DELETE FROM kb_conversations WHERE phone = $1 RETURNING 1', [ph]);
-      return res.status(200).json({ ok: true, messages: m.length, conversations: c.length });
+      let ghl = 'skipped';
+      if (String(req.query.ghl || '') === '1') {
+        try { ghl = await require('../lib/ghlcontact').deleteByPhone(process.env.GHL_TOKEN, ph); } catch (e) { ghl = 'failed: ' + e.message; }
+      }
+      return res.status(200).json({ ok: true, messages: m.length, conversations: c.length, ghl });
     }
 
     if (action === 'backfill-enquiries') {
