@@ -8,22 +8,6 @@ const db = require('../lib/db');
 
 const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/?utm_campaign=bot-reply';
 // The wording Musa approved for people who message Lerato's number (no income claims, no start date, no cost).
-const APPLIED_BODY = [
-  "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
-  "Kasi Boardroom is a 6-month business mentorship and training drive, open to people in any town in South Africa. For 6 months I personally mentor the people I choose, and walk you through the same tried and tested system and tools that have worked for me, so you can build a real business of your own, step by step.",
-  "You don't need a big start. You need drive and a willingness to learn.",
-  "Places are limited, and I read every application myself. You will be contacted about the outcome of your registration, and further instructions will be shared with successful applicants."
-].join('\n\n');
-
-const INTRO_BODY = [
-  "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
-  "Kasi Boardroom is a 6-month business mentorship and training drive, open to people in any town in South Africa. For 6 months I personally mentor the people I choose, and walk you through the same tried and tested system and tools that have worked for me, so you can build a real business of your own, step by step.",
-  "You don't need a big start. You need drive and a willingness to learn.",
-  "Places are limited, and I read every application myself. If this is you, fill in this short form (about 3 minutes) and tell me who you are and why I should choose you:",
-  "\ud83d\udc49 " + FORM_URL,
-  "I'll message you here on WhatsApp."
-].join("\n\n");
-
 function normalize(raw) {
   let d = String(raw || '').replace(/\D/g, '');
   d = d.replace(/^0/, '27');
@@ -120,6 +104,7 @@ async function handleInbound(body) {
       || (message.button && message.button.text)
       || (message.interactive && (message.interactive.button_reply || message.interactive.list_reply || {}).title)
       || ('[' + (message.type || 'message') + ']');
+    const replyId = (message.interactive && (message.interactive.button_reply || message.interactive.list_reply || {}).id) || null;
     const displayName = (value.contacts && value.contacts[0] && value.contacts[0].profile && value.contacts[0].profile.name) || null;
 
     const upserted = await db.query(
@@ -131,11 +116,12 @@ async function handleInbound(body) {
        RETURNING (xmax = 0) AS is_new`,
       [phone, displayName, text]
     );
-    await db.query(
+    const saved = await db.query(
       `INSERT INTO kb_messages (phone, sender, body, wa_message_id) VALUES ($1, 'customer', $2, $3)
-       ON CONFLICT (wa_message_id) DO NOTHING`,
+       ON CONFLICT (wa_message_id) DO NOTHING RETURNING 1`,
       [phone, text, message.id || null]
     );
+    if (message.id && !saved.length) return; // Meta retry of a message we already handled
 
     // Opt-out: a bare STOP / UNSUBSCRIBE tags the contact so broadcasts skip them, and confirms once.
     if (/^\s*(stop|unsubscribe|opt[\s-]?out)\s*[.!]?\s*$/i.test(text)) {
@@ -155,39 +141,11 @@ async function handleInbound(body) {
       return;
     }
 
-    // Is this person already an applicant? Then they must not be told to fill in the form again.
-    let applied = false;
-    if (upserted[0] && upserted[0].is_new) {
+    // Registration bot: greets, verifies against GoHighLevel, and registers people inside the chat.
+    if (process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
       try {
-        const g = require('../lib/ghlcontact');
-        const c = await g.findByPhone(process.env.GHL_TOKEN, phone);
-        const tags = (c && c.tags) || [];
-        applied = tags.includes('kb-applied') || tags.includes('kasi-boardroom');
-        if (!applied) await g.ensureEnquiry(process.env.GHL_TOKEN, phone, displayName);
-      } catch (e) { console.error('ghl enquiry failed:', e.message); }
-    }
-
-    // First-ever message from this person: send the short intro and the form link once.
-    // A human still follows up (the chat stays marked "needs reply").
-    if (upserted[0] && upserted[0].is_new && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
-      const first = String(displayName || '').trim().split(/\s+/)[0];
-      const intro = applied
-        ? (first ? 'Hi ' + first + ', and thank you for registering! \ud83d\udc4b' : 'Hi, and thank you for registering! \ud83d\udc4b') + '\n\n' + APPLIED_BODY
-        : (first ? 'Hi ' + first + ', and thank you for reaching out! \ud83d\udc4b' : 'Hi, and thank you for reaching out! \ud83d\udc4b') + '\n\n' + INTRO_BODY;
-      const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messaging_product: 'whatsapp', to: phone, type: 'text', text: { body: intro, preview_url: true } })
-      });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok) {
-        await db.query(
-          `INSERT INTO kb_messages (phone, sender, body, wa_message_id) VALUES ($1, 'bot', $2, $3) ON CONFLICT (wa_message_id) DO NOTHING`,
-          [phone, intro, (j.messages && j.messages[0] && j.messages[0].id) || null]
-        );
-      } else {
-        console.error('wa-webhook intro send failed:', j.error && j.error.message || r.status);
-      }
+        await require('../lib/wabot').run({ phone, text, replyId, displayName, isNew: !!(upserted[0] && upserted[0].is_new) });
+      } catch (e) { console.error('wabot failed:', e && e.message); }
     }
   }
 }
