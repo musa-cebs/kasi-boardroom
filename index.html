@@ -481,7 +481,7 @@ var STEPS=[
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
  {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
  {id:'consent',t:'consent',q:'Your permission',sub:'Your details are handled under POPIA. Our Privacy Notice is at kasi-boardroom.vercel.app/privacy. Tap each box you agree to.',items:[['app','I agree to Health & Wealth (Pty) Ltd using my details to consider my application and contact me about it.',1],['mkt','I am happy to get SMS and WhatsApp updates from Lerato about Kasi Boardroom and similar opportunities. I can reply STOP at any time.',0]]},
- {id:'shared',t:'share',q:'Last step: share with 3 friends',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. Then come back to this page and the Send button will unlock.',req:1}
+ {id:'shared',t:'share',q:'Last step: share with 3 friends (optional)',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. You can skip this and send your application now.'}
 ];
 function shareUrl(){var link=location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
  return 'https://wa.me/?text='+encodeURIComponent('I am applying for the Kasi Boardroom Tour with Lerato Sennelo. If you want to build something of your own, apply here: '+link);}
@@ -493,7 +493,7 @@ function body(s){var v=ans[s.id],h='';
  else if(s.t==='town'){
    var ts=townsOf();h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
      if(v==='__other')h+='<input class="big" style="margin-top:14px" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';}
- else if(s.t==='share'){h='<div class="row"><a class="btn" id="shbtn" target="_blank" rel="noopener" href="'+shareUrl()+'">Share with 3 friends on WhatsApp</a></div><p class="hint" id="shok" style="margin-top:10px"'+(ans.shared?'':' hidden')+'>Thank you for sharing. You can send your application now.</p>';}
+ else if(s.t==='share'){h='<div class="row"><a class="btn" id="shbtn" target="_blank" rel="noopener" href="'+shareUrl()+'">Share with 3 friends on WhatsApp</a></div><p class="hint" id="shok" style="margin-top:10px"'+(ans.shared?'':' hidden')+'>Thank you for sharing! You can send your application now.</p>';}
  else if(s.t==='consent'){var c=ans.consent||{};h='<div class="checks">'+s.items.map(function(it){var on=!!c[it[0]];return '<button type="button" class="chk" data-c="'+it[0]+'" aria-pressed="'+on+'"><i></i><span>'+esc(it[1])+(it[2]?' <b>Required</b>':' <em>Optional</em>')+'</span></button>';}).join('')+'</div>';}
  return h;}
 function words(t){var m=String(t||'').trim().match(/\S+/g);return m?m.length:0;}
@@ -513,7 +513,7 @@ function render(){
 }
 function problem(s){var v=ans[s.id];
  if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
- if(s.t==='share')return ans.shared?'':'Please tap the share button, send it to 3 friends or groups on WhatsApp, then come back here.';
+ if(s.t==='share')return '';
  if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
  if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
  if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
