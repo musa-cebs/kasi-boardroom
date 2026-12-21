@@ -9,12 +9,11 @@ const db = require('../lib/db');
 const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/';
 // The wording Musa approved for people who message Lerato's number (no income claims, no start date, no cost).
 const APPLIED_BODY = [
-  "I'm Lerato Sennelo. Your Kasi Boardroom application is in, and I read every application myself.",
-  '',
-  "Places are limited, so it may take me a little while to get through them all. I'll message you here on WhatsApp.",
-  '',
-  'If there is anything you forgot to tell me, just reply here.'
-].join('\n');
+  "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
+  "Kasi Boardroom is a 6-month business mentorship and training drive, open to people in any town in South Africa. For 6 months I personally mentor the people I choose, and walk you through the same tried and tested system and tools that have worked for me, so you can build a real business of your own, step by step.",
+  "You don't need a big start. You need drive and a willingness to learn.",
+  "Places are limited, and I read every application myself. You will be contacted about the outcome of your registration, and further instructions will be shared with successful applicants."
+].join('\n\n');
 
 const INTRO_BODY = [
   "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
@@ -173,7 +172,7 @@ async function handleInbound(body) {
     if (upserted[0] && upserted[0].is_new && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
       const first = String(displayName || '').trim().split(/\s+/)[0];
       const intro = applied
-        ? (first ? 'Hi ' + first + ', and thank you for applying! \ud83d\udc4b' : 'Hi, and thank you for applying! \ud83d\udc4b') + '\n\n' + APPLIED_BODY
+        ? (first ? 'Hi ' + first + ', and thank you for registering! \ud83d\udc4b' : 'Hi, and thank you for registering! \ud83d\udc4b') + '\n\n' + APPLIED_BODY
         : (first ? 'Hi ' + first + ', and thank you for reaching out! \ud83d\udc4b' : 'Hi, and thank you for reaching out! \ud83d\udc4b') + '\n\n' + INTRO_BODY;
       const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
         method: 'POST',
