@@ -66,7 +66,7 @@ module.exports = async (req, res) => {
   if (raw) {
     try { req.body = JSON.parse(raw.toString('utf8')); } catch (e) { req.body = {}; }
   }
-  const secret = process.env.WHATSAPP_APP_SECRET;
+  const secret = (process.env.WHATSAPP_APP_SECRET || '').trim();
   if (secret && !validSignature(req, secret, raw)) {
     console.error('wa-webhook rejected: bad or missing signature (has header: ' + !!req.headers['x-hub-signature-256'] + ')');
     return res.status(401).json({ error: 'Bad signature' });
