@@ -136,7 +136,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   </div>
   <div class="filters">
     <button class="chip" id="fneeds" type="button">Needs reply <span class="n" id="nneeds">0</span></button>
-    <button class="chip" id="fwait" type="button">Waiting 10m+ <span class="n" id="nwait">0</span></button>
   </div>
   <div class="shell">
     <div class="col roster" id="roster"></div>
@@ -194,7 +193,6 @@ $('clockbtn').addEventListener('click',function(){
  api('clock',{method:'POST',json:{agent:ME,online:goingOnline}}).then(refresh);
 });
 $('fneeds').addEventListener('click',function(){quick=quick==='needs'?'':'needs';renderAll();});
-$('fwait').addEventListener('click',function(){quick=quick==='wait'?'':'wait';renderAll();});
 
 function ago(iso){
  if(!iso)return '';
@@ -210,10 +208,7 @@ function renderAll(){renderRoster();renderFilters();renderList();}
 function renderFilters(){
  var convs=state.conversations;
  $('nneeds').textContent=convs.filter(function(c){return c.needs_reply;}).length;
- var w=convs.filter(isWaiting).length;
- $('nwait').textContent=w;
  $('fneeds').className='chip'+(quick==='needs'?' active':'');
- $('fwait').className='chip'+(quick==='wait'?' active':'')+(w>0?' alert':'');
 }
 function renderRoster(){
  var m=myAgent(),on=!!(m&&m.online);
@@ -239,7 +234,6 @@ function filtered(){
   if(scope==='unassigned'&&c.assigned_agent_id)return false;
   if(scope!=='all'&&scope!=='unassigned'&&String(c.assigned_agent_id)!==scope)return false;
   if(quick==='needs'&&!c.needs_reply)return false;
-  if(quick==='wait'&&!isWaiting(c))return false;
   if(!q)return true;
   return (c.display_name||'').toLowerCase().indexOf(q)>-1||c.phone.indexOf(q)>-1||(c.last_message_preview||'').toLowerCase().indexOf(q)>-1;
  });
