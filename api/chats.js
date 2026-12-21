@@ -86,6 +86,31 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
     }
 
+    if (action === 'audit') {
+      // Read-only data-quality check of the registrations held in GoHighLevel. Changes nothing.
+      const token = process.env.GHL_TOKEN;
+      if (!token) return res.status(503).json({ error: 'GHL_TOKEN is not set.' });
+      const cache = await getContacts(token, 0);
+      const people = cache.people;
+      const out = { total: people.length, missingPhone: 0, notSouthAfrican: {}, badLength: [], duplicates: [], sameNameDifferentPhone: [], missingTown: 0, missingProvince: 0, bySource: {} };
+      const byPhone = {}, byName = {};
+      people.forEach(function (p) {
+        out.bySource[p.source || 'none'] = (out.bySource[p.source || 'none'] || 0) + 1;
+        if (!p.town) out.missingTown++;
+        if (!p.province) out.missingProvince++;
+        const n = normPhone(p.phone);
+        if (!n) { out.missingPhone++; return; }
+        if (!n.startsWith('27')) { const cc = n.slice(0, 3); out.notSouthAfrican[cc] = (out.notSouthAfrican[cc] || 0) + 1; }
+        else if (n.length !== 11) out.badLength.push(p.name + ' ' + p.phone);
+        (byPhone[n] = byPhone[n] || []).push(p.name);
+        const nm = String(p.name || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        if (nm) (byName[nm] = byName[nm] || []).push(n);
+      });
+      Object.keys(byPhone).forEach(function (n) { if (byPhone[n].length > 1) out.duplicates.push({ phone: n, names: byPhone[n] }); });
+      Object.keys(byName).forEach(function (nm) { const set = Array.from(new Set(byName[nm])); if (set.length > 1) out.sameNameDifferentPhone.push({ name: nm, phones: set }); });
+      return res.status(200).json(out);
+    }
+
     if (action === 'add-agent' && req.method === 'POST') {
       const name = String(body.name || '').trim();
       if (!name) return res.status(400).json({ error: 'Name required.' });
