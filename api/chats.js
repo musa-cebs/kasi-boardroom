@@ -9,6 +9,7 @@
 const crypto = require('crypto');
 const db = require('../lib/db');
 const { getContacts } = require('../lib/kbcontacts');
+const { autoAssign } = require('../lib/assign');
 
 // Same number written differently (0821234567, +27 82 123 4567, 27821234567) must match.
 function normPhone(raw) {
@@ -43,13 +44,32 @@ module.exports = async (req, res) => {
   const key = process.env.AGENT_KEY;
   if (!key) return res.status(503).json({ error: 'AGENT_KEY is not set on this project.' });
   const sent = req.headers['x-agent-key'] || '';
-  if (!sent || !safeEqual(sent, key)) return res.status(401).json({ error: 'Wrong password.' });
+  const ownerKey = process.env.OWNER_KEY || '';
+  // Two passwords: OWNER_KEY (Lerato: sees everything) and AGENT_KEY (agents: only their own leads).
+  // Until OWNER_KEY is set, the agent password keeps full access so nothing breaks.
+  let role = null;
+  if (sent && ownerKey && safeEqual(sent, ownerKey)) role = 'owner';
+  else if (sent && safeEqual(sent, key)) role = ownerKey ? 'agent' : 'owner';
+  if (!role) return res.status(401).json({ error: 'Wrong password.' });
   if (!db.isConfigured()) return res.status(200).json({ ready: false, message: 'Database is not connected yet.' });
+  const me = String(req.headers['x-agent-name'] || '').trim();
 
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = req.method === 'GET' ? (req.query && req.query.action) : body.action;
 
+  const OWNER_ONLY = ['people', 'audit', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
+  if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
+
   try {
+    const meRow = me ? (await db.query(`SELECT id FROM kb_agents WHERE name = $1`, [me]))[0] : null;
+    const myId = meRow ? meRow.id : -1;
+    // An agent may only touch chats assigned to them.
+    async function mayUse(phone) {
+      if (role === 'owner') return true;
+      const r = await db.query(`SELECT 1 FROM kb_conversations WHERE phone = $1 AND assigned_agent_id = $2`, [phone, myId]);
+      return r.length > 0;
+    }
+
     if (action === 'state') {
       const agents = await db.query(
         `SELECT id, name, online, clocked_in_at, last_active_at FROM kb_agents ORDER BY name`
@@ -59,7 +79,14 @@ module.exports = async (req, res) => {
                 needs_reply, first_message_at
          FROM kb_conversations ORDER BY last_inbound_at DESC NULLS LAST LIMIT 200`
       );
-      return res.status(200).json({ ready: true, agents, conversations });
+      if (role !== 'owner') {
+        return res.status(200).json({
+          ready: true, role,
+          agents: agents.filter(a => a.id === myId),
+          conversations: conversations.filter(c => c.assigned_agent_id === myId)
+        });
+      }
+      return res.status(200).json({ ready: true, role, agents, conversations });
     }
 
     if (action === 'people') {
@@ -93,7 +120,7 @@ module.exports = async (req, res) => {
         if (!byFull[n]) byFull[n] = p;
         if (!byTail[n.slice(-9)]) byTail[n.slice(-9)] = p;
       });
-      const rows = await db.query(`SELECT phone FROM kb_conversations`);
+      const rows = role === 'owner' ? await db.query(`SELECT phone FROM kb_conversations`) : await db.query(`SELECT phone FROM kb_conversations WHERE assigned_agent_id = $1`, [myId]);
       const matches = {};
       rows.forEach(function (r) {
         const n = normPhone(r.phone);
@@ -151,7 +178,7 @@ module.exports = async (req, res) => {
     if (action === 'add-agent' && req.method === 'POST') {
       const name = String(body.name || '').trim();
       if (!name) return res.status(400).json({ error: 'Name required.' });
-      await db.query(`INSERT INTO kb_agents (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [name]);
+      await db.query(`INSERT INTO kb_agents (name, receives_leads) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, role !== 'owner']);
       return res.status(200).json({ ok: true });
     }
 
@@ -159,19 +186,31 @@ module.exports = async (req, res) => {
       const name = String(body.agent || '').trim();
       const online = !!body.online;
       if (!name) return res.status(400).json({ error: 'Agent required.' });
-      await db.query(`INSERT INTO kb_agents (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [name]);
+      await db.query(`INSERT INTO kb_agents (name, receives_leads) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, role !== 'owner']);
       await db.query(
         `UPDATE kb_agents SET online = $2, last_active_at = now(),
                 clocked_in_at = CASE WHEN $2 THEN COALESCE(clocked_in_at, now()) ELSE NULL END
          WHERE name = $1`,
         [name, online]
       );
+      if (!online) {
+        // Clocking out hands this person's open chats back to the pool.
+        await db.query(`UPDATE kb_conversations SET assigned_agent_id = NULL WHERE needs_reply AND assigned_agent_id = (SELECT id FROM kb_agents WHERE name = $1)`, [name]);
+      }
+      try { await autoAssign(); } catch (e) { console.error('auto-assign failed:', e.message); }
       return res.status(200).json({ ok: true });
     }
 
     if (action === 'touch' && req.method === 'POST') {
       const name = String(body.agent || '').trim();
       await db.query(`UPDATE kb_agents SET last_active_at = now() WHERE name = $1 AND online`, [name]);
+      return res.status(200).json({ ok: true });
+    }
+
+    if (action === 'assign' && req.method === 'POST') {
+      const phone = String(body.phone || '').trim();
+      const aid = body.agentId ? Number(body.agentId) : null;
+      await db.query(`UPDATE kb_conversations SET assigned_agent_id = $2, assigned_at = CASE WHEN $2::int IS NULL THEN NULL ELSE now() END WHERE phone = $1`, [phone, aid]);
       return res.status(200).json({ ok: true });
     }
 
@@ -191,6 +230,7 @@ module.exports = async (req, res) => {
     if (action === 'messages') {
       const phone = String((req.query && req.query.phone) || '').trim();
       if (!phone) return res.status(400).json({ error: 'phone required.' });
+      if (!(await mayUse(phone))) return res.status(403).json({ error: 'Not your chat.' });
       const messages = await db.query(
         `SELECT m.id, m.sender, m.body, m.created_at, a.name AS agent_name
          FROM kb_messages m LEFT JOIN kb_agents a ON a.id = m.agent_id
@@ -205,6 +245,7 @@ module.exports = async (req, res) => {
       const name = String(body.agent || '').trim();
       const text = String(body.body || '').trim();
       if (!phone || !text) return res.status(400).json({ error: 'phone and body required.' });
+      if (!(await mayUse(phone))) return res.status(403).json({ error: 'Not your chat.' });
       const agent = (await db.query(`SELECT id FROM kb_agents WHERE name = $1`, [name]))[0];
       const waId = await sendWhatsapp(phone, text);
       await db.query(

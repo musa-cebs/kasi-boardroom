@@ -52,8 +52,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chip.active .n{background:#fff;color:var(--green)}
 .chip.alert .n{background:#fdecea;color:var(--red)}
 
+.agentview .roster{display:none}
+.agentview .shell{grid-template-columns:350px 1fr}
 .shell{display:grid;grid-template-columns:230px 350px 1fr;gap:16px;padding:14px 20px 20px;height:calc(100vh - 112px);min-height:480px}
-@media(max-width:900px){.shell{grid-template-columns:1fr;height:auto;padding:12px}.bar,.filters{padding-left:12px;padding-right:12px}}
+@media(max-width:900px){.agentview .shell{grid-template-columns:1fr}.shell{grid-template-columns:1fr;height:auto;padding:12px}.bar,.filters{padding-left:12px;padding-right:12px}}
 .col{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .col.roster{padding:10px;overflow-y:auto}
 .rail{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;cursor:pointer;text-align:left;font-size:14px}
@@ -159,7 +161,7 @@ var KEYV='',ME='',state={agents:[],conversations:[]},selPhone=null,poll=null,sco
 function api(action,opts){
  opts=opts||{};
  var url='/api/chats?action='+encodeURIComponent(action)+(opts.qs||'');
- return fetch(url,{method:opts.method||'GET',headers:Object.assign({'x-agent-key':KEYV},opts.json?{'Content-Type':'application/json'}:{}),body:opts.json?JSON.stringify(opts.json):undefined})
+ return fetch(url,{method:opts.method||'GET',headers:Object.assign({'x-agent-key':KEYV,'x-agent-name':ME},opts.json?{'Content-Type':'application/json'}:{}),body:opts.json?JSON.stringify(opts.json):undefined})
   .then(function(r){return r.json().then(function(j){return{status:r.status,body:j};});});
 }
 
@@ -182,11 +184,12 @@ try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').th
 
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
-function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;renderAll();}});}
+function applyRole(){var ag=state.role==='agent';$('app').className=ag?'agentview':'';}
+function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;applyRole();renderAll();}});}
 var people=[];
 function loadPeople(){return api('people').then(function(res){if(res.status===200&&res.body&&res.body.people){people=res.body.people;renderAll();}}).catch(function(){});}
 function loadReg(){return api('registered').then(function(res){if(res.status===200&&res.body&&res.body.matches){reg=res.body.matches;renderList();if(selPhone)showRegInfo();}}).catch(function(){});}
-function start(){refresh();loadReg();loadPeople();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);setInterval(loadPeople,120000);}
+function start(){applyRole();refresh();loadReg();if(state.role!=='agent')loadPeople();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);if(state.role!=='agent')setInterval(loadPeople,120000);}
 
 $('clockbtn').addEventListener('click',function(){
  var m=myAgent(),goingOnline=!(m&&m.online);
@@ -264,7 +267,7 @@ function renderList(){
    +'<div class="pv">'+esc(c.last_message_preview||'')+'</div>'
    +'<div class="tags">'+(who?'<span class="tag">'+esc(who)+'</span>':'<span class="tag red">Unassigned</span>')+(reg[c.phone]?'<span class="tag reg">Registered</span>':'')+(c.needs_reply?'<span class="tag green">Needs reply</span>':'')+'</div>'
    +'</button>';
- }).join('')||'<div class="empty" style="height:auto;padding:24px">No chats here.</div>';
+ }).join('')||'<div class="empty" style="height:auto;padding:24px">'+(state.role==='agent'?'No leads yet. Clock in and new chats are shared to you automatically.':'No chats here.')+'</div>';
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 $('search').addEventListener('input',renderList);
@@ -285,7 +288,7 @@ function openThread(phone){
   var msgs=(res.body&&res.body.messages)||[];
   var who=agentName(c.assigned_agent_id);
   var h='<div class="thread"><div class="hd"><b>'+esc(c.display_name||phone)+'</b><span class="muted small">'+esc(phone)+'</span>'
-   +(who?'<span class="pill on">With '+esc(who)+'</span>':'<button class="btn ghost sm" id="claim">Take this chat</button>')
+   +(state.role==='agent'?'':'<select class="in" id="assignsel" style="width:auto;padding:6px 8px"><option value="">Unassigned</option>'+state.agents.map(function(a){return '<option value="'+a.id+'"'+(a.id===c.assigned_agent_id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('')+'</select>')
    +'</div><div class="reginfo" id="reginfo" hidden></div><div class="msgs" id="msgsbox">'
    +msgs.map(function(m){
      var cls=m.sender==='agent'?'agent':(m.sender==='bot'?'bot':'customer');
@@ -295,7 +298,7 @@ function openThread(phone){
   $('thread').className='';$('thread').innerHTML=h;
   showRegInfo();
   var box=$('msgsbox');box.scrollTop=box.scrollHeight;
-  var claimBtn=$('claim');if(claimBtn)claimBtn.addEventListener('click',function(){api('claim',{method:'POST',json:{phone:phone,agent:ME}}).then(refresh).then(function(){openThread(phone);});});
+  var asel=$('assignsel');if(asel)asel.addEventListener('change',function(){api('assign',{method:'POST',json:{phone:phone,agentId:asel.value||null}}).then(refresh).then(function(){openThread(phone);});});
   $('send').addEventListener('click',function(){
    var t=$('reply').value.trim();if(!t)return;
    $('send').disabled=true;
