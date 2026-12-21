@@ -17,14 +17,29 @@ function normalize(raw) {
   return d;
 }
 
-function validSignature(req, secret) {
+// Meta signs the exact bytes it sends, so hash those. bodyParser is switched off below so we
+// can read the raw stream; if the platform parsed the body anyway, fall back to re-serializing.
+function readRaw(req) {
+  return new Promise((resolve) => {
+    if (req.body !== undefined) return resolve(null);
+    const chunks = [];
+    req.on('data', (c) => chunks.push(c));
+    req.on('end', () => resolve(Buffer.concat(chunks)));
+    req.on('error', () => resolve(Buffer.alloc(0)));
+  });
+}
+
+function validSignature(req, secret, raw) {
   const sig = req.headers['x-hub-signature-256'];
   if (!sig) return false;
-  // Vercel has already parsed req.body to JSON, so re-serialize it. Meta signs its own bytes,
-  // which escape non-ASCII characters as lowercase \uXXXX, so try both forms.
-  const plain = JSON.stringify(req.body);
-  const escaped = plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
-  for (const body of [plain, escaped]) {
+  const candidates = [];
+  if (raw) {
+    candidates.push(raw);
+  } else {
+    const plain = JSON.stringify(req.body);
+    candidates.push(plain, plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+  }
+  for (const body of candidates) {
     const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
     try {
       if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return true;
@@ -47,8 +62,12 @@ module.exports = async (req, res) => {
 
   if (req.method !== 'POST') return res.status(405).json({ error: 'GET/POST only' });
 
+  const raw = await readRaw(req);
+  if (raw) {
+    try { req.body = JSON.parse(raw.toString('utf8')); } catch (e) { req.body = {}; }
+  }
   const secret = process.env.WHATSAPP_APP_SECRET;
-  if (secret && !validSignature(req, secret)) {
+  if (secret && !validSignature(req, secret, raw)) {
     console.error('wa-webhook rejected: bad or missing signature (has header: ' + !!req.headers['x-hub-signature-256'] + ')');
     return res.status(401).json({ error: 'Bad signature' });
   }
@@ -109,3 +128,5 @@ module.exports = async (req, res) => {
     console.error('wa-webhook inbound handling failed:', e);
   }
 };
+
+module.exports.config = { api: { bodyParser: false } };
