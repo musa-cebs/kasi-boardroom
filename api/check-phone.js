@@ -1,6 +1,7 @@
 // Kasi Boardroom duplicate-number check, called from the landing page before it submits.
 // Normalizes the number the same way the intake Make scenario does, then asks GoHighLevel's
 // own duplicate-contact lookup whether a contact with that number already exists.
+// Only contacts that already APPLIED (tag kb-applied / kasi-boardroom) count; WhatsApp enquiries do not.
 // Never returns the existing contact's data — only a yes/no.
 // Environment variable (set in Vercel, production): GHL_TOKEN
 const LOCATION = 'r3PJKBVM272MjoeJpS1b';
@@ -33,7 +34,7 @@ module.exports = async (req, res) => {
     });
     if (!r.ok) return res.status(200).json({ duplicate: false, checked: false });
     const j = await r.json();
-    return res.status(200).json({ duplicate: !!(j && j.contact), checked: true });
+    return res.status(200).json({ duplicate: !!(j && j.contact && ((j.contact.tags || []).indexOf('kb-applied') > -1 || (j.contact.tags || []).indexOf('kasi-boardroom') > -1)), checked: true });
   } catch (e) {
     return res.status(200).json({ duplicate: false, checked: false });
   }

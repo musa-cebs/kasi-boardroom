@@ -86,6 +86,17 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
     }
 
+    if (action === 'backfill-enquiries') {
+      // Idempotent: puts every WhatsApp chatter into GHL as an enquiry (tags only, never overwrites).
+      const rows = await db.query('SELECT phone, display_name FROM kb_conversations');
+      const out = { created: 0, tagged: 0, exists: 0, skipped: 0, failed: 0 };
+      for (const r of rows) {
+        try { out[await require('../lib/ghlcontact').ensureEnquiry(process.env.GHL_TOKEN, normPhone(r.phone), r.display_name)]++; }
+        catch (e) { out.failed++; }
+      }
+      return res.status(200).json({ ok: true, total: rows.length, ...out });
+    }
+
     if (action === 'audit') {
       // Read-only data-quality check of the registrations held in GoHighLevel. Changes nothing.
       const token = process.env.GHL_TOKEN;

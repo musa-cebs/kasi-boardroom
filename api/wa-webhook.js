@@ -130,6 +130,11 @@ async function handleInbound(body) {
       [phone, text, message.id || null]
     );
 
+    if (upserted[0] && upserted[0].is_new) {
+      try { await require('../lib/ghlcontact').ensureEnquiry(process.env.GHL_TOKEN, phone, displayName); }
+      catch (e) { console.error('ghl enquiry failed:', e.message); }
+    }
+
     // First-ever message from this person: send the short intro and the form link once.
     // A human still follows up (the chat stays marked "needs reply").
     if (upserted[0] && upserted[0].is_new && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
