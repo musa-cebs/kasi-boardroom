@@ -62,6 +62,23 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ready: true, agents, conversations });
     }
 
+    if (action === 'people') {
+      // Every registration in GoHighLevel (the master list), newest first, flagged if they also have a WhatsApp chat.
+      const token = process.env.GHL_TOKEN;
+      if (!token) return res.status(200).json({ ok: false, people: [] });
+      let cache;
+      try { cache = await getContacts(token, 60 * 1000); }
+      catch (e) { return res.status(200).json({ ok: false, people: [], error: 'Could not read registrations.' }); }
+      const rows = await db.query(`SELECT phone FROM kb_conversations`);
+      const chatBy = {};
+      rows.forEach(function (r) { const n = normPhone(r.phone); chatBy[n] = r.phone; chatBy[n.slice(-9)] = r.phone; });
+      const people = cache.people.map(function (p) {
+        const n = normPhone(p.phone);
+        return { name: p.name, phone: n, town: p.town, province: p.province, source: p.source, added: p.added, chat: chatBy[n] || chatBy[n.slice(-9)] || null };
+      }).sort(function (a, b) { return String(b.added || '').localeCompare(String(a.added || '')); });
+      return res.status(200).json({ ok: true, total: people.length, people });
+    }
+
     if (action === 'registered') {
       // Which chats belong to someone who has already registered for the tour (matched by phone number).
       const token = process.env.GHL_TOKEN;

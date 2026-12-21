@@ -184,8 +184,10 @@ try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').th
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
 function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;renderAll();}});}
+var people=[];
+function loadPeople(){return api('people').then(function(res){if(res.status===200&&res.body&&res.body.people){people=res.body.people;renderAll();}}).catch(function(){});}
 function loadReg(){return api('registered').then(function(res){if(res.status===200&&res.body&&res.body.matches){reg=res.body.matches;renderList();if(selPhone)showRegInfo();}}).catch(function(){});}
-function start(){refresh();loadReg();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);}
+function start(){refresh();loadReg();loadPeople();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);setInterval(loadPeople,120000);}
 
 $('clockbtn').addEventListener('click',function(){
  var m=myAgent(),goingOnline=!(m&&m.online);
@@ -222,6 +224,7 @@ function renderRoster(){
  var unassigned=convs.filter(function(c){return !c.assigned_agent_id;}).length;
  var h='<button class="rail'+(scope==='all'?' active':'')+'" data-s="all"><span>Everyone</span><span class="c">'+convs.length+'</span></button>'
   +'<button class="rail'+(scope==='unassigned'?' active':'')+'" data-s="unassigned"><span>Unassigned</span><span class="c'+(unassigned?' red':'')+'">'+unassigned+'</span></button>'
+  +'<button class="rail'+(scope==='registered'?' active':'')+'" data-s="registered"><span>All registered</span><span class="c">'+people.length+'</span></button>'
   +'<div class="section">My team</div>';
  state.agents.forEach(function(a){
   var n=convs.filter(function(c){return c.assigned_agent_id===a.id;}).length;
@@ -242,7 +245,23 @@ function filtered(){
  });
 }
 function agentName(id){var a=state.agents.filter(function(x){return x.id===id;})[0];return a?a.name:null;}
+function renderPeople(){
+ var q=($('search').value||'').toLowerCase().trim();
+ var rows=people.filter(function(p){return !q||(p.name||'').toLowerCase().indexOf(q)>-1||p.phone.indexOf(q)>-1||(p.town||'').toLowerCase().indexOf(q)>-1||(p.province||'').toLowerCase().indexOf(q)>-1||(p.source||'').toLowerCase().indexOf(q)>-1;});
+ var chats=rows.filter(function(p){return p.chat;}).length;
+ var note='<div class="empty" style="height:auto;padding:12px 16px;text-align:left;font-size:12.5px;color:var(--muted)">'+rows.length+' registered'+(q?' (filtered)':'')+' · '+chats+' also chatting on WhatsApp. WhatsApp only lets us reply to people who message us first.</div>';
+ $('chatlist').innerHTML=note+rows.slice(0,400).map(function(p){
+  var open=p.chat?' data-p="'+esc(p.chat)+'"':'';
+  return '<button class="chat-row'+(p.chat&&p.chat===selPhone?' active':'')+'"'+open+(p.chat?'':' style="cursor:default"')+'>'
+   +'<div class="top"><span class="nm">'+esc(p.name||p.phone)+'</span><span class="ago">'+ago(p.added)+'</span></div>'
+   +'<div class="pv">'+esc((p.town||'')+(p.province?', '+p.province:''))+' · +'+esc(p.phone)+'</div>'
+   +'<div class="tags"><span class="tag">'+esc(p.source||'direct')+'</span>'+(p.chat?'<span class="tag green">Has chat</span>':'<span class="tag">No chat yet</span>')+'</div>'
+   +'</button>';
+ }).join('');
+ Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row[data-p]'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
+}
 function renderList(){
+ if(scope==='registered'){renderPeople();return;}
  var rows=filtered();
  $('chatlist').innerHTML=rows.map(function(c){
   var who=agentName(c.assigned_agent_id);
