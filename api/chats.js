@@ -122,13 +122,6 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
-    // TEMPORARY one-off: remove Meta's sample "test user name" chat (phone 16315551181) and nothing else.
-    if (action === 'purge-meta-sample' && req.method === 'POST') {
-      const msgs = await db.query(`DELETE FROM kb_messages WHERE phone = '16315551181' RETURNING id`);
-      const convs = await db.query(`DELETE FROM kb_conversations WHERE phone = '16315551181' RETURNING phone`);
-      return res.status(200).json({ ok: true, deletedMessages: msgs.length, deletedConversations: convs.length });
-    }
-
     return res.status(400).json({ error: 'Unknown action.' });
   } catch (e) {
     return res.status(502).json({ error: e.message });
