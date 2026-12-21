@@ -231,7 +231,7 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
 'use strict';
 var $=function(id){return document.getElementById(id);};
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';var KEY='kb-chat-v1';var SRC={channel:'whatsapp-chat',campaign:'lerato'};
+var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';var KEY='kb-chat-v1';var SRC={channel:'whatsapp-chat',campaign:'lerato'};(function(){function cl(v,n){return String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,n||30);}var q=new URLSearchParams(location.search),c=cl(q.get('utm_source')||q.get('src')),k=cl(q.get('utm_campaign'),40);if(c)SRC.channel=c;if(k)SRC.campaign=k;})();
 var PROV=[['gauteng','Gauteng'],['western-cape','Western Cape'],['kwazulu-natal','KwaZulu-Natal'],['eastern-cape','Eastern Cape'],['free-state','Free State'],['north-west','North West'],['mpumalanga','Mpumalanga'],['limpopo','Limpopo'],['northern-cape','Northern Cape']];
 var PLACES={
  'gauteng':(function(){var a=[];KB.regions.forEach(function(r){r.towns.forEach(function(t){a.push(t[0]);});});return a.sort();})(),

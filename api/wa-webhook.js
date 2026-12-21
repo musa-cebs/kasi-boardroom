@@ -6,7 +6,7 @@
 const crypto = require('crypto');
 const db = require('../lib/db');
 
-const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/';
+const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/?utm_campaign=bot-reply';
 // The wording Musa approved for people who message Lerato's number (no income claims, no start date, no cost).
 const APPLIED_BODY = [
   "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
