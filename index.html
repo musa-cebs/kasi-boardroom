@@ -480,6 +480,7 @@ var STEPS=[
  {id:'town',t:'town',q:'And your town or area?',sub:'This is how Lerato decides where the tour goes first.',req:1},
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
  {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
+ {id:'consent',t:'consent',q:'Your permission',sub:'Your details are handled under POPIA. Our Privacy Notice is at kasi-boardroom.vercel.app/privacy. Tap each box you agree to.',items:[['app','I agree to Health & Wealth (Pty) Ltd using my details to consider my application and contact me about it.',1],['mkt','I am happy to get SMS and WhatsApp updates from Lerato about Kasi Boardroom and similar opportunities. I can reply STOP at any time.',0]]},
  {id:'shared',t:'share',q:'Last step: share with 3 friends',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. Then come back here to send your application.',req:1}
 ];
 function shareUrl(){var link=location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
@@ -519,7 +520,7 @@ function problem(s){var v=ans[s.id];
  return String(v==null?'':v).trim()?'':'Please answer this one.';}
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
- return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,shared:ans.shared?'yes':'no'};}
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,shared:ans.shared?'yes':'no',consent_app:(ans.consent&&ans.consent.app)?'yes':'no',consent_mkt:(ans.consent&&ans.consent.mkt)?'yes':'no',consent_at:new Date().toISOString()};}
 function sendIntake(){
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
