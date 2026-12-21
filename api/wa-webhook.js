@@ -37,7 +37,8 @@ function validSignature(req, secret, raw) {
     candidates.push(raw);
   } else {
     const plain = JSON.stringify(req.body);
-    candidates.push(plain, plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0')));
+    const esc = plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+    candidates.push(plain, esc, plain.replace(/\//g, '\\/'), esc.replace(/\//g, '\\/'));
   }
   for (const body of candidates) {
     const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
@@ -68,7 +69,10 @@ module.exports = async (req, res) => {
   }
   const secret = (process.env.WHATSAPP_APP_SECRET || '').trim();
   if (secret && !validSignature(req, secret, raw)) {
-    console.error('wa-webhook rejected: bad or missing signature (has header: ' + !!req.headers['x-hub-signature-256'] + ')');
+    const h = String(req.headers['x-hub-signature-256'] || '');
+    console.error('wa-webhook rejected: bad signature; rawMode=' + !!raw + ' rawLen=' + (raw ? raw.length : -1)
+      + ' jsonLen=' + JSON.stringify(req.body || {}).length + ' sigLen=' + h.length + ' secretLen=' + secret.length
+      + ' ctype=' + (req.headers['content-type'] || ''));
     return res.status(401).json({ error: 'Bad signature' });
   }
 
