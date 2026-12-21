@@ -92,7 +92,7 @@ module.exports = async (req, res) => {
       const out = { created: 0, tagged: 0, exists: 0, skipped: 0, failed: 0 };
       for (const r of rows) {
         try { out[await require('../lib/ghlcontact').ensureEnquiry(process.env.GHL_TOKEN, normPhone(r.phone), r.display_name)]++; }
-        catch (e) { out.failed++; }
+        catch (e) { out.failed++; (out.errors = out.errors || []).push(e.message); }
       }
       return res.status(200).json({ ok: true, total: rows.length, ...out });
     }
