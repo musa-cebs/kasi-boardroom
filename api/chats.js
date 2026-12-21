@@ -159,6 +159,7 @@ module.exports = async (req, res) => {
       const name = String(body.agent || '').trim();
       const online = !!body.online;
       if (!name) return res.status(400).json({ error: 'Agent required.' });
+      await db.query(`INSERT INTO kb_agents (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [name]);
       await db.query(
         `UPDATE kb_agents SET online = $2, last_active_at = now(),
                 clocked_in_at = CASE WHEN $2 THEN COALESCE(clocked_in_at, now()) ELSE NULL END
@@ -177,6 +178,7 @@ module.exports = async (req, res) => {
     if (action === 'claim' && req.method === 'POST') {
       const phone = String(body.phone || '').trim();
       const name = String(body.agent || '').trim();
+      if (name) await db.query(`INSERT INTO kb_agents (name) VALUES ($1) ON CONFLICT (name) DO NOTHING`, [name]);
       const agent = (await db.query(`SELECT id FROM kb_agents WHERE name = $1`, [name]))[0];
       if (!agent) return res.status(400).json({ error: 'Unknown agent.' });
       await db.query(
