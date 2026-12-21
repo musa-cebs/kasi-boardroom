@@ -8,6 +8,14 @@
 //   WHATSAPP_PHONE_NUMBER_ID    - Meta's phone number id for 0820944507 (or the real number later)
 const crypto = require('crypto');
 const db = require('../lib/db');
+const { getContacts } = require('../lib/kbcontacts');
+
+// Same number written differently (0821234567, +27 82 123 4567, 27821234567) must match.
+function normPhone(raw) {
+  let d = String(raw || '').replace(/\D/g, '');
+  d = d.replace(/^00/, '').replace(/^0/, '27').replace(/^270/, '27');
+  return d;
+}
 
 function safeEqual(a, b) {
   const ha = crypto.createHash('sha256').update(String(a)).digest();
@@ -52,6 +60,30 @@ module.exports = async (req, res) => {
          FROM kb_conversations ORDER BY last_inbound_at DESC NULLS LAST LIMIT 200`
       );
       return res.status(200).json({ ready: true, agents, conversations });
+    }
+
+    if (action === 'registered') {
+      // Which chats belong to someone who has already registered for the tour (matched by phone number).
+      const token = process.env.GHL_TOKEN;
+      if (!token) return res.status(200).json({ ok: false, matches: {} });
+      let cache;
+      try { cache = await getContacts(token, 60 * 1000); }
+      catch (e) { return res.status(200).json({ ok: false, matches: {}, error: 'Could not read registrations.' }); }
+      const byFull = {}, byTail = {};
+      cache.people.forEach(function (p) {
+        const n = normPhone(p.phone);
+        if (n.length < 8) return;
+        if (!byFull[n]) byFull[n] = p;
+        if (!byTail[n.slice(-9)]) byTail[n.slice(-9)] = p;
+      });
+      const rows = await db.query(`SELECT phone FROM kb_conversations`);
+      const matches = {};
+      rows.forEach(function (r) {
+        const n = normPhone(r.phone);
+        const p = byFull[n] || byTail[n.slice(-9)];
+        if (p) matches[r.phone] = { name: p.name, town: p.town, province: p.province, source: p.source, added: p.added };
+      });
+      return res.status(200).json({ ok: true, total: cache.people.length, matches });
     }
 
     if (action === 'add-agent' && req.method === 'POST') {

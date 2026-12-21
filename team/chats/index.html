@@ -81,6 +81,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 .chat-row .tags{display:flex;gap:6px;align-items:center;margin-top:7px;font-size:12px}
 .tag{display:inline-flex;align-items:center;padding:2px 8px;border-radius:6px;background:var(--soft);color:var(--muted);border:1px solid var(--line);font-size:11.5px}
 .tag.red{background:transparent;border-color:transparent;color:var(--red);padding-left:0}
+.tag.reg{background:var(--tint);border-color:#b9d6ca;color:var(--green);font-weight:600}
+.reginfo{padding:8px 16px;font-size:13px;background:var(--tint);color:var(--green);border-bottom:1px solid #cfe2da}
+.reginfo[hidden]{display:none}
+.reginfo.none{background:var(--soft);color:var(--muted);border-bottom-color:var(--line)}
 .tag.green{background:var(--green);border-color:var(--green);color:#fff;font-weight:600;margin-left:auto}
 
 .thread{display:flex;flex-direction:column;height:100%;min-height:0}
@@ -151,7 +155,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 'use strict';
 var $=function(id){return document.getElementById(id);};
 var esc=function(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');};
-var KEYV='',ME='',state={agents:[],conversations:[]},selPhone=null,poll=null,scope='all',quick='';
+var KEYV='',ME='',state={agents:[],conversations:[]},selPhone=null,poll=null,scope='all',quick='',reg={};
 
 function api(action,opts){
  opts=opts||{};
@@ -180,7 +184,8 @@ try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').th
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
 function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;renderAll();}});}
-function start(){refresh();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);}
+function loadReg(){return api('registered').then(function(res){if(res.status===200&&res.body&&res.body.matches){reg=res.body.matches;renderList();if(selPhone)showRegInfo();}}).catch(function(){});}
+function start(){refresh();loadReg();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);}
 
 $('clockbtn').addEventListener('click',function(){
  var m=myAgent(),goingOnline=!(m&&m.online);
@@ -244,12 +249,21 @@ function renderList(){
   return '<button class="chat-row'+(c.phone===selPhone?' active':'')+'" data-p="'+esc(c.phone)+'">'
    +'<div class="top"><span class="nm">'+esc(c.display_name||c.phone)+'</span><span class="ago">'+ago(c.last_inbound_at)+'</span></div>'
    +'<div class="pv">'+esc(c.last_message_preview||'')+'</div>'
-   +'<div class="tags">'+(who?'<span class="tag">'+esc(who)+'</span>':'<span class="tag red">Unassigned</span>')+(c.needs_reply?'<span class="tag green">Needs reply</span>':'')+'</div>'
+   +'<div class="tags">'+(who?'<span class="tag">'+esc(who)+'</span>':'<span class="tag red">Unassigned</span>')+(reg[c.phone]?'<span class="tag reg">Registered</span>':'')+(c.needs_reply?'<span class="tag green">Needs reply</span>':'')+'</div>'
    +'</button>';
  }).join('')||'<div class="empty" style="height:auto;padding:24px">No chats here.</div>';
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 $('search').addEventListener('input',renderList);
+
+function showRegInfo(){
+ var el=$('reginfo');if(!el||!selPhone)return;
+ var r=reg[selPhone];
+ if(!r){el.hidden=false;el.className='reginfo none';el.textContent='Not registered yet: no sign-up found for this number.';return;}
+ var where=[r.town,r.province].filter(Boolean).join(', ');
+ el.hidden=false;el.className='reginfo';
+ el.innerHTML='<b>Registered</b> as '+esc(r.name)+(where?' · '+esc(where):'')+(r.source?' · via '+esc(r.source):'')+(r.added?' · '+ago(r.added)+' ago':'');
+}
 
 function openThread(phone){
  var c=state.conversations.filter(function(x){return x.phone===phone;})[0];
@@ -259,13 +273,14 @@ function openThread(phone){
   var who=agentName(c.assigned_agent_id);
   var h='<div class="thread"><div class="hd"><b>'+esc(c.display_name||phone)+'</b><span class="muted small">'+esc(phone)+'</span>'
    +(who?'<span class="pill on">With '+esc(who)+'</span>':'<button class="btn ghost sm" id="claim">Take this chat</button>')
-   +'</div><div class="msgs" id="msgsbox">'
+   +'</div><div class="reginfo" id="reginfo" hidden></div><div class="msgs" id="msgsbox">'
    +msgs.map(function(m){
      var cls=m.sender==='agent'?'agent':(m.sender==='bot'?'bot':'customer');
      var by=m.sender==='agent'?esc(m.agent_name||'Team'):(m.sender==='bot'?'Auto-reply':'');
      return '<div class="msg '+cls+'">'+esc(m.body)+'<div class="meta">'+by+' '+new Date(m.created_at).toLocaleString('en-ZA')+'</div></div>';}).join('')
    +'</div><div class="composer"><textarea class="in" id="reply" placeholder="Type a reply…"></textarea><button class="btn" id="send">Send</button></div></div>';
   $('thread').className='';$('thread').innerHTML=h;
+  showRegInfo();
   var box=$('msgsbox');box.scrollTop=box.scrollHeight;
   var claimBtn=$('claim');if(claimBtn)claimBtn.addEventListener('click',function(){api('claim',{method:'POST',json:{phone:phone,agent:ME}}).then(refresh).then(function(){openThread(phone);});});
   $('send').addEventListener('click',function(){
