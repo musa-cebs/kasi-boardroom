@@ -130,6 +130,24 @@ async function handleInbound(body) {
       [phone, text, message.id || null]
     );
 
+    // Opt-out: a bare STOP / UNSUBSCRIBE tags the contact so broadcasts skip them, and confirms once.
+    if (/^\s*(stop|unsubscribe|opt[\s-]?out)\s*[.!]?\s*$/i.test(text)) {
+      try { await require('../lib/ghlcontact').markUnsubscribed(process.env.GHL_TOKEN, phone, displayName); }
+      catch (e) { console.error('ghl unsubscribe failed:', e.message); }
+      if (process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
+        const msg = "Done. You won't get any more Kasi Boardroom messages from us. If you change your mind, just message me here.";
+        const r2 = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
+          method: 'POST',
+          headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ messaging_product: 'whatsapp', to: phone, type: 'text', text: { body: msg } })
+        });
+        const j2 = await r2.json().catch(() => ({}));
+        if (r2.ok) await db.query(`INSERT INTO kb_messages (phone, sender, body, wa_message_id) VALUES ($1, 'bot', $2, $3) ON CONFLICT (wa_message_id) DO NOTHING`, [phone, msg, (j2.messages && j2.messages[0] && j2.messages[0].id) || null]);
+      }
+      await db.query('UPDATE kb_conversations SET needs_reply = FALSE WHERE phone = $1', [phone]);
+      return;
+    }
+
     if (upserted[0] && upserted[0].is_new) {
       try { await require('../lib/ghlcontact').ensureEnquiry(process.env.GHL_TOKEN, phone, displayName); }
       catch (e) { console.error('ghl enquiry failed:', e.message); }
