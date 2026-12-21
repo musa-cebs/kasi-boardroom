@@ -469,8 +469,8 @@ var ans={},idx=0,busy=false,sent=false;
 /* every Join button goes to the form; on a computer the first box is ready to type in */
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-join]');if(!a)return;
  setTimeout(function(){if(window.matchMedia&&matchMedia('(hover:hover)').matches){var i=document.getElementById('in');if(i&&i.tagName==='INPUT')try{i.focus({preventScroll:true});}catch(x){}}},750);});
-try{var d0=JSON.parse(localStorage.getItem(KEY)||'null');if(d0&&d0.ans){ans=d0.ans;idx=d0.idx||0;}}catch(e){}
-function persist(){try{localStorage.setItem(KEY,JSON.stringify({ans:ans,idx:idx}));}catch(e){}}
+try{var d0=JSON.parse(localStorage.getItem(KEY)||'null');if(d0&&d0.ans){ans=d0.ans;delete ans.shared;idx=d0.idx||0;}}catch(e){}
+function persist(){try{var a2={};for(var k in ans){if(k!=='shared')a2[k]=ans[k];}localStorage.setItem(KEY,JSON.stringify({ans:a2,idx:idx}));}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
 function townsOf(){return (PLACES[ans.region]||[]).slice();}
 var STEPS=[
@@ -481,7 +481,7 @@ var STEPS=[
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
  {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
  {id:'consent',t:'consent',q:'Your permission',sub:'Your details are handled under POPIA. Our Privacy Notice is at kasi-boardroom.vercel.app/privacy. Tap each box you agree to.',items:[['app','I agree to Health & Wealth (Pty) Ltd using my details to consider my application and contact me about it.',1],['mkt','I am happy to get SMS and WhatsApp updates from Lerato about Kasi Boardroom and similar opportunities. I can reply STOP at any time.',0]]},
- {id:'shared',t:'share',q:'Last step: share with 3 friends',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. Then come back here to send your application.',req:1}
+ {id:'shared',t:'share',q:'Last step: share with 3 friends',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. Then come back to this page and the Send button will unlock.',req:1}
 ];
 function shareUrl(){var link=location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
  return 'https://wa.me/?text='+encodeURIComponent('I am applying for the Kasi Boardroom Tour with Lerato Sennelo. If you want to build something of your own, apply here: '+link);}
@@ -505,7 +505,7 @@ function render(){
  var h='<div class="wz-top"><span>Question '+(idx+1)+' of '+STEPS.length+'</span></div><div class="wz-bar" aria-hidden="true"><i style="width:'+pct+'%"></i></div>';
  if(idx===0&&Object.keys(ans).length>0&&ans.name)h+='<p class="hint">Welcome back. Your answers are saved on this device. <button type="button" class="link" id="restart">Start again</button></p>';
  h+='<h3 class="wz-q">'+esc(s.q)+'</h3>'+(s.sub?'<p class="hint">'+esc(s.sub)+'</p>':'')+body(s)+'<div id="er" class="err" role="alert" hidden></div>';
- if(last)h+='<p class="hint" style="margin:14px 0 0">By sending your application you agree that we may use your details to process it and contact you about it. <a href="privacy/" target="_blank" rel="noopener">Privacy notice</a></p>';
+ if(last)h+='<p class="hint" style="margin:14px 0 0">Our <a href="privacy/" target="_blank" rel="noopener">Privacy notice</a> explains how we use your details.</p>';
  h+='<div class="row">'+(idx>0?'<button type="button" class="btn ghost" id="back">Back</button>':'')+'<button type="button" class="btn" id="next">'+(last?'Send my application':'Continue')+'</button></div>';
  wiz.innerHTML=h;
  var i=$('in');if(i&&i.tagName==='INPUT')try{i.focus({preventScroll:true});}catch(e){}
@@ -513,7 +513,7 @@ function render(){
 }
 function problem(s){var v=ans[s.id];
  if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
- if(s.t==='share')return ans.shared?'':'Please tap the share button and send it to 3 friends first.';
+ if(s.t==='share')return ans.shared?'':'Please tap the share button, send it to 3 friends or groups on WhatsApp, then come back here.';
  if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
  if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
  if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
@@ -539,7 +539,10 @@ function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">Know someone with drive? Share the tour with them.</p><div class="row"><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text='+encodeURIComponent(share)+'">Share on WhatsApp</a></div><div id="race"></div></div>';
  fetch('/api/towns').then(function(r){return r.json();}).then(function(j){var el=$('race');if(!el||!j||!j.top||!j.top.length)return;
   el.innerHTML='<h3 class="wz-q" style="margin-top:22px">Which town is leading?</h3><p class="hint">Applications so far. Get your friends to push your town up the list.</p><ol style="padding-left:20px;margin:10px 0 0">'+j.top.map(function(t){return '<li style="margin:4px 0"><b>'+esc(t.town)+'</b> · '+t.n+'</li>';}).join('')+'</ol>';}).catch(function(){});}
-wiz.addEventListener('click',function(e){var sh=e.target.closest('#shbtn');if(sh){ans.shared=1;persist();var ok=$('shok');if(ok)ok.hidden=false;var er0=$('er');if(er0)er0.hidden=true;return;}
+var shareTapped=false;
+function shareBack(){if(!shareTapped||document.visibilityState==='hidden')return;shareTapped=false;ans.shared=1;var ok=$('shok');if(ok)ok.hidden=false;var er0=$('er');if(er0)er0.hidden=true;}
+document.addEventListener('visibilitychange',shareBack);window.addEventListener('focus',shareBack);
+wiz.addEventListener('click',function(e){var sh=e.target.closest('#shbtn');if(sh){shareTapped=true;return;}
  var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
  if(t.id==='next'){var m=problem(s);if(m){err(m);return;}if(idx===STEPS.length-1){submit();}else go(1);return;}
  if(t.id==='back'){go(-1);return;}
