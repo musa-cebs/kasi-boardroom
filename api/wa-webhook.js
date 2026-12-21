@@ -7,8 +7,15 @@ const crypto = require('crypto');
 const db = require('../lib/db');
 
 const FORM_URL = 'https://kasi-boardroom.vercel.app/chat/';
-const INTRO = "This is Lerato Sennelo's team. Kasi Boardroom is a national tour where Lerato personally mentors people who want to build something of their own, in any town in South Africa. " +
-  "To be considered, please fill in this short form (about 3 minutes): " + FORM_URL + " . Lerato reads every application and will message you here on WhatsApp.";
+// The wording Musa approved for people who message Lerato's number (no income claims, no start date, no cost).
+const INTRO_BODY = [
+  "I'm Lerato Sennelo, and I started Kasi Boardroom for people who are tired of waiting for an opportunity and ready to build their own.",
+  "Kasi Boardroom is a 6-month business mentorship and training drive, open to people in any town in South Africa. For 6 months I personally mentor the people I choose, and walk you through the same tried and tested system and tools that have worked for me, so you can build a real business of your own, step by step.",
+  "You don't need a big start. You need drive and a willingness to learn.",
+  "Places are limited, and I read every application myself. If this is you, fill in this short form (about 3 minutes) and tell me who you are and why I should choose you:",
+  "\ud83d\udc49 " + FORM_URL,
+  "I'll message you here on WhatsApp."
+].join("\n\n");
 
 function normalize(raw) {
   let d = String(raw || '').replace(/\D/g, '');
@@ -127,7 +134,7 @@ async function handleInbound(body) {
     // A human still follows up (the chat stays marked "needs reply").
     if (upserted[0] && upserted[0].is_new && process.env.WHATSAPP_ACCESS_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID) {
       const first = String(displayName || '').trim().split(/\s+/)[0];
-      const intro = (first ? 'Hi ' + first + '! ' : 'Hi! ') + INTRO;
+      const intro = (first ? 'Hi ' + first + ', and thank you for reaching out! \ud83d\udc4b' : 'Hi, and thank you for reaching out! \ud83d\udc4b') + '\n\n' + INTRO_BODY;
       const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
         method: 'POST',
         headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
