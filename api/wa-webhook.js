@@ -83,11 +83,19 @@ module.exports = async (req, res) => {
     return res.status(401).json({ error: 'Bad signature' });
   }
 
-  // Always ack fast — Meta retries aggressively on anything but a quick 200.
-  res.status(200).json({ ok: true });
-
-  if (!db.isConfigured()) return;
+  // Do the work BEFORE replying: on Vercel the function can be frozen as soon as the response is
+  // sent, which would cut the database save short. It is still well inside Meta's timeout.
   try {
+    await handleInbound(body);
+  } catch (e) {
+    console.error('wa-webhook inbound handling failed:', e);
+  }
+  return res.status(200).json({ ok: true });
+};
+
+async function handleInbound(body) {
+  if (!db.isConfigured()) return;
+  {
     const value = body.entry && body.entry[0] && body.entry[0].changes
       && body.entry[0].changes[0] && body.entry[0].changes[0].value;
     const message = value && value.messages && value.messages[0];
@@ -135,9 +143,7 @@ module.exports = async (req, res) => {
         console.error('wa-webhook intro send failed:', j.error && j.error.message || r.status);
       }
     }
-  } catch (e) {
-    console.error('wa-webhook inbound handling failed:', e);
   }
-};
+}
 
 module.exports.config = { api: { bodyParser: false } };
