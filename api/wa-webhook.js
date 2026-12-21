@@ -20,15 +20,17 @@ function normalize(raw) {
 function validSignature(req, secret) {
   const sig = req.headers['x-hub-signature-256'];
   if (!sig) return false;
-  // Vercel has already parsed req.body to JSON by the time we see it, so this
-  // re-serializes it rather than hashing Meta's original bytes — usually matches,
-  // not guaranteed to (same imperfect tradeoff noted in health-sweets-whatsapp-bot).
-  const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(JSON.stringify(req.body)).digest('hex');
-  try {
-    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected));
-  } catch (e) {
-    return false;
+  // Vercel has already parsed req.body to JSON, so re-serialize it. Meta signs its own bytes,
+  // which escape non-ASCII characters as lowercase \uXXXX, so try both forms.
+  const plain = JSON.stringify(req.body);
+  const escaped = plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
+  for (const body of [plain, escaped]) {
+    const expected = 'sha256=' + crypto.createHmac('sha256', secret).update(body).digest('hex');
+    try {
+      if (crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return true;
+    } catch (e) { /* length mismatch: try next form */ }
   }
+  return false;
 }
 
 module.exports = async (req, res) => {
@@ -46,7 +48,10 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'GET/POST only' });
 
   const secret = process.env.WHATSAPP_APP_SECRET;
-  if (secret && !validSignature(req, secret)) return res.status(401).json({ error: 'Bad signature' });
+  if (secret && !validSignature(req, secret)) {
+    console.error('wa-webhook rejected: bad or missing signature (has header: ' + !!req.headers['x-hub-signature-256'] + ')');
+    return res.status(401).json({ error: 'Bad signature' });
+  }
 
   // Always ack fast — Meta retries aggressively on anything but a quick 200.
   res.status(200).json({ ok: true });
