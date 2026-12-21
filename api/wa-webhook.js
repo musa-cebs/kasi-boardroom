@@ -21,22 +21,26 @@ function normalize(raw) {
 // can read the raw stream; if the platform parsed the body anyway, fall back to re-serializing.
 function readRaw(req) {
   return new Promise((resolve) => {
-    if (req.body !== undefined) return resolve(null);
+    // Vercel defines req.body as a lazy getter that reads the stream on first access, so look at the
+    // property descriptor instead of touching req.body. If it is already a plain value, it was parsed.
+    const d = Object.getOwnPropertyDescriptor(req, 'body');
+    if (d && !d.get && d.value !== undefined) return resolve(null);
     const chunks = [];
+    const timer = setTimeout(() => resolve(null), 2000);
     req.on('data', (c) => chunks.push(c));
-    req.on('end', () => resolve(Buffer.concat(chunks)));
-    req.on('error', () => resolve(Buffer.alloc(0)));
+    req.on('end', () => { clearTimeout(timer); resolve(Buffer.concat(chunks)); });
+    req.on('error', () => { clearTimeout(timer); resolve(null); });
   });
 }
 
-function validSignature(req, secret, raw) {
+function validSignature(req, secret, raw, parsed) {
   const sig = req.headers['x-hub-signature-256'];
   if (!sig) return false;
   const candidates = [];
   if (raw) {
     candidates.push(raw);
   } else {
-    const plain = JSON.stringify(req.body);
+    const plain = JSON.stringify(parsed);
     const esc = plain.replace(/[\u0080-\uffff]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
     candidates.push(plain, esc, plain.replace(/\//g, '\\/'), esc.replace(/\//g, '\\/'));
   }
@@ -64,14 +68,17 @@ module.exports = async (req, res) => {
   if (req.method !== 'POST') return res.status(405).json({ error: 'GET/POST only' });
 
   const raw = await readRaw(req);
+  let body;
   if (raw) {
-    try { req.body = JSON.parse(raw.toString('utf8')); } catch (e) { req.body = {}; }
+    try { body = JSON.parse(raw.toString('utf8')); } catch (e) { body = {}; }
+  } else {
+    body = req.body || {};
   }
   const secret = (process.env.WHATSAPP_APP_SECRET || '').trim();
-  if (secret && !validSignature(req, secret, raw)) {
+  if (secret && !validSignature(req, secret, raw, body)) {
     const h = String(req.headers['x-hub-signature-256'] || '');
     console.error('wa-webhook rejected: bad signature; rawMode=' + !!raw + ' rawLen=' + (raw ? raw.length : -1)
-      + ' jsonLen=' + JSON.stringify(req.body || {}).length + ' sigLen=' + h.length + ' secretLen=' + secret.length
+      + ' jsonLen=' + JSON.stringify(body).length + ' sigLen=' + h.length + ' secretLen=' + secret.length
       + ' ctype=' + (req.headers['content-type'] || ''));
     return res.status(401).json({ error: 'Bad signature' });
   }
@@ -81,8 +88,8 @@ module.exports = async (req, res) => {
 
   if (!db.isConfigured()) return;
   try {
-    const value = req.body && req.body.entry && req.body.entry[0] && req.body.entry[0].changes
-      && req.body.entry[0].changes[0] && req.body.entry[0].changes[0].value;
+    const value = body.entry && body.entry[0] && body.entry[0].changes
+      && body.entry[0].changes[0] && body.entry[0].changes[0].value;
     const message = value && value.messages && value.messages[0];
     if (!message || !message.from) return;
 
