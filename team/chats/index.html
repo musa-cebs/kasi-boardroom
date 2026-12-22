@@ -239,13 +239,13 @@ $('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw')
   if(res.status===503){ge.textContent=res.body.error||'Not set up yet.';ge.hidden=false;return;}
   try{kbs('session','setItem','kb-agent-key',KEYV);}catch(x){}
   state=res.body;
-  ME=kbs('local','getItem','kb-agent-me')||'';
+  ME=(state.role==='owner')?'Admin':(kbs('local','getItem','kb-agent-me')||'');
   if(ME)showApp();else showWho();
  }).catch(function(err){ge.textContent=(err&&err.name==='TypeError'&&/fetch|network|load/i.test(String(err.message)))?'Could not reach the server. Please check your connection and try again.':'Something went wrong signing in. Please refresh and try again.';ge.hidden=false;try{console.error(err);}catch(x){}});});
 $('wform').addEventListener('submit',function(e){e.preventDefault();var n=$('meName').value.trim();if(!n)return;
  api('add-agent',{method:'POST',json:{name:n}}).then(function(){ME=n;try{kbs('local','setItem','kb-agent-me',n);}catch(x){}showApp();});});
 $('out').addEventListener('click',function(){try{kbs('session','removeItem','kb-agent-key');}catch(e){}location.reload();});
-try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=kbs('local','getItem','kb-agent-me')||'';if(ME)showApp();else showWho();}else{try{kbs('session','removeItem','kb-agent-key');}catch(e){}}});}}catch(e){}
+try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=(state.role==='owner')?'Admin':(kbs('local','getItem','kb-agent-me')||'');if(ME)showApp();else showWho();}else{try{kbs('session','removeItem','kb-agent-key');}catch(e){}}});}}catch(e){}
 
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
