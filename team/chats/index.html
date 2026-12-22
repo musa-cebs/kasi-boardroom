@@ -164,12 +164,15 @@ function api(action,opts){
  opts=opts||{};
  var url='/api/chats?action='+encodeURIComponent(action)+(opts.qs||'');
  return fetch(url,{method:opts.method||'GET',headers:Object.assign({'x-agent-key':KEYV,'x-agent-name':ME},opts.json?{'Content-Type':'application/json'}:{}),body:opts.json?JSON.stringify(opts.json):undefined})
-  .then(function(r){return r.json().then(function(j){return{status:r.status,body:j};});});
+  .then(function(r){
+   if(r.status===401&&$('app').style.display==='block'){try{sessionStorage.removeItem('kb-agent-key');sessionStorage.setItem('kb-notice','Your password was changed or has expired. Please sign in again.');}catch(e){}location.reload();}
+   return r.json().then(function(j){return{status:r.status,body:j};});});
 }
 
 /* ---------- sign in ---------- */
 function showWho(){$('gate').hidden=true;$('whoami').style.display='block';}
 function showApp(){$('gate').hidden=true;$('whoami').style.display='none';$('app').style.display='block';start();}
+try{var nt=sessionStorage.getItem('kb-notice');if(nt){sessionStorage.removeItem('kb-notice');var ge0=$('gerr');ge0.textContent=nt;ge0.hidden=false;}}catch(e){}
 $('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw').value;var ge=$('gerr');ge.hidden=true;
  api('state').then(function(res){
   if(res.status===401){ge.textContent='Wrong password.';ge.hidden=false;return;}
@@ -213,7 +216,8 @@ function start(){applyRole();refresh();loadReg();if(state.role!=='agent')loadPeo
 
 $('clockbtn').addEventListener('click',function(){
  var m=myAgent(),goingOnline=!(m&&m.online);
- api('clock',{method:'POST',json:{agent:ME,online:goingOnline}}).then(refresh);
+ $('clockbtn').disabled=true;
+ api('clock',{method:'POST',json:{agent:ME,online:goingOnline}}).then(function(res){$('clockbtn').disabled=false;if(res.status!==200)alert('Could not '+(goingOnline?'clock in':'clock out')+'. Please try again.');return refresh();}).catch(function(){$('clockbtn').disabled=false;alert('No connection. Please try again.');});
 });
 $('fneeds').addEventListener('click',function(){quick=quick==='needs'?'':'needs';renderAll();});
 
@@ -287,7 +291,7 @@ function renderList(){
    +'<div class="pv">'+esc(c.last_message_preview||'')+'</div>'
    +'<div class="tags">'+(who?'<span class="tag">'+esc(who)+'</span>':'<span class="tag red">Unassigned</span>')+(reg[c.phone]?'<span class="tag reg">Registered</span>':'')+(c.needs_reply?'<span class="tag green">Needs reply</span>':'')+'</div>'
    +'</button>';
- }).join('')||'<div class="empty" style="height:auto;padding:24px">'+(state.role==='agent'?'No leads yet. Clock in and new chats are shared to you automatically.':'No chats here.')+'</div>';
+ }).join('')||'<div class="empty" style="height:auto;padding:24px">'+(state.role==='agent'?(function(){var m=myAgent();return (m&&m.online)?'<b>You are clocked in.</b><br>New chats will appear here automatically. You do not need to refresh.':'<b>You are clocked out.</b><br>Tap <b>Clock in</b> at the top to start receiving leads. Chats you are given appear here.';})():'No chats here.')+'</div>';
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 $('search').addEventListener('input',renderList);
