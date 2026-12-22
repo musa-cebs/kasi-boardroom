@@ -314,7 +314,7 @@ function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true
  .catch(function(){if(b)b.textContent='Sending…';sendIntake();});}
 function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  var first=String(ans.name||'').trim().split(/\s+/)[0]||'friend';
- wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p>Your application is in. Lerato will message you here on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint">You can close this page and go back to your WhatsApp chat.</p></div>';}
+ wiz.innerHTML='<div class="done"><h2>Thank you, <span class="gold">'+esc(first)+'</span>.</h2><p><b>Hi '+esc(first)+'! You\'re registered for Kasi Boardroom. Welcome!</b></p><p>Chat to Lerato on WhatsApp:</p><div class="row"><a class="btn" id="tobot" target="_blank" rel="noopener" href="https://wa.me/27620340837?text=Hi+Lerato+I+joined+Kasi+Boardroom">Chat to Lerato on WhatsApp</a></div><p class="hint">Tap the button, then press Send in WhatsApp. Lerato\'s bot will reply with your next steps.</p><p>Your application is in. Lerato will message you here on WhatsApp. Applying does not guarantee selection, and we read every application.</p></div>';}
 wiz.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;var s=STEPS[idx];
  if(t.id==='next'){var m=problem(s);if(m){err(m);return;}if(idx===STEPS.length-1){submit();}else go(1);return;}
  if(t.id==='back'){go(-1);return;}
