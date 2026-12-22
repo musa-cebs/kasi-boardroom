@@ -136,6 +136,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     <button class="btn ghost sm" id="clockbtn" type="button">Clock in</button>
     <button class="btn ghost sm" id="out" type="button">Sign out</button>
   </div>
+  <div id="health" hidden style="margin:10px 20px 0;padding:10px 14px;border-radius:8px;font-size:13.5px"></div>
   <div class="filters">
     <button class="chip" id="fneeds" type="button">Needs reply <span class="n" id="nneeds">0</span></button>
   </div>
@@ -184,7 +185,15 @@ try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').th
 
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
-function applyRole(){var ag=state.role==='agent';$('app').className=ag?'agentview':'';}
+function showHealth(){
+ var el=$('health');if(!el)return;var h=state.health;
+ if(state.role==='agent'||!h){el.hidden=true;return;}
+ var ev=h.lastEvent,recent=ev&&(Date.now()-new Date(ev.at).getTime())<48*3600*1000;
+ if(!h.configured){el.hidden=false;el.style.background='#fbf1da';el.style.color='#7a4f00';el.textContent='Sign-up watchdog is not switched on yet (needs the Make API token). If the sign-up automation stops, nobody will be told.';return;}
+ if(ev&&recent&&(ev.kind==='restarted'||ev.kind==='restart_failed')){el.hidden=false;el.style.background=ev.kind==='restarted'?'#fbf1da':'#fbe3e0';el.style.color=ev.kind==='restarted'?'#7a4f00':'#8f1d12';el.textContent=(ev.kind==='restarted'?'Sign-up automation was found switched off and was restarted automatically at ':'Sign-up automation is switched off and could not be restarted (found at ')+new Date(ev.at).toLocaleString('en-ZA')+(ev.kind==='restarted'?'. Queued sign-ups have been processed.':'). Please check Make.');return;}
+ el.hidden=true;
+}
+function applyRole(){showHealth();var ag=state.role==='agent';$('app').className=ag?'agentview':'';}
 function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;applyRole();renderAll();}});}
 var people=[];
 function loadPeople(){return api('people').then(function(res){if(res.status===200&&res.body&&res.body.people){people=res.body.people;renderAll();}}).catch(function(){});}

@@ -86,7 +86,9 @@ module.exports = async (req, res) => {
           conversations: conversations.filter(c => c.assigned_agent_id === myId)
         });
       }
-      return res.status(200).json({ ready: true, role, agents, conversations });
+      let health = null;
+      try { health = await require('../lib/watchdog').status(); } catch (e) { /* optional */ }
+      return res.status(200).json({ ready: true, role, agents, conversations, health });
     }
 
     if (action === 'people') {

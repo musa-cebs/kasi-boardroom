@@ -27,6 +27,8 @@ module.exports = async (req, res) => {
   const msisdn = normalize((body || {}).phone);
   if (msisdn.length !== 11) return res.status(200).json({ duplicate: false, checked: false });
 
+  try { await require('../lib/watchdog').check(); } catch (e) { /* never block a sign-up */ }
+
   try {
     const q = new URLSearchParams({ locationId: LOCATION, number: '+' + msisdn });
     const r = await fetch('https://services.leadconnectorhq.com/contacts/search/duplicate?' + q, {

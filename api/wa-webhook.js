@@ -147,6 +147,7 @@ async function handleInbound(body) {
         await require('../lib/wabot').run({ phone, text, replyId, displayName, isNew: !!(upserted[0] && upserted[0].is_new) });
       } catch (e) { console.error('wabot failed:', e && e.message); }
     }
+    try { await require('../lib/watchdog').check(); } catch (e) { console.error('watchdog failed:', e && e.message); }
     try { await require('../lib/assign').autoAssign(); } catch (e) { console.error('auto-assign failed:', e && e.message); }
   }
 }
