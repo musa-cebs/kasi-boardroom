@@ -209,6 +209,10 @@ button,input,select,textarea{font:inherit;color:inherit}
 </div>
 
 <script>
+/* browser storage can be blocked (private mode, in-app browsers): fall back to memory so sign-in still works */
+var KBMEM={};
+function kbs(w,op,k,v){try{var st=w==='local'?window.localStorage:window.sessionStorage;if(op==='getItem')return st.getItem(k);if(op==='setItem')return st.setItem(k,v);return st.removeItem(k);}catch(e){if(op==='getItem')return KBMEM[w+k]==null?null:KBMEM[w+k];if(op==='setItem'){KBMEM[w+k]=String(v);return;}delete KBMEM[w+k];}}
+
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);};
@@ -221,27 +225,27 @@ function api(action,opts){
  var url='/api/chats?action='+encodeURIComponent(action)+(opts.qs||'');
  return fetch(url,{method:opts.method||'GET',headers:Object.assign({'x-agent-key':KEYV,'x-agent-name':ME},opts.json?{'Content-Type':'application/json'}:{}),body:opts.json?JSON.stringify(opts.json):undefined})
   .then(function(r){
-   if(r.status===401&&$('app').style.display==='block'){try{sessionStorage.removeItem('kb-agent-key');sessionStorage.setItem('kb-notice','Your password was changed or has expired. Please sign in again.');}catch(e){}location.reload();}
+   if(r.status===401&&$('app').style.display==='block'){try{kbs('session','removeItem','kb-agent-key');kbs('session','setItem','kb-notice','Your password was changed or has expired. Please sign in again.');}catch(e){}location.reload();}
    return r.json().then(function(j){return{status:r.status,body:j};});});
 }
 
 /* ---------- sign in ---------- */
 function showWho(){$('gate').hidden=true;$('whoami').style.display='block';}
 function showApp(){$('gate').hidden=true;$('whoami').style.display='none';$('app').style.display='block';start();}
-try{var nt=sessionStorage.getItem('kb-notice');if(nt){sessionStorage.removeItem('kb-notice');var ge0=$('gerr');ge0.textContent=nt;ge0.hidden=false;}}catch(e){}
+try{var nt=kbs('session','getItem','kb-notice');if(nt){kbs('session','removeItem','kb-notice');var ge0=$('gerr');ge0.textContent=nt;ge0.hidden=false;}}catch(e){}
 $('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw').value;var ge=$('gerr');ge.hidden=true;
  api('state').then(function(res){
   if(res.status===401){ge.textContent='Wrong password.';ge.hidden=false;return;}
   if(res.status===503){ge.textContent=res.body.error||'Not set up yet.';ge.hidden=false;return;}
-  try{sessionStorage.setItem('kb-agent-key',KEYV);}catch(x){}
+  try{kbs('session','setItem','kb-agent-key',KEYV);}catch(x){}
   state=res.body;
-  ME=localStorage.getItem('kb-agent-me')||'';
+  ME=kbs('local','getItem','kb-agent-me')||'';
   if(ME)showApp();else showWho();
- }).catch(function(){ge.textContent='Could not reach the server. Please try again.';ge.hidden=false;});});
+ }).catch(function(err){ge.textContent=(err&&err.name==='TypeError'&&/fetch|network|load/i.test(String(err.message)))?'Could not reach the server. Please check your connection and try again.':'Something went wrong signing in. Please refresh and try again.';ge.hidden=false;try{console.error(err);}catch(x){}});});
 $('wform').addEventListener('submit',function(e){e.preventDefault();var n=$('meName').value.trim();if(!n)return;
- api('add-agent',{method:'POST',json:{name:n}}).then(function(){ME=n;try{localStorage.setItem('kb-agent-me',n);}catch(x){}showApp();});});
-$('out').addEventListener('click',function(){try{sessionStorage.removeItem('kb-agent-key');}catch(e){}location.reload();});
-try{var k0=sessionStorage.getItem('kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=localStorage.getItem('kb-agent-me')||'';if(ME)showApp();else showWho();}else{try{sessionStorage.removeItem('kb-agent-key');}catch(e){}}});}}catch(e){}
+ api('add-agent',{method:'POST',json:{name:n}}).then(function(){ME=n;try{kbs('local','setItem','kb-agent-me',n);}catch(x){}showApp();});});
+$('out').addEventListener('click',function(){try{kbs('session','removeItem','kb-agent-key');}catch(e){}location.reload();});
+try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=kbs('local','getItem','kb-agent-me')||'';if(ME)showApp();else showWho();}else{try{kbs('session','removeItem','kb-agent-key');}catch(e){}}});}}catch(e){}
 
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
