@@ -224,10 +224,22 @@ module.exports = async (req, res) => {
       return res.status(200).json(out);
     }
 
+    // Team is capped at MAX_AGENTS. An existing name always passes (a returning agent on a new phone); a new name needs a free spot.
+    const MAX_AGENTS = 5;
+    async function joinTeam(name) {
+      const have = await db.query(`SELECT 1 FROM kb_agents WHERE name = $1`, [name]);
+      if (have.length) return true;
+      const n = await db.query(`SELECT COUNT(*)::int AS n FROM kb_agents WHERE receives_leads`);
+      if (n[0].n >= MAX_AGENTS) return false;
+      await db.query(`INSERT INTO kb_agents (name, receives_leads) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, role !== 'owner']);
+      return true;
+    }
+
     if (action === 'add-agent' && req.method === 'POST') {
       const name = String(body.name || '').trim();
       if (!name) return res.status(400).json({ error: 'Name required.' });
-      await db.query(`INSERT INTO kb_agents (name, receives_leads) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, role !== 'owner']);
+      if (role === 'owner') return res.status(403).json({ error: 'Admin does not join the agent team.' });
+      if (!(await joinTeam(name))) return res.status(409).json({ error: 'full', message: 'The team already has ' + MAX_AGENTS + ' agents. Ask the Admin to free a spot.' });
       return res.status(200).json({ ok: true });
     }
 
@@ -235,7 +247,7 @@ module.exports = async (req, res) => {
       const name = String(body.agent || '').trim();
       const online = !!body.online;
       if (!name) return res.status(400).json({ error: 'Agent required.' });
-      await db.query(`INSERT INTO kb_agents (name, receives_leads) VALUES ($1, $2) ON CONFLICT (name) DO NOTHING`, [name, role !== 'owner']);
+      if (!(await joinTeam(name))) return res.status(409).json({ error: 'full', message: 'The team already has ' + MAX_AGENTS + ' agents. Ask the Admin to free a spot.' });
       await db.query(
         `UPDATE kb_agents SET online = $2, last_active_at = now(),
                 clocked_in_at = CASE WHEN $2 THEN COALESCE(clocked_in_at, now()) ELSE NULL END

@@ -104,6 +104,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .composer textarea{flex:1;min-height:44px;max-height:140px;resize:vertical}
 .empty{display:grid;place-items:center;height:100%;color:#9a9e99;padding:40px;text-align:center}
 
+.gtabs{display:flex;gap:6px;margin:4px 0 12px}
+.gtab{flex:1;min-height:42px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer}
+.gtab.active{background:var(--tint);border-color:#b9d6ca;color:var(--green)}
 .back{display:none}
 .empty .inner{max-width:300px;line-height:1.5}
 .empty .inner b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
@@ -162,8 +165,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 <div id="gate">
   <form class="gatebox" id="gform">
     <div class="brand">Kasi Boardroom</div>
-    <h1>Chats</h1>
-    <p class="muted small">Enter the agent password.</p>
+    <h1 id="gtitle">Agent sign-in</h1>
+    <div class="gtabs" role="tablist"><button type="button" class="gtab active" data-role="agent">Agent</button><button type="button" class="gtab" data-role="admin">Admin</button></div>
+    <p class="muted small" id="gcap">Enter the agent password. New agents are asked for their first name once.</p>
     <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Agent password" required>
     <div class="err" id="gerr" role="alert" hidden></div>
     <button class="btn" type="submit" style="width:100%">Sign in</button>
@@ -174,8 +178,8 @@ button,input,select,textarea{font:inherit;color:inherit}
   <div style="min-height:100vh;display:grid;place-items:center;padding:24px">
     <form class="gatebox" id="wform">
       <div class="brand">Kasi Boardroom</div>
-      <h1>Who are you?</h1>
-      <p class="muted small">Your name on the roster, so chats can be assigned to you.</p>
+      <h1>Join the team</h1>
+      <p class="muted small">First time signing in? Enter your first name to register as an agent. Chats are assigned to you under this name.</p><div class="err" id="werr" role="alert" hidden></div>
       <input class="in" id="meName" type="text" placeholder="Your first name" required>
       <button class="btn" type="submit" style="width:100%">Continue</button>
     </form>
@@ -233,17 +237,26 @@ function api(action,opts){
 function showWho(){$('gate').hidden=true;$('whoami').style.display='block';}
 function showApp(){$('gate').hidden=true;$('whoami').style.display='none';$('app').style.display='block';start();}
 try{var nt=kbs('session','getItem','kb-notice');if(nt){kbs('session','removeItem','kb-notice');var ge0=$('gerr');ge0.textContent=nt;ge0.hidden=false;}}catch(e){}
+var GROLE='agent';
+function setGate(r){GROLE=r;
+ Array.prototype.forEach.call(document.querySelectorAll('.gtab'),function(b){b.className='gtab'+(b.getAttribute('data-role')===r?' active':'');});
+ $('gtitle').textContent=r==='admin'?'Admin sign-in':'Agent sign-in';
+ $('gcap').textContent=r==='admin'?'Enter the admin password.':'Enter the agent password. New agents are asked for their first name once.';
+ $('pw').placeholder=r==='admin'?'Admin password':'Agent password';$('gerr').hidden=true;}
+Array.prototype.forEach.call(document.querySelectorAll('.gtab'),function(b){b.addEventListener('click',function(){setGate(b.getAttribute('data-role'));$('pw').focus();});});
 $('gform').addEventListener('submit',function(e){e.preventDefault();KEYV=$('pw').value;var ge=$('gerr');ge.hidden=true;
  api('state').then(function(res){
   if(res.status===401){ge.textContent='Wrong password.';ge.hidden=false;return;}
   if(res.status===503){ge.textContent=res.body.error||'Not set up yet.';ge.hidden=false;return;}
+  if(res.body.role==='owner'&&GROLE==='agent'){ge.textContent='That is the Admin password. Use the Admin tab to sign in.';ge.hidden=false;return;}
+  if(res.body.role!=='owner'&&GROLE==='admin'){ge.textContent='Wrong admin password.';ge.hidden=false;return;}
   try{kbs('session','setItem','kb-agent-key',KEYV);}catch(x){}
   state=res.body;
   ME=(state.role==='owner')?'Admin':(kbs('local','getItem','kb-agent-me')||'');
   if(ME)showApp();else showWho();
  }).catch(function(err){ge.textContent=(err&&err.name==='TypeError'&&/fetch|network|load/i.test(String(err.message)))?'Could not reach the server. Please check your connection and try again.':'Something went wrong signing in. Please refresh and try again.';ge.hidden=false;try{console.error(err);}catch(x){}});});
 $('wform').addEventListener('submit',function(e){e.preventDefault();var n=$('meName').value.trim();if(!n)return;
- api('add-agent',{method:'POST',json:{name:n}}).then(function(){ME=n;try{kbs('local','setItem','kb-agent-me',n);}catch(x){}showApp();});});
+ $('werr').hidden=true;api('add-agent',{method:'POST',json:{name:n}}).then(function(res){if(res.status!==200){$('werr').textContent=(res.body&&res.body.message)||'Could not register. Please try again.';$('werr').hidden=false;return;}ME=n;try{kbs('local','setItem','kb-agent-me',n);}catch(x){}showApp();});});
 $('out').addEventListener('click',function(){try{kbs('session','removeItem','kb-agent-key');}catch(e){}location.reload();});
 try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').then(function(res){if(res.status===200){state=res.body;ME=(state.role==='owner')?'Admin':(kbs('local','getItem','kb-agent-me')||'');if(ME)showApp();else showWho();}else{try{kbs('session','removeItem','kb-agent-key');}catch(e){}}});}}catch(e){}
 
