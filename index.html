@@ -376,7 +376,7 @@ var SRC={channel:'direct',campaign:''};
  if(ch){SRC={channel:alias[ch]||ch,campaign:cp};try{sessionStorage.setItem('kb-src',JSON.stringify(SRC));}catch(e){}}
  else if(old&&old.channel){SRC=old;}
 })();
-var KEY='kb-apply-v4';
+var KEY='kb-apply-v5';
 var PLACES={
  'gauteng':(function(){var a=[];KB.regions.forEach(function(r){r.towns.forEach(function(t){a.push(t[0]);});});return a.sort();})(),
  'western-cape':['Beaufort West','Cape Town','George','Khayelitsha','Mitchells Plain','Mossel Bay','Oudtshoorn','Paarl','Stellenbosch','Worcester'],
@@ -505,6 +505,7 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function townsOf(){return (PLACES[ans.region]||[]).slice();}
 var STEPS=[
  {id:'name',t:'text',q:"What's your name?",ph:'Your first name and surname',req:1,auto:'name'},
+ {id:'gender',t:'choice',q:'Are you male or female?',req:1,opts:function(){return [['Male','Male'],['Female','Female']];}},
  {id:'country',t:'choice',q:'Which country are you in?',sub:'Kasi Boardroom is open across Southern Africa.',req:1,opts:function(){return KBC.list.map(function(c){return [c.cc,c.name];});}},
  {id:'whatsapp',t:'tel',q:'What is your WhatsApp number?',get ph(){return cinfo().ph;},get sub(){var c=cinfo();return 'We send your tour updates here. We never share your number. '+(c.cc==='za'?'':'Enter it the way you use it in '+(c.short||c.name)+', or start with + and your country code.');},req:1,auto:'tel'},
  {id:'region',t:'choice',get q(){return 'Which '+cinfo().label+' are you in?';},req:1,opts:function(){return KBC.regionsFor(ans.country||'za');}},
@@ -551,7 +552,7 @@ function problem(s){var v=ans[s.id];
  return String(v==null?'':v).trim()?'':'Please answer this one.';}
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
- return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:'+'+KBC.normalizePhone(ans.whatsapp,ans.country||'za'),cc:ans.country||'za',country:cinfo().name,region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,shared:ans.shared?'yes':'no',consent_app:(ans.consent&&ans.consent.app)?'yes':'no',consent_mkt:(ans.consent&&ans.consent.mkt)?'yes':'no',consent_at:new Date().toISOString()};}
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:'+'+KBC.normalizePhone(ans.whatsapp,ans.country||'za'),cc:ans.country||'za',country:cinfo().name,region:regionName(ans.region),town:town,situation:String(ans.situation||''),gender:String(ans.gender||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,shared:ans.shared?'yes':'no',consent_app:(ans.consent&&ans.consent.app)?'yes':'no',consent_mkt:(ans.consent&&ans.consent.mkt)?'yes':'no',consent_at:new Date().toISOString()};}
 function sendIntake(){
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
