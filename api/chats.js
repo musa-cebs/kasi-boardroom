@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = (req.query && req.query.action) || body.action;
 
-  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
+  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'remove-agent', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
 
   try {
@@ -141,6 +141,14 @@ module.exports = async (req, res) => {
         if (p) matches[r.phone] = { name: p.name, town: p.town, province: p.province, source: p.source, added: p.added };
       });
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
+    }
+
+    if (action === 'remove-agent') {
+      // Test clean-up: removes an agent from the roster (their chats go back to the pool).
+      const nm = String(req.query.name || '').trim();
+      if (!nm) return res.status(400).json({ error: 'name required' });
+      const r = await db.query('DELETE FROM kb_agents WHERE name = $1 RETURNING 1', [nm]);
+      return res.status(200).json({ ok: true, removed: r.length });
     }
 
     if (action === 'ack-registered') {
