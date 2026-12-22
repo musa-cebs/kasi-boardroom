@@ -144,6 +144,7 @@ select.big{appearance:auto}
 .phone.float .screen{border-radius:inherit;background:#000}
 .phone.float .play{width:44px;height:44px}.phone.float .play svg{width:18px;height:18px;margin-left:3px}
 .phone.float .vcap{display:none}
+.phone.float.fhide{display:none}
 .phone.float video::-webkit-media-controls{display:none!important}
 .phone.float .fbtn{display:grid;place-items:center;position:absolute;top:6px;width:28px;height:28px;border-radius:50%;border:0;background:rgba(0,0,0,.7);color:var(--gold2);cursor:pointer;z-index:2;padding:0}
 .phone.float .fbtn svg{width:14px;height:14px}
@@ -413,7 +414,15 @@ window.addEventListener('load',function(){setTimeout(function(){if(v.error||v.ne
 /* float once the top video has been scrolled PAST (above the screen), not while it is still below the fold.
    A scroll check (not an observer) so a quick jump or the anchor-link scroll cannot skip it. */
 var tick=false;
-function checkFloat(){tick=false;setFloat(wrap.getBoundingClientRect().bottom<=0&&!fclosed);}
+function checkFloat(){tick=false;
+ var want=wrap.getBoundingClientRect().bottom<=0&&!fclosed;
+ setFloat(want);
+ /* while the sign-up form is on screen the little player would cover its buttons: tuck it away (and pause) until they scroll past */
+ var ap=document.getElementById('apply'),hide=false;
+ if(ap&&want){var r=ap.getBoundingClientRect();hide=r.top<innerHeight*0.85&&r.bottom>innerHeight*0.15;}
+ if(hide&&!phone.classList.contains('fhide')&&!v.paused)v.pause();
+ phone.classList.toggle('fhide',hide);
+}
 function queueCheck(){if(!tick){tick=true;requestAnimationFrame(checkFloat);}}
 window.addEventListener('scroll',queueCheck,{passive:true});window.addEventListener('resize',queueCheck);checkFloat();
 $('fclose').addEventListener('click',function(e){e.stopPropagation();v.pause();fclosed=true;try{sessionStorage.setItem('kb-vclosed','1');}catch(x){}setFloat(false);});
