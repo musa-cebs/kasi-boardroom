@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = req.method === 'GET' ? (req.query && req.query.action) : body.action;
 
-  const OWNER_ONLY = ['people', 'audit', 'triage', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
+  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
 
   try {
@@ -141,6 +141,15 @@ module.exports = async (req, res) => {
         if (p) matches[r.phone] = { name: p.name, town: p.town, province: p.province, source: p.source, added: p.added };
       });
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
+    }
+
+    if (action === 'ack-registered') {
+      // Sends the registered-applicant message to one chat, only if GoHighLevel confirms they applied.
+      const ph = normPhone(String(req.query.phone || ''));
+      const c = await db.query('SELECT display_name FROM kb_conversations WHERE phone = $1', [ph]);
+      if (!c.length) return res.status(404).json({ error: 'no such chat' });
+      const result = await require('../lib/wabot').registeredReply(ph, c[0].display_name);
+      return res.status(200).json({ ok: true, result });
     }
 
     if (action === 'triage') {
