@@ -100,6 +100,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .msg.agent{align-self:flex-end;background:var(--green);color:#fff}
 .msg.bot{align-self:flex-end;background:var(--tint);border:1px solid #cfe2da}
 .msg .meta{font-size:11px;opacity:.65;margin-top:4px}
+.rules{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 12px;font-size:12px;background:var(--soft);color:var(--muted);border-top:1px solid var(--line)}.rules b{color:var(--ink,inherit)}.rules .chip{border:1px solid var(--line);background:#fff;color:var(--green);border-radius:99px;padding:6px 12px;font:600 12px var(--font,inherit);cursor:pointer}
 .composer{border-top:1px solid var(--line);padding:12px;display:flex;gap:8px;background:#fff}
 .composer textarea{flex:1;min-height:44px;max-height:140px;resize:vertical}
 .empty{display:grid;place-items:center;height:100%;color:#9a9e99;padding:40px;text-align:center}
@@ -401,10 +402,11 @@ function openThread(phone){
      var cls=m.sender==='agent'?'agent':(m.sender==='bot'?'bot':'customer');
      var by=m.sender==='agent'?esc(m.agent_name||'Team'):(m.sender==='bot'?'Auto-reply':'');
      return '<div class="msg '+cls+'">'+fmt(m.body)+'<div class="meta">'+by+' '+new Date(m.created_at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div></div>';}).join('')
-   +'</div><div class="composer"><textarea class="in" id="reply" placeholder="Type a reply…"></textarea><button class="btn" id="send">Send</button></div></div>';
+   +'</div><div class="rules"><span><b>Team rule:</b> never give dates, timelines or reasons that are not confirmed. The only date is the <b>6 January</b> update.</span><button class="chip" id="nextq" type="button">Insert next-steps reply</button></div><div class="composer"><textarea class="in" id="reply" placeholder="Type a reply…"></textarea><button class="btn" id="send">Send</button></div></div>';
   $('thread').className='';$('thread').innerHTML=h;
   document.body.classList.add('thread-open');try{history.pushState({t:1},'');}catch(e){}
   $('back').addEventListener('click',closeThread);
+  $('nextq').addEventListener('click',function(){var r=$('reply');r.value="Thank you for your patience. Please wait for further instructions. We will update everyone on 6 January about the next steps. You don't need to do anything else until then.";r.focus();});
   showRegInfo();
   var box=$('msgsbox');box.scrollTop=box.scrollHeight;
   var asel=$('assignsel');if(asel)asel.addEventListener('change',function(){api('assign',{method:'POST',json:{phone:phone,agentId:asel.value||null}}).then(refresh).then(function(){openThread(phone);});});
