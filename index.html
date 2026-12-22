@@ -349,9 +349,9 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
 
 <footer>
   <div class="wrap">
-    <p><b>Your information.</b> Health &amp; Wealth (Pty) Ltd, trading as Health Sweets Africa, is the responsible party under POPIA. Information Officer: Lerato Sennelo. We use your details only for this selection process, and for marketing only if you agree. Our service providers may store data outside South Africa. You can ask to see, correct or delete your information, or withdraw consent, at any time, and you may complain to the Information Regulator.</p>
+    <p><b>Your information.</b> Kasi Boardroom is the responsible party under POPIA. Information Officer: Lerato Sennelo. We use your details only for this selection process, and for marketing only if you agree. Our service providers may store data outside South Africa. You can ask to see, correct or delete your information, or withdraw consent, at any time, and you may complain to the Information Regulator.</p>
     <p><a href="privacy/">Privacy notice</a> &middot; <a href="terms/">Application terms</a></p>
-    <p>&copy; Health &amp; Wealth (Pty) Ltd, trading as Health Sweets Africa. All rights reserved.</p>
+    <p>&copy; Kasi Boardroom. All rights reserved.</p>
   </div>
 </footer>
 
@@ -511,8 +511,8 @@ var STEPS=[
  {id:'region',t:'choice',get q(){return 'Which '+cinfo().label+' are you in?';},req:1,opts:function(){return KBC.regionsFor(ans.country||'za');}},
  {id:'town',t:'town',q:'And your town or area?',sub:'This is how Lerato decides where the tour goes first.',req:1},
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
- {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
- {id:'consent',t:'consent',q:'Your permission',sub:'Your details are handled under POPIA. Our Privacy Notice is at kasi-boardroom.vercel.app/privacy. Tap each box you agree to.',items:[['app','I agree to Health & Wealth (Pty) Ltd using my details to consider my application and contact me about it.',1],['mkt','I am happy to get SMS and WhatsApp updates from Lerato about Kasi Boardroom and similar opportunities. I can reply STOP at any time.',0]]},
+ {id:'story',t:'area',q:'Why should Lerato choose to mentor you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
+ {id:'consent',t:'consent',q:'Your permission',sub:'Your details are handled under POPIA. Our Privacy Notice is at kasi-boardroom.vercel.app/privacy. Tap each box you agree to.',items:[['app','I agree to Kasi Boardroom using my details to consider my application and contact me about it.',1],['mkt','I am happy to get SMS and WhatsApp updates from Lerato about Kasi Boardroom and similar opportunities. I can reply STOP at any time.',0]]},
  {id:'shared',t:'share',q:'Last step: share with 3 friends (optional)',sub:'Know people with drive? Tap the button, pick 3 friends or groups on WhatsApp and send. You can skip this and send your application now.'}
 ];
 function shareUrl(){var link=location.href.split('#')[0].split('?')[0]+'?utm_source=whatsapp&utm_campaign=friend';
