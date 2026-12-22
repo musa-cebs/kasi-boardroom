@@ -15,7 +15,7 @@
 <meta property="og:image:height" content="1280">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Join Kasi Boardroom | National Tour with Lerato Sennelo">
-<meta name="twitter:description" content="Every empire begins with the sale. Open to everyone in South Africa.">
+<meta name="twitter:description" content="Every empire begins with the sale. Open to everyone in Southern Africa.">
 <meta name="twitter:image" content="https://kasi-boardroom.vercel.app/tour/poster.jpg">
 <meta name="theme-color" content="#000000">
 <title>Join Kasi Boardroom</title>
@@ -221,18 +221,18 @@ button,.btn,summary,.opt,.chk,.chip,.stp{touch-action:manipulation}
 <main class="chatwrap">
 <p class="eyebrow">Kasi Boardroom</p>
 <h1><span class="gold">Tell Lerato who you are.</span></h1>
-<p class="lead">Kasi Boardroom is a national tour where Lerato Sennelo personally mentors people who want to build something of their own, in any town in South Africa. One question at a time. It takes about 3 minutes.</p>
+<p class="lead">Kasi Boardroom is a national tour where Lerato Sennelo personally mentors people who want to build something of their own, in any town across South Africa, Mozambique, Zimbabwe, Lesotho, Eswatini and Botswana. One question at a time. It takes about 3 minutes.</p>
 <div class="formbox" id="box"><div id="wiz"></div></div>
 <p class="fine" style="margin-top:18px">We never share your number. <a href="../privacy/" target="_blank" rel="noopener">Privacy notice</a> · <a href="../terms/" target="_blank" rel="noopener">Terms</a></p>
 </main>
 <script src="../data/gauteng.js"></script>
+<script src="../data/countries.js"></script>
 <script>
 (function(){
 'use strict';
 var $=function(id){return document.getElementById(id);};
 var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
-var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';var KEY='kb-chat-v1';var SRC={channel:'whatsapp-chat',campaign:'lerato'};(function(){function cl(v,n){return String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,n||30);}var q=new URLSearchParams(location.search),c=cl(q.get('utm_source')||q.get('src')),k=cl(q.get('utm_campaign'),40);if(c)SRC.channel=c;if(k)SRC.campaign=k;})();
-var PROV=[['gauteng','Gauteng'],['western-cape','Western Cape'],['kwazulu-natal','KwaZulu-Natal'],['eastern-cape','Eastern Cape'],['free-state','Free State'],['north-west','North West'],['mpumalanga','Mpumalanga'],['limpopo','Limpopo'],['northern-cape','Northern Cape']];
+var INTAKE='https://hook.eu1.make.com/gcbu9aed6n3muxiqze3qv5m9suogig53';var KEY='kb-chat-v2';var SRC={channel:'whatsapp-chat',campaign:'lerato'};(function(){function cl(v,n){return String(v||'').toLowerCase().replace(/[^a-z0-9-]/g,'').slice(0,n||30);}var q=new URLSearchParams(location.search),c=cl(q.get('utm_source')||q.get('src')),k=cl(q.get('utm_campaign'),40);if(c)SRC.channel=c;if(k)SRC.campaign=k;})();
 var PLACES={
  'gauteng':(function(){var a=[];KB.regions.forEach(function(r){r.towns.forEach(function(t){a.push(t[0]);});});return a.sort();})(),
  'western-cape':['Beaufort West','Cape Town','George','Khayelitsha','Mitchells Plain','Mossel Bay','Oudtshoorn','Paarl','Stellenbosch','Worcester'],
@@ -244,7 +244,8 @@ var PLACES={
  'limpopo':['Bela-Bela','Burgersfort','Giyani','Lephalale','Mokopane','Musina','Phalaborwa','Polokwane','Thohoyandou','Tzaneen'],
  'northern-cape':['Calvinia','Colesberg','De Aar','Kimberley','Kuruman','Postmasburg','Springbok','Upington']
 };
-function regionName(id){var p=PROV.filter(function(x){return x[0]===id;})[0];return p?p[1]:'';}
+function regionName(id){return KBC.displayFor(id);}
+function cinfo(){return KBC.get(ans.country||'za')||KBC.get('za');}
 var ans={},idx=0,busy=false,sent=false;
 /* every Join button goes to the form; on a computer the first box is ready to type in */
 document.addEventListener('click',function(e){var a=e.target.closest('a[data-join]');if(!a)return;
@@ -255,8 +256,9 @@ function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'
 function townsOf(){return (PLACES[ans.region]||[]).slice();}
 var STEPS=[
  {id:'name',t:'text',q:"What's your name?",ph:'Your first name and surname',req:1,auto:'name'},
- {id:'whatsapp',t:'tel',q:'What is your WhatsApp number?',ph:'082 000 0000',sub:'We send your tour updates here. We never share your number.',req:1,auto:'tel'},
- {id:'region',t:'choice',q:'Which province are you in?',req:1,opts:function(){return PROV.map(function(r){return [r[0],r[1]];});}},
+ {id:'country',t:'choice',q:'Which country are you in?',sub:'Kasi Boardroom is open across Southern Africa.',req:1,opts:function(){return KBC.list.map(function(c){return [c.cc,c.name];});}},
+ {id:'whatsapp',t:'tel',q:'What is your WhatsApp number?',get ph(){return cinfo().ph;},get sub(){var c=cinfo();return 'We send your tour updates here. We never share your number. '+(c.cc==='za'?'':'Enter it the way you use it in '+(c.short||c.name)+', or start with + and your country code.');},req:1,auto:'tel'},
+ {id:'region',t:'choice',get q(){return 'Which '+cinfo().label+' are you in?';},req:1,opts:function(){return KBC.regionsFor(ans.country||'za');}},
  {id:'town',t:'town',q:'And your town or area?',sub:'This is how Lerato decides where the tour goes first.',req:1},
  {id:'situation',t:'choice',q:'What best describes you right now?',req:1,opts:function(){return [['Employed','Employed'],['Self-employed','Self-employed'],['Unemployed','Unemployed'],['Student','Student'],['Other','Other']];}},
  {id:'story',t:'area',q:'Why should Lerato choose you?',sub:'Tell us who you are, what you want to build, and what you will do with a mentor. Be honest. A few real sentences beat a long speech.',req:1,min:20},
@@ -268,7 +270,7 @@ function body(s){var v=ans[s.id],h='';
  else if(s.t==='area'){h='<textarea class="big" id="in" placeholder="Type here…" aria-label="'+esc(s.q)+'">'+esc(v)+'</textarea><p class="hint" id="wc" style="margin-top:8px"></p>';}
  else if(s.t==='choice'){h='<div class="opts">'+s.opts().map(function(o){var on=String(v)===String(o[0]);return '<button type="button" class="opt" data-v="'+esc(o[0])+'" aria-pressed="'+on+'">'+esc(o[1])+'</button>';}).join('')+'</div>';}
  else if(s.t==='town'){
-   var ts=townsOf();h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
+   var ts=townsOf();if(!ts.length){ans.town='__other';h='<input class="big" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';return h;}h='<div class="opts">'+ts.map(function(t){var on=v===t;return '<button type="button" class="opt" data-v="'+esc(t)+'" aria-pressed="'+on+'">'+esc(t)+'</button>';}).join('')+'<button type="button" class="opt" data-v="__other" aria-pressed="'+(v==='__other')+'">Somewhere else</button></div>';
      if(v==='__other')h+='<input class="big" style="margin-top:14px" id="oth" type="text" value="'+esc(ans.town_other)+'" placeholder="Type your town or area" aria-label="Your town or area">';}
 
  else if(s.t==='consent'){var c=ans.consent||{};h='<div class="checks">'+s.items.map(function(it){var on=!!c[it[0]];return '<button type="button" class="chk" data-c="'+it[0]+'" aria-pressed="'+on+'"><i></i><span>'+esc(it[1])+(it[2]?' <b>Required</b>':' <em>Optional</em>')+'</span></button>';}).join('')+'</div>';}
@@ -290,18 +292,18 @@ function render(){
 }
 function problem(s){var v=ans[s.id];
  if(s.t==='consent'){var c=ans.consent||{},left=s.items.filter(function(it){return it[2]&&!c[it[0]];}).length;return left?'Please tick each required box ('+left+' left).':'';}
- if(s.t==='tel')return String(v||'').replace(/\D/g,'').length>=10?'':'Please enter a 10-digit WhatsApp number.';
+ if(s.t==='tel'){var ci=cinfo();return KBC.normalizePhone(v,ci.cc)?'':'Please enter a valid '+(ci.short||ci.name)+' WhatsApp number, for example '+ci.ph+'.';}
  if(s.t==='town'){if(!v)return 'Please choose or type your town.';if(v==='__other'&&!String(ans.town_other||'').trim())return 'Please type your town.';return '';}
  if(s.t==='area')return String(v||'').trim().length>=s.min?'':'Please write a few sentences. Even two is fine.';
  return String(v==null?'':v).trim()?'':'Please answer this one.';}
 function go(d){idx=Math.max(0,Math.min(STEPS.length-1,idx+d));persist();render();var b=$('box');if(b)b.scrollIntoView({behavior:reduce?'auto':'smooth',block:'start'});}
 function payload(){var town=ans.town==='__other'?String(ans.town_other||'').trim():String(ans.town||'').trim();
- return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:String(ans.whatsapp||'').trim(),region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,consent_app:(ans.consent&&ans.consent.app)?'yes':'no',consent_mkt:(ans.consent&&ans.consent.mkt)?'yes':'no',consent_at:new Date().toISOString()};}
+ return {form:'kasi',name:String(ans.name||'').trim(),whatsapp:'+'+KBC.normalizePhone(ans.whatsapp,ans.country||'za'),cc:ans.country||'za',country:cinfo().name,region:regionName(ans.region),town:town,situation:String(ans.situation||''),story:String(ans.story||'').trim(),channel:SRC.channel,campaign:SRC.campaign,consent_app:(ans.consent&&ans.consent.app)?'yes':'no',consent_mkt:(ans.consent&&ans.consent.mkt)?'yes':'no',consent_at:new Date().toISOString()};}
 function sendIntake(){
  fetch(INTAKE,{method:'POST',mode:'no-cors',body:new URLSearchParams(payload())}).then(function(){busy=false;finish();})
  .catch(function(){busy=false;var b2=$('next');if(b2){b2.disabled=false;b2.textContent='Send my application';}err('We could not send that. Please check your connection and try again. Your answers are safe.');});}
 function submit(){if(busy)return;busy=true;var b=$('next');if(b){b.disabled=true;b.textContent='Checking…';}
- fetch('/api/check-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:ans.whatsapp})})
+ fetch('/api/check-phone',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({phone:'+'+KBC.normalizePhone(ans.whatsapp,ans.country||'za')})})
  .then(function(r){return r.json();})
  .then(function(j){
    if(j&&j.duplicate){busy=false;if(b){b.disabled=false;b.textContent='Send my application';}
@@ -317,7 +319,7 @@ wiz.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)
  if(t.id==='back'){go(-1);return;}
  if(t.id==='restart'){ans={};idx=0;persist();render();return;}
  if(!s)return;
- if(t.hasAttribute('data-v')){var val=t.getAttribute('data-v');ans[s.id]=val;if(s.id==='region'){delete ans.town;delete ans.town_other;}persist();
+ if(t.hasAttribute('data-v')){var val=t.getAttribute('data-v');ans[s.id]=val;if(s.id==='country'){delete ans.region;delete ans.town;delete ans.town_other;}if(s.id==='region'){delete ans.town;delete ans.town_other;}persist();
    if(val==='__other'){render();var o=$('oth');if(o)o.focus();return;}
    Array.prototype.forEach.call(wiz.querySelectorAll('.opt'),function(b){b.setAttribute('aria-pressed',b===t);});
    setTimeout(function(){if(STEPS[idx]===s&&!problem(s))go(1);},260);return;}

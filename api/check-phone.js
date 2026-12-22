@@ -7,9 +7,10 @@
 const LOCATION = 'r3PJKBVM272MjoeJpS1b';
 
 function normalize(raw) {
-  // Same rule as the Make scenario's msisdn SetVariables: strip non-digits,
-  // turn a leading 0 into 27, and fix an accidental double country code.
+  // Numbers now come from six countries and arrive in international form (+27..., +263...).
+  // Older pages sent local South African numbers (082...), so a leading 0 still means 27.
   let d = String(raw || '').replace(/\D/g, '');
+  d = d.replace(/^00/, '');
   d = d.replace(/^0/, '27');
   d = d.replace(/^270/, '27');
   return d;
@@ -25,7 +26,7 @@ module.exports = async (req, res) => {
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch (e) { body = {}; } }
   const msisdn = normalize((body || {}).phone);
-  if (msisdn.length !== 11) return res.status(200).json({ duplicate: false, checked: false });
+  if (msisdn.length < 10 || msisdn.length > 13) return res.status(200).json({ duplicate: false, checked: false });
 
   try { await require('../lib/watchdog').check(); } catch (e) { /* never block a sign-up */ }
   try { await require('../lib/nudge').sweep(); } catch (e) { /* never block a sign-up */ }

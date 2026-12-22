@@ -22,6 +22,7 @@ const REGION_NAMES = {
   'north-west': 'North West', mpumalanga: 'Mpumalanga', limpopo: 'Limpopo', 'northern-cape': 'Northern Cape',
   johannesburg: 'Johannesburg', tshwane: 'Tshwane', ekurhuleni: 'Ekurhuleni', 'west-rand': 'West Rand', sedibeng: 'Sedibeng', 'outside-gauteng': 'Outside Gauteng'
 };
+Object.assign(REGION_NAMES, require('../data/countries.js').slugToDisplay); // Mozambique, Zimbabwe, Lesotho, Eswatini, Botswana
 
 let cache = null; // { at, data }
 const TTL_MS = 60 * 1000;
