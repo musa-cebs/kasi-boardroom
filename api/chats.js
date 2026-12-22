@@ -102,36 +102,6 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ready: true, role, agents, conversations, health, attention: att });
     }
 
-    if (action === 'leads') {
-      // Everyone registered, for follow-up by phone or SMS. Agents and the owner can both read it.
-      // People who sent STOP are left out. Each row says who contacted the person last.
-      const token = process.env.GHL_TOKEN;
-      if (!token) return res.status(200).json({ ok: false, people: [] });
-      let cache;
-      try { cache = await getContacts(token, 60 * 1000); }
-      catch (e) { return res.status(200).json({ ok: false, people: [], error: 'Could not read registrations.' }); }
-      const chats = await db.query(`SELECT phone FROM kb_conversations`);
-      const chatSet = {};
-      chats.forEach(function (r) { const n = normPhone(r.phone); chatSet[n] = true; chatSet[n.slice(-9)] = true; });
-      const last = await db.query(`SELECT DISTINCT ON (phone) phone, agent_name, method, created_at FROM kb_lead_contacts ORDER BY phone, created_at DESC`);
-      const lastBy = {};
-      last.forEach(function (r) { lastBy[r.phone] = { by: r.agent_name, method: r.method, at: r.created_at }; });
-      const people = cache.people.filter(function (p) { return !p.unsub && normPhone(p.phone); }).map(function (p) {
-        const n = normPhone(p.phone);
-        return { name: p.name, phone: n, town: p.town, province: p.province, source: p.source, added: p.added,
-                 consent: p.consent, chat: !!(chatSet[n] || chatSet[n.slice(-9)]), contacted: lastBy[n] || null };
-      });
-      return res.status(200).json({ ok: true, total: people.length, people });
-    }
-
-    if (action === 'lead-contact' && req.method === 'POST') {
-      const ph = normPhone(String(body.phone || ''));
-      const method = String(body.method || '');
-      if (!/^\d{9,15}$/.test(ph) || ['call', 'sms', 'done'].indexOf(method) < 0) return res.status(400).json({ error: 'phone and method required' });
-      await db.query(`INSERT INTO kb_lead_contacts (phone, agent_name, method) VALUES ($1, $2, $3)`, [ph, me || (role === 'owner' ? 'Admin' : 'Agent'), method]);
-      return res.status(200).json({ ok: true });
-    }
-
     if (action === 'people') {
       // Every registration in GoHighLevel (the master list), newest first, flagged if they also have a WhatsApp chat.
       const token = process.env.GHL_TOKEN;

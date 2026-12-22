@@ -102,25 +102,6 @@ button,input,select,textarea{font:inherit;color:inherit}
 .composer textarea{flex:1;min-height:44px;max-height:140px;resize:vertical}
 .empty{display:grid;place-items:center;height:100%;color:#9a9e99;padding:40px;text-align:center}
 
-.tabs{display:flex;gap:6px;padding:12px 20px 0}
-.tabs[hidden]{display:none}
-.tab{flex:0 0 auto;min-height:40px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:#fff;font-weight:600;font-size:13.5px;cursor:pointer;color:var(--muted)}
-.tab.active{background:var(--tint);border-color:#b9d6ca;color:var(--green)}
-.tab .n{font-weight:500;font-size:12px;margin-left:4px}
-.leadhint{padding:10px 14px;font-size:12.5px;color:var(--muted);background:var(--soft);border-bottom:1px solid var(--line)}
-.lead{padding:12px 14px;border-bottom:1px solid var(--line);background:#fff}
-.lead .top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.lead .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.lead .ago{font-size:12px;color:#9a9e99;flex:none}
-.lead .pv{font-size:13px;color:var(--muted);margin-top:2px}
-.lead .tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}
-.lead .acts{display:flex;gap:8px;margin-top:10px}
-.lead .acts a,.lead .acts button{flex:1;display:inline-flex;align-items:center;justify-content:center;min-height:40px;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--green);font-weight:600;font-size:13.5px;text-decoration:none;cursor:pointer}
-.lead .acts a.call{background:var(--green);border-color:var(--green);color:#fff}
-.tag.done{background:var(--tint);border-color:#b9d6ca;color:var(--green)}
-.tag.todo{background:#fff5df;border-color:#f0dca8;color:#7a4f00}
-@media(max-width:900px){.tabs{padding:10px 14px 0;overflow-x:auto}.tab{min-height:42px}.lead .acts a,.lead .acts button{min-height:44px}}
-
 .back{display:none}
 .empty .inner{max-width:300px;line-height:1.5}
 .empty .inner b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
@@ -213,10 +194,6 @@ button,input,select,textarea{font:inherit;color:inherit}
   <div class="filters">
     <button class="chip" id="fneeds" type="button">Needs reply <span class="n" id="nneeds">0</span></button>
   </div>
-  <div class="tabs" id="tabs" hidden>
-    <button type="button" class="tab active" data-tab="chats">My chats</button>
-    <button type="button" class="tab" data-tab="leads">Registered leads <span class="n" id="nleads"></span></button>
-  </div>
   <div class="shell">
     <div class="col roster" id="roster"></div>
     <div class="col list">
@@ -284,12 +261,12 @@ function showAttn(){
  el.innerHTML=bits.join(' · ')+'.'+(a.agentsOnline?'':' <b>No agent is clocked in.</b>');
  el.hidden=false;
 }
-function applyRole(){showAttn();showHealth();var ag=state.role==='agent';$('app').className=ag?'agentview':'';$('tabs').hidden=!ag;}
-function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;applyRole();if(leadsTab){renderRoster();renderFilters();}else renderAll();}});}
+function applyRole(){showAttn();showHealth();var ag=state.role==='agent';$('app').className=ag?'agentview':'';}
+function refresh(){return api('state').then(function(res){if(res.status===200){state=res.body;applyRole();renderAll();}});}
 var people=[];
 function loadPeople(){return api('people').then(function(res){if(res.status===200&&res.body&&res.body.people){people=res.body.people;renderAll();}}).catch(function(){});}
-function loadReg(){return api('registered').then(function(res){if(res.status===200&&res.body&&res.body.matches){reg=res.body.matches;if(!leadsTab)renderList();if(selPhone)showRegInfo();}}).catch(function(){});}
-function start(){applyRole();refresh();loadReg();if(state.role==='agent'){loadLeads();setInterval(function(){if(leadsTab)loadLeads();},60000);}if(state.role!=='agent')loadPeople();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);if(state.role!=='agent')setInterval(loadPeople,120000);}
+function loadReg(){return api('registered').then(function(res){if(res.status===200&&res.body&&res.body.matches){reg=res.body.matches;renderList();if(selPhone)showRegInfo();}}).catch(function(){});}
+function start(){applyRole();refresh();loadReg();if(state.role!=='agent')loadPeople();poll=setInterval(function(){refresh();api('touch',{method:'POST',json:{agent:ME}});},5000);setInterval(loadReg,60000);if(state.role!=='agent')setInterval(loadPeople,120000);}
 
 $('clockbtn').addEventListener('click',function(){
  var m=myAgent(),goingOnline=!(m&&m.online);
@@ -363,7 +340,6 @@ function renderPeople(){
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row[data-p]'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 function renderList(){
- if(leadsTab&&state.role==='agent'){renderLeads();return;}
  if(scope==='registered'){renderPeople();return;}
  var rows=filtered();
  $('chatlist').innerHTML=rows.map(function(c){
@@ -377,46 +353,6 @@ function renderList(){
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 $('search').addEventListener('input',renderList);
-var leadsTab=false,leads=[],leadFilter='new';
-function loadLeads(){return api('leads').then(function(res){if(res.status===200&&res.body&&res.body.people){leads=res.body.people;$('nleads').textContent=leads.length;if(leadsTab)renderLeads();}}).catch(function(){});}
-function setTab(t){
- leadsTab=(t==='leads');
- Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.className='tab'+(b.getAttribute('data-tab')===t?' active':'');});
- if(leadsTab){loadLeads();renderLeads();}else{closeThread();renderList();}
-}
-function leadRow(p){
- var c=p.contacted,tag=c?'<span class="tag done">'+(c.method==='call'?'Called':c.method==='sms'?'SMS sent':'Contacted')+' by '+esc(c.by||'team')+' \u00b7 '+ago(c.at)+' ago</span>':'<span class="tag todo">Not contacted yet</span>';
- var num='+'+esc(p.phone);
- return '<div class="lead" data-p="'+esc(p.phone)+'"><div class="top"><span class="nm">'+esc(p.name||p.phone)+'</span><span class="ago">'+ago(p.added)+'</span></div>'
-  +'<div class="pv">'+esc((p.town||'')+(p.province?', '+p.province:''))+' \u00b7 '+num+'</div>'
-  +'<div class="tags">'+tag+(p.chat?'<span class="tag green" style="margin-left:0">Has WhatsApp chat</span>':'')+(p.consent==='all'?'<span class="tag reg">Marketing OK</span>':'<span class="tag">Application contact only</span>')+'</div>'
-  +'<div class="acts"><a class="call" data-m="call" href="tel:'+num+'">Call</a><a data-m="sms" href="sms:'+num+'">SMS</a><button type="button" data-m="done">Mark contacted</button></div></div>';
-}
-function renderLeads(){
- var st0=$('chatlist').scrollTop;
- var q=($('search').value||'').toLowerCase().trim();
- var rows=leads.filter(function(p){
-  if(leadFilter==='new'&&p.contacted)return false;
-  if(leadFilter==='done'&&!p.contacted)return false;
-  return !q||(p.name||'').toLowerCase().indexOf(q)>-1||p.phone.indexOf(q)>-1||(p.town||'').toLowerCase().indexOf(q)>-1||(p.province||'').toLowerCase().indexOf(q)>-1;
- });
- var nNew=leads.filter(function(p){return !p.contacted;}).length;
- var f='<div class="filters" style="padding:10px 14px 0">'
-  +'<button class="chip'+(leadFilter==='new'?' active':'')+'" data-f="new">Not contacted <span class="n">'+nNew+'</span></button>'
-  +'<button class="chip'+(leadFilter==='done'?' active':'')+'" data-f="done">Contacted <span class="n">'+(leads.length-nNew)+'</span></button>'
-  +'<button class="chip'+(leadFilter==='all'?' active':'')+'" data-f="all">All <span class="n">'+leads.length+'</span></button></div>';
- var hint='<div class="leadhint" style="margin-top:10px">Contact people about their application only. If it says "Application contact only", do not send marketing. Newest first.</div>';
- $('chatlist').innerHTML=f+hint+(rows.slice(0,300).map(leadRow).join('')||'<div class="empty" style="height:auto;padding:28px 20px"><div class="inner">'+(leads.length?'Nobody here with this filter.':'Loading leads\u2026')+'</div></div>')+(rows.length>300?'<div class="leadhint">Showing the newest 300. Use search to find others.</div>':'');
- $('chatlist').scrollTop=st0;
- Array.prototype.forEach.call($('chatlist').querySelectorAll('[data-f]'),function(b){b.addEventListener('click',function(){leadFilter=b.getAttribute('data-f');renderLeads();});});
- Array.prototype.forEach.call($('chatlist').querySelectorAll('.lead [data-m]'),function(el){el.addEventListener('click',function(){
-  var row=el.closest('.lead'),ph=row.getAttribute('data-p'),m=el.getAttribute('data-m');
-  api('lead-contact',{method:'POST',json:{phone:ph,method:m}}).then(function(){
-   var p=leads.filter(function(x){return x.phone===ph;})[0];if(p)p.contacted={by:ME,method:m,at:new Date().toISOString()};renderLeads();
-  });
- });});
-}
-Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.addEventListener('click',function(){setTab(b.getAttribute('data-tab'));});});
 
 function showRegInfo(){
  var el=$('reginfo');if(!el||!selPhone)return;
