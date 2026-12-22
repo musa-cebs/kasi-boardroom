@@ -253,6 +253,7 @@ module.exports = async (req, res) => {
     if (action === 'touch' && req.method === 'POST') {
       const name = String(body.agent || '').trim();
       await db.query(`UPDATE kb_agents SET last_active_at = now() WHERE name = $1 AND online`, [name]);
+      try { await autoAssign(); } catch (e) { /* next beat retries */ }
       return res.status(200).json({ ok: true });
     }
 
