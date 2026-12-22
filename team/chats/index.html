@@ -300,7 +300,7 @@ function renderFilters(){
 function renderRoster(){
  var m=myAgent(),on=!!(m&&m.online);
  var isOwner=state.role==='owner';
- $('mypill').textContent=ME+(isOwner?' · Admin':(on?' · On shift':' · Off'));
+ $('mypill').textContent=isOwner?(ME&&ME!=='Admin'?ME+' · Admin':'Admin'):ME+(on?' · On shift':' · Off');
  $('clockbtn').style.display=isOwner?'none':'';
  $('app').classList.toggle('ownerview',isOwner);
  $('mypill').className='pill'+((on||isOwner)?' on':'');
