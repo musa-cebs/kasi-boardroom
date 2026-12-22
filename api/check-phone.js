@@ -28,6 +28,7 @@ module.exports = async (req, res) => {
   if (msisdn.length !== 11) return res.status(200).json({ duplicate: false, checked: false });
 
   try { await require('../lib/watchdog').check(); } catch (e) { /* never block a sign-up */ }
+  try { await require('../lib/nudge').sweep(); } catch (e) { /* never block a sign-up */ }
 
   try {
     const q = new URLSearchParams({ locationId: LOCATION, number: '+' + msisdn });

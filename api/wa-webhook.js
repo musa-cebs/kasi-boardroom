@@ -109,12 +109,13 @@ async function handleInbound(body) {
 
     const upserted = await db.query(
       `INSERT INTO kb_conversations (phone, display_name, last_inbound_at, last_message_preview, needs_reply)
-       VALUES ($1, $2, now(), $3, TRUE)
+       VALUES ($1, $2, now(), $3, $4)
        ON CONFLICT (phone) DO UPDATE SET
          display_name = COALESCE(kb_conversations.display_name, EXCLUDED.display_name),
-         last_inbound_at = now(), last_message_preview = EXCLUDED.last_message_preview, needs_reply = TRUE
+         last_inbound_at = now(), last_message_preview = EXCLUDED.last_message_preview,
+         needs_reply = CASE WHEN $4 THEN TRUE ELSE kb_conversations.needs_reply END
        RETURNING (xmax = 0) AS is_new`,
-      [phone, displayName, text]
+      [phone, displayName, text, !require('../lib/triage').isTrivial(text)]
     );
     const saved = await db.query(
       `INSERT INTO kb_messages (phone, sender, body, wa_message_id) VALUES ($1, 'customer', $2, $3)
@@ -148,6 +149,7 @@ async function handleInbound(body) {
       } catch (e) { console.error('wabot failed:', e && e.message); }
     }
     try { await require('../lib/watchdog').check(); } catch (e) { console.error('watchdog failed:', e && e.message); }
+    try { await require('../lib/nudge').sweep(); } catch (e) { console.error('nudge sweep failed:', e && e.message); }
     try { await require('../lib/assign').autoAssign(); } catch (e) { console.error('auto-assign failed:', e && e.message); }
   }
 }

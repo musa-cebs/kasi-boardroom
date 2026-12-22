@@ -57,7 +57,7 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = req.method === 'GET' ? (req.query && req.query.action) : body.action;
 
-  const OWNER_ONLY = ['people', 'audit', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
+  const OWNER_ONLY = ['people', 'audit', 'triage', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
 
   try {
@@ -86,9 +86,20 @@ module.exports = async (req, res) => {
           conversations: conversations.filter(c => c.assigned_agent_id === myId)
         });
       }
+      try { await require('../lib/nudge').sweep(); } catch (e) { /* optional */ }
+      const nowMs = Date.now(), H = 3600 * 1000;
+      const att = { waiting: 0, overdue: 0, closing: 0, expired: 0, agentsOnline: agents.filter(a => a.online).length };
+      conversations.forEach(c => {
+        if (!c.needs_reply || !c.last_inbound_at) return;
+        const age = nowMs - new Date(c.last_inbound_at).getTime();
+        att.waiting++;
+        if (age >= 24 * H) att.expired++;
+        else if (age >= 20 * H) att.closing++;
+        else if (age >= 2 * H) att.overdue++;
+      });
       let health = null;
       try { health = await require('../lib/watchdog').status(); } catch (e) { /* optional */ }
-      return res.status(200).json({ ready: true, role, agents, conversations, health });
+      return res.status(200).json({ ready: true, role, agents, conversations, health, attention: att });
     }
 
     if (action === 'people') {
@@ -130,6 +141,21 @@ module.exports = async (req, res) => {
         if (p) matches[r.phone] = { name: p.name, town: p.town, province: p.province, source: p.source, added: p.added };
       });
       return res.status(200).json({ ok: true, total: cache.people.length, matches });
+    }
+
+    if (action === 'triage') {
+      // One-off tidy: chats whose latest message from the customer is only a thank-you, reaction or "ok"
+      // no longer count as waiting for a reply.
+      const { isTrivial } = require('../lib/triage');
+      const rows = await db.query(
+        `SELECT c.phone, (SELECT body FROM kb_messages m WHERE m.phone = c.phone AND m.sender = 'customer' ORDER BY m.id DESC LIMIT 1) AS last_body
+         FROM kb_conversations c WHERE c.needs_reply`
+      );
+      let cleared = 0;
+      for (const r of rows) {
+        if (isTrivial(r.last_body)) { await db.query('UPDATE kb_conversations SET needs_reply = FALSE WHERE phone = $1', [r.phone]); cleared++; }
+      }
+      return res.status(200).json({ ok: true, checked: rows.length, cleared });
     }
 
     if (action === 'purge-chat') {
