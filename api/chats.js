@@ -243,8 +243,8 @@ module.exports = async (req, res) => {
         [name, online]
       );
       if (!online) {
-        // Clocking out hands this person's open chats back to the pool.
-        await db.query(`UPDATE kb_conversations SET assigned_agent_id = NULL WHERE needs_reply AND assigned_agent_id = (SELECT id FROM kb_agents WHERE name = $1)`, [name]);
+        // Clocking out hands all of this person's chats back to the pool.
+        await db.query(`UPDATE kb_conversations SET assigned_agent_id = NULL WHERE assigned_agent_id = (SELECT id FROM kb_agents WHERE name = $1)`, [name]);
       }
       try { await autoAssign(); } catch (e) { console.error('auto-assign failed:', e.message); }
       return res.status(200).json({ ok: true });
