@@ -55,7 +55,57 @@ button,input,select,textarea{font:inherit;color:inherit}
 .agentview .roster{display:none}
 .agentview .shell{grid-template-columns:350px 1fr}
 .shell{display:grid;grid-template-columns:230px 350px 1fr;gap:16px;padding:14px 20px 20px;height:calc(100vh - 112px);min-height:480px}
-@media(max-width:900px){.agentview .shell{grid-template-columns:1fr}.shell{grid-template-columns:1fr;height:auto;padding:12px}.bar,.filters{padding-left:12px;padding-right:12px}}
+
+.back{display:none}
+.empty .inner{max-width:300px;line-height:1.5}
+.empty .inner b{display:block;color:var(--ink);font-size:15px;margin-bottom:4px}
+
+/* ---------- phones and small tablets: one pane at a time, app-style ---------- */
+@media(max-width:900px){
+ html,body{height:100%;overflow:hidden}
+ #app{height:100vh;height:100dvh;flex-direction:column}
+ #app[style*="block"]{display:flex!important}
+ .bar{display:grid;grid-template-columns:1fr auto;grid-template-areas:"brand pill" "clock out";gap:8px 10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top))}
+ .bar .brand{grid-area:brand;font-size:16px}
+ .bar .sub,.bar .sp{display:none}
+ .bar .pill{grid-area:pill;justify-self:end;padding:5px 12px;font-size:12.5px}
+ .bar #clockbtn{grid-area:clock;min-height:44px;width:100%;font-size:15px}
+ .bar #out{grid-area:out;min-height:44px;padding:8px 16px;font-size:14px}
+ #attn,#health{margin:8px 14px 0!important;font-size:13px!important;padding:9px 12px!important}
+ .filters{padding:10px 14px 0;gap:8px;flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch}
+ .chip{min-height:38px;white-space:nowrap;flex:none}
+ .shell,.agentview .shell{display:flex;flex-direction:column;flex:1;min-height:0;height:auto;padding:10px 14px calc(14px + env(safe-area-inset-bottom));gap:10px}
+ .col.roster{flex:none;flex-direction:row;gap:6px;overflow-x:auto;overflow-y:hidden;padding:8px;border-radius:12px;-webkit-overflow-scrolling:touch}
+ .col.roster .section{display:none}
+ .col.roster .rail{flex:none;width:auto;min-height:40px;white-space:nowrap;border:1px solid var(--line);border-radius:999px;padding:8px 14px;gap:8px;background:#fff}
+ .col.roster .rail.active{background:var(--tint);border-color:#b9d6ca}
+ .col.roster .rail .who small{display:none}
+ .col.list{flex:1;min-height:0}
+ .search{padding:10px}
+ .search .in{min-height:44px;font-size:16px}
+ .chat-row{padding:13px 14px;min-height:64px}
+ .chat-row .nm{font-size:15px}
+ .chat-row .pv{font-size:13.5px}
+ .col.pane{display:none}
+ /* an open conversation takes the whole screen */
+ body.thread-open .col.pane{display:flex;position:fixed;inset:0;z-index:30;border-radius:0;border:0;background:#fff}
+ body.thread-open .thread{height:100%}
+ .thread .hd{display:grid;grid-template-columns:auto 1fr;gap:2px 8px;align-items:center;padding:10px 12px;padding-top:max(10px,env(safe-area-inset-top));flex-wrap:nowrap}
+ .thread .hd .back{display:inline-flex;grid-row:1 / span 2;align-items:center;justify-content:center;width:44px;height:44px;border:0;border-radius:10px;background:var(--soft);color:var(--green);font-size:26px;line-height:1;cursor:pointer}
+ .thread .hd .who{min-width:0;display:flex;flex-direction:column}
+ .thread .hd .who b{font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .thread .hd .who span{font-size:12.5px}
+ .thread .hd select{grid-column:2;width:100%!important;min-height:40px;font-size:15px}
+ .reginfo{padding:8px 14px;font-size:12.5px}
+ .thread .msgs{padding:12px;gap:8px;-webkit-overflow-scrolling:touch}
+ .msg{max-width:88%;font-size:15px}
+ .composer{padding:10px 12px calc(10px + env(safe-area-inset-bottom));align-items:flex-end}
+ .composer textarea{min-height:44px;max-height:120px;font-size:16px;resize:none}
+ .composer .btn{min-height:44px;padding:8px 18px}
+ .empty{padding:24px 16px}
+}
+@media(max-width:900px) and (min-width:600px){ .msg{max-width:70%} }
+
 .col{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column;min-height:0}
 .col.roster{padding:10px;overflow-y:auto}
 .rail{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:transparent;cursor:pointer;text-align:left;font-size:14px}
@@ -147,8 +197,8 @@ button,input,select,textarea{font:inherit;color:inherit}
       <div class="search"><input class="in" id="search" placeholder="Search name, number or message"></div>
       <div id="chatlist"></div>
     </div>
-    <div class="col">
-      <div id="thread" class="empty">Pick a chat to read it — and step in whenever you need to.</div>
+    <div class="col pane">
+      <div id="thread" class="empty"><div class="inner">Pick a chat to read it — and step in whenever you need to.</div></div>
     </div>
   </div>
 </div>
@@ -242,6 +292,7 @@ function renderRoster(){
  $('mypill').textContent=ME+(on?' · On shift':' · Off');
  $('mypill').className='pill'+(on?' on':'');
  $('clockbtn').textContent=on?'Clock out':'Clock in';
+ $('clockbtn').className=on?'btn ghost sm':'btn sm';
  var convs=state.conversations;
  var unassigned=convs.filter(function(c){return !c.assigned_agent_id;}).length;
  var h='<button class="rail'+(scope==='all'?' active':'')+'" data-s="all"><span>Everyone</span><span class="c">'+convs.length+'</span></button>'
@@ -291,7 +342,7 @@ function renderList(){
    +'<div class="pv">'+esc(c.last_message_preview||'')+'</div>'
    +'<div class="tags">'+(who?'<span class="tag">'+esc(who)+'</span>':'<span class="tag red">Unassigned</span>')+(reg[c.phone]?'<span class="tag reg">Registered</span>':'')+(c.needs_reply?'<span class="tag green">Needs reply</span>':'')+'</div>'
    +'</button>';
- }).join('')||'<div class="empty" style="height:auto;padding:24px">'+(state.role==='agent'?(function(){var m=myAgent();return (m&&m.online)?'<b>You are clocked in.</b><br>New chats will appear here automatically. You do not need to refresh.':'<b>You are clocked out.</b><br>Tap <b>Clock in</b> at the top to start receiving leads. Chats you are given appear here.';})():'No chats here.')+'</div>';
+ }).join('')||'<div class="empty" style="height:auto;padding:28px 20px"><div class="inner">'+(state.role==='agent'?(function(){var m=myAgent();return (m&&m.online)?'<b>You are clocked in.</b><br>New chats will appear here automatically. You do not need to refresh.':'<b>You are clocked out.</b><br>Tap <b>Clock in</b> at the top to start receiving leads. Chats you are given appear here.';})():'No chats here.')+'</div></div>';
  Array.prototype.forEach.call($('chatlist').querySelectorAll('.chat-row'),function(b){b.addEventListener('click',function(){selPhone=b.getAttribute('data-p');renderList();openThread(selPhone);});});
 }
 $('search').addEventListener('input',renderList);
@@ -305,21 +356,29 @@ function showRegInfo(){
  el.innerHTML='<b>Registered</b> as '+esc(r.name)+(where?' · '+esc(where):'')+(r.source?' · via '+esc(r.source):'')+(r.added?' · '+ago(r.added)+' ago':'');
 }
 
+function closeThread(){
+ selPhone=null;document.body.classList.remove('thread-open');
+ $('thread').className='empty';$('thread').innerHTML='<div class="inner">Pick a chat to read it \u2014 and step in whenever you need to.</div>';
+ renderList();
+}
+window.addEventListener('popstate',function(){if(document.body.classList.contains('thread-open'))closeThread();});
 function openThread(phone){
  var c=state.conversations.filter(function(x){return x.phone===phone;})[0];
  if(!c)return;
  api('messages',{qs:'&phone='+encodeURIComponent(phone)}).then(function(res){
   var msgs=(res.body&&res.body.messages)||[];
   var who=agentName(c.assigned_agent_id);
-  var h='<div class="thread"><div class="hd"><b>'+esc(c.display_name||phone)+'</b><span class="muted small">'+esc(phone)+'</span>'
+  var h='<div class="thread"><div class="hd"><button class="back" id="back" type="button" aria-label="Back to chats">&#8249;</button><div class="who"><b>'+esc(c.display_name||phone)+'</b><span class="muted small">+'+esc(phone)+'</span></div>'
    +(state.role==='agent'?'':'<select class="in" id="assignsel" style="width:auto;padding:6px 8px"><option value="">Unassigned</option>'+state.agents.map(function(a){return '<option value="'+a.id+'"'+(a.id===c.assigned_agent_id?' selected':'')+'>'+esc(a.name)+'</option>';}).join('')+'</select>')
    +'</div><div class="reginfo" id="reginfo" hidden></div><div class="msgs" id="msgsbox">'
    +msgs.map(function(m){
      var cls=m.sender==='agent'?'agent':(m.sender==='bot'?'bot':'customer');
      var by=m.sender==='agent'?esc(m.agent_name||'Team'):(m.sender==='bot'?'Auto-reply':'');
-     return '<div class="msg '+cls+'">'+esc(m.body)+'<div class="meta">'+by+' '+new Date(m.created_at).toLocaleString('en-ZA')+'</div></div>';}).join('')
+     return '<div class="msg '+cls+'">'+esc(m.body)+'<div class="meta">'+by+' '+new Date(m.created_at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+'</div></div>';}).join('')
    +'</div><div class="composer"><textarea class="in" id="reply" placeholder="Type a reply…"></textarea><button class="btn" id="send">Send</button></div></div>';
   $('thread').className='';$('thread').innerHTML=h;
+  document.body.classList.add('thread-open');try{history.pushState({t:1},'');}catch(e){}
+  $('back').addEventListener('click',closeThread);
   showRegInfo();
   var box=$('msgsbox');box.scrollTop=box.scrollHeight;
   var asel=$('assignsel');if(asel)asel.addEventListener('change',function(){api('assign',{method:'POST',json:{phone:phone,agentId:asel.value||null}}).then(refresh).then(function(){openThread(phone);});});

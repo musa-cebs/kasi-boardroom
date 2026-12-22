@@ -55,7 +55,7 @@ module.exports = async (req, res) => {
   const me = String(req.headers['x-agent-name'] || '').trim();
 
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
-  const action = req.method === 'GET' ? (req.query && req.query.action) : body.action;
+  const action = (req.query && req.query.action) || body.action;
 
   const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
