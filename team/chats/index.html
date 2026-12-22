@@ -382,7 +382,6 @@ function loadLeads(){return api('leads').then(function(res){if(res.status===200&
 function setTab(t){
  leadsTab=(t==='leads');
  Array.prototype.forEach.call(document.querySelectorAll('.tab'),function(b){b.className='tab'+(b.getAttribute('data-tab')===t?' active':'');});
- $('search').placeholder=leadsTab?'Search name, number or town':'Search name, number or message';
  if(leadsTab){loadLeads();renderLeads();}else{closeThread();renderList();}
 }
 function leadRow(p){
@@ -391,7 +390,7 @@ function leadRow(p){
  return '<div class="lead" data-p="'+esc(p.phone)+'"><div class="top"><span class="nm">'+esc(p.name||p.phone)+'</span><span class="ago">'+ago(p.added)+'</span></div>'
   +'<div class="pv">'+esc((p.town||'')+(p.province?', '+p.province:''))+' \u00b7 '+num+'</div>'
   +'<div class="tags">'+tag+(p.chat?'<span class="tag green" style="margin-left:0">Has WhatsApp chat</span>':'')+(p.consent==='all'?'<span class="tag reg">Marketing OK</span>':'<span class="tag">Application contact only</span>')+'</div>'
-  +'<div class="acts"><a class="call" data-m="call" href="tel:'+num+'">Call</a><a data-m="sms" href="sms:'+num+'">SMS</a><button type="button" data-m="done">Done</button></div></div>';
+  +'<div class="acts"><a class="call" data-m="call" href="tel:'+num+'">Call</a><a data-m="sms" href="sms:'+num+'">SMS</a><button type="button" data-m="done">Mark contacted</button></div></div>';
 }
 function renderLeads(){
  var st0=$('chatlist').scrollTop;
