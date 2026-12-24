@@ -97,6 +97,9 @@ textarea.in{min-height:110px;resize:vertical}
 .composer button:disabled{opacity:.35;cursor:not-allowed}
 .cerr{color:var(--red);font-size:13px;padding:0 16px;background:var(--panel)}
 .seg{display:flex;gap:6px;margin-top:10px}.seg button{flex:1;min-height:48px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--muted);font-weight:600;cursor:pointer}.seg button.on{background:var(--gold);color:var(--dark);border-color:var(--gold)}
+.snav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-weight:600;font-size:12.5px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.snav a span{font-size:20px}.snav a.on{color:var(--green2)}.snav a:active{transform:scale(.94)}
+.snav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:13px}
 </style>
 </head>
@@ -163,8 +166,6 @@ textarea.in{min-height:110px;resize:vertical}
 <div id="sapp" class="view" hidden>
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="srole"></small></div><span class="sp"></span><button class="lnk" id="sout" type="button">Sign out</button></div>
  <div class="scroll">
-  <a class="tile" href="/team/chats/"><span>&#128172;</span><div>Chats<small>WhatsApp conversations and replies</small></div></a>
-  <a class="tile" href="/team/broadcast/"><span>&#128227;</span><div>Broadcast<small>Send one SMS to everyone registered</small></div></a>
   <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
   <div class="card" id="comcard"><h3>Community</h3>
    <div class="sw" id="swrow"><span class="small muted">Members can see the feed and react</span><button id="swb" type="button">On</button></div>
@@ -175,6 +176,7 @@ textarea.in{min-height:110px;resize:vertical}
   </div>
   <div id="s_feed"></div>
  </div>
+ <nav class="snav" aria-label="Team"><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/" class="on"><span>&#127968;</span>Hub</a></nav>
 </div>
 
 <script>

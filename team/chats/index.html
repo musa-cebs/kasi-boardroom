@@ -5,7 +5,7 @@
 <script>try{if(!sessionStorage.getItem("kb-via-app"))location.replace("/app/")}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#f4f3ef">
+<meta name="theme-color" content="#000000">
 <title>Chats | Kasi Boardroom</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -162,6 +162,29 @@ button,input,select,textarea{font:inherit;color:inherit}
  .empty{padding:24px 16px}
 }
 @media(max-width:900px) and (min-width:600px){ .msg{max-width:70%} }
+:root{--bg:#000;--card:#0e0b07;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--soft:#17120a;--green:#e0a826;--green2:#f7dc7a;--tint:#2a1f08;--red:#e5604f;--ok:#7fd49a;color-scheme:dark}
+body{background:radial-gradient(circle at 20% 0,#14100a,#000 60%) fixed,#000}
+.btn{color:#1b1203;background:linear-gradient(180deg,#f7dc7a,#e0a826);border-color:#e0a826}.btn:hover{background:linear-gradient(180deg,#f7dc7a,#e0a826);filter:brightness(.95)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.btn.ghost:hover{background:var(--tint);border-color:var(--green)}
+.in,textarea,select{background:var(--soft);color:var(--ink);border-color:var(--line)}.in::placeholder{color:#8a7f60}
+.pill,.chip,.gtab,.col.roster .rail{background:var(--card)}.chip.active .n{background:var(--card);color:var(--green2)}.pill.on,.gtab.active,.chip.active{border-color:#4a3510}
+.search,.composer,.chat-row,.rules .chip,body.thread-open .col.pane{background:var(--card)}.chat-row:hover{background:var(--soft)}.chat-row.active{background:var(--tint)}
+.thread .msgs{background:#070503}.msg.customer{background:var(--soft);border-color:var(--line);color:var(--ink)}.msg.agent{background:var(--green);color:#1b1203}.msg.bot{background:var(--tint);border-color:#4a3510}
+.tag.green{color:#1b1203}.tag.reg,.reginfo{border-color:#4a3510}.reginfo.none{border-color:var(--line)}.dot{background:var(--card);border-color:#6b5a30}
+.err{background:#3a1410;border-color:#6b2a20;color:#ffb4a8}.empty,.chat-row .ago{color:#8a7f60}
+#attn{background:#3a1410!important;color:#ffb4a8!important}#health{background:#2a1f08!important;color:#f7dc7a!important}
+.thread .hd .back{background:var(--soft);color:var(--green2)}
+.snav{display:none;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.snav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-weight:600;font-size:12.5px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.snav a span{font-size:20px}.snav a.on{color:var(--green2)}.snav a:active{transform:scale(.94)}
+@media(max-width:900px){
+ .snav{display:flex}
+ .bar #bclink{display:none}
+ .ownerview .bar{grid-template-columns:1fr 1fr;grid-template-areas:"brand pill" "out out"}
+ .bar{grid-template-areas:"brand pill" "clock out"}
+ .shell,.agentview .shell{padding-bottom:10px}
+ .in,textarea,select{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -215,6 +238,7 @@ button,input,select,textarea{font:inherit;color:inherit}
       <div id="thread" class="empty"><div class="inner">Pick a chat to read it — and step in whenever you need to.</div></div>
     </div>
   </div>
+  <nav class="snav" aria-label="Team"><a href="/team/chats/" class="on"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/"><span>&#127968;</span>Hub</a></nav>
 </div>
 
 <script>

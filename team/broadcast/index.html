@@ -5,6 +5,7 @@
 <script>try{if(!sessionStorage.getItem("kb-via-app"))location.replace("/app/")}catch(e){}</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#000000">
 <title>Broadcast | Kasi Boardroom</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
 <style>
@@ -31,6 +32,13 @@ label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
 .log{font-size:13px;border-top:1px solid var(--line);padding:8px 0}
 ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
 [hidden]{display:none!important}
+:root{--bg:#000;--card:#0e0b07;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--green:#e0a826;--green2:#f7dc7a;--tint:#2a1f08;--red:#e5604f;--warn:#2a1f08;color-scheme:dark}
+html,body{height:100%}body{background:radial-gradient(circle at 20% 0,#14100a,#000 60%) fixed,#000;padding-bottom:calc(80px + env(safe-area-inset-bottom))}
+.in,textarea,select{background:#17120a;color:var(--ink)}.btn{color:#1b1203;background:linear-gradient(180deg,#f7dc7a,#e0a826);border-color:#e0a826}.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.warn{color:#f7dc7a}.err{color:#ffb4a8}.ok{color:#7fd49a}.card{background:var(--card)}
+.snav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:20}
+.snav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-weight:600;font-size:12.5px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.snav a span{font-size:20px}.snav a.on{color:var(--green2)}.snav a:active{transform:scale(.94)}
 </style>
 </head>
 <body>
@@ -99,6 +107,7 @@ ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
   <div class="card"><h2>Already sent</h2><div id="log" class="muted small">None yet.</div></div>
 </div>
 </div>
+<nav class="snav" aria-label="Team" hidden><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/" class="on"><span>&#128227;</span>Broadcast</a><a href="/app/"><span>&#127968;</span>Hub</a></nav>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -107,7 +116,7 @@ function api(action,body){return fetch('/api/chats?action='+action,{method:'POST
 function show(id,t){var e=$(id);e.className=id==='terr'||id==='cerr'||id==='serr'||id==='gerr'?'err':e.className;e.textContent=t||'';e.hidden=!t}
 function plain(t){return t.replace(/[\u2013\u2014]/g,'-').replace(/[\u2018\u2019]/g,"'").replace(/[\u201C\u201D]/g,'"').replace(/\u2026/g,'...')}
 function parts(t){t=plain(t);var n=Array.from(t).length;if(!n)return 0;var g=/^[\x20-\x7e\n£¥èéùìòÇØøÅåÆæßÉÄÖÑÜäöñüà§¿¡€]*$/.test(t);return g?(n<=160?1:Math.ceil(n/153)):(n<=70?1:Math.ceil(n/67))}
-function enter(){$('gate').hidden=true;$('app').hidden=false;loadLog()}
+function enter(){document.querySelector('.snav').hidden=false;$('gate').hidden=true;$('app').hidden=false;loadLog()}
 function loadLog(){api('broadcast-log').then(function(r){var l=(r.j&&r.j.log)||[];if(!l.length){$('log').textContent='None yet.';return}$('log').innerHTML='';l.forEach(function(x){var d=document.createElement('div');d.className='log';d.textContent=new Date(x.at).toLocaleString()+' · '+x.recipients+' people · '+x.message;$('log').appendChild(d)})})}
 $('go').onclick=function(){KEY=$('pw').value;show('gerr','');api('broadcast-log').then(function(r){if(r.status===401||r.status===403){KEY='';show('gerr','That password is not right.');return}try{sessionStorage.setItem('kb-agent-key',KEY)}catch(e){}enter()})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
