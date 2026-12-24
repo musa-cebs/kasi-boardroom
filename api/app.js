@@ -69,10 +69,8 @@ async function notifyAll(title, text, exceptPhone) {
   if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
   return { sent, removed: gone.length };
 }
-async function communityOn() {
-  const r = await db.query(`SELECT value FROM kb_health WHERE key = 'community-enabled'`);
-  return !r[0] || r[0].value !== '0';
-}
+// The Community is always on. Only the replies switch (Admin only) is adjustable.
+async function communityOn() { return true; }
 async function member(req) {
   const t = req.headers['x-member-token'] || '';
   if (!t) return null;
@@ -249,12 +247,6 @@ module.exports = async (req, res) => {
     if (action === 'delete-post') {
       await db.query(`DELETE FROM kb_posts WHERE id = $1`, [parseInt(body.id, 10) || 0]);
       return res.status(200).json({ ok: true });
-    }
-    if (action === 'community-toggle') {
-      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
-      const on = body.enabled ? '1' : '0';
-      await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('community-enabled', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [on]);
-      return res.status(200).json({ ok: true, enabled: on === '1' });
     }
     if (action === 'replies-toggle') {
       if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
