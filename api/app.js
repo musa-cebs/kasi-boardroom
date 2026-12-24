@@ -74,7 +74,7 @@ async function communityOn() { return true; }
 async function member(req) {
   const t = req.headers['x-member-token'] || '';
   if (!t) return null;
-  const r = await db.query(`UPDATE kb_sessions SET last_seen = now() WHERE token_hash = $1 AND created_at > now() - interval '400 days' RETURNING phone, name`, [sha(t)]);
+  const r = await db.query(`UPDATE kb_sessions SET last_seen = now() WHERE token_hash = $1 RETURNING phone, name`, [sha(t)]);
   return r[0] || null;
 }
 

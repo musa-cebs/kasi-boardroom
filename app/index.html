@@ -136,7 +136,6 @@ textarea.in{min-height:110px;resize:vertical}
    <h1>Team sign-in</h1>
    <p>Use the Admin or Agent password.</p>
    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Password">
-   <label class="small muted" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="keep" style="width:22px;height:22px"> Keep me signed in on this phone</label>
    <div class="err" id="e3" role="alert"></div>
    <button class="btn" id="b3" type="button">Sign in</button>
    <button class="lnk" id="mem" type="button" style="display:block;margin:8px auto 0">Member sign-in</button>
@@ -213,7 +212,7 @@ $('b2').onclick=function(){$('e2').textContent='';$('b2').disabled=true;api('otp
 $('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('b2').click()});
 $('back').onclick=function(){lstep(1)};
 $('tsw').onclick=function(){lstep(3);$('pw').focus()};$('mem').onclick=function(){lstep(1)};
-$('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff';$('b3').disabled=true;api('staff-login').then(function(r){$('b3').disabled=false;if(!r.ok){SKEY='';return $('e3').textContent='That password is not right.'}ss('s','kb-agent-key',SKEY);if($('keep').checked)ls('s','kb-agent-key-keep',SKEY);enterStaff(r.j)}).catch(function(){$('b3').disabled=false;$('e3').textContent='No connection. Try again.'})};
+$('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff';$('b3').disabled=true;api('staff-login').then(function(r){$('b3').disabled=false;if(!r.ok){SKEY='';return $('e3').textContent='That password is not right.'}ss('s','kb-agent-key',SKEY);ls('s','kb-agent-key-keep',SKEY);enterStaff(r.j)}).catch(function(){$('b3').disabled=false;$('e3').textContent='No connection. Try again.'})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('b3').click()});
 $('ph').addEventListener('keydown',function(e){if(e.key==='Enter')$('b1').click()});
 $('cd').addEventListener('keydown',function(e){if(e.key==='Enter')$('b2').click()});
@@ -337,8 +336,8 @@ $('ct').addEventListener('input',function(){this.style.height='auto';this.style.
 setInterval(function(){if(document.hidden||MODE!=='member'||PV||$('mapp').hidden||!$('m_chat').hidden)return;loadChat(false)},30000);
 setInterval(function(){if(document.hidden||MODE!=='member'||PV||$('mapp').hidden||$('m_chat').hidden)return;loadChat(false)},8000);
 /* ---- start ---- */
-if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';ls('r','kb-agent-key-keep');ss('r','kb-agent-key');show('login');lstep(1)}}).catch(function(){show('login')})}
-else if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
+if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else if(r.status===401||r.status===403){SKEY='';ls('r','kb-agent-key-keep');ss('r','kb-agent-key');show('login');lstep(3)}else{show('login');lstep(3)}}).catch(function(){show('login');lstep(3)})}
+else if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else if(r.status===401){ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}else enterMember(ls('g','kb-app-name'))}).catch(function(){enterMember(ls('g','kb-app-name'))})}
 else{show('login');lstep(1)}
 })();
 </script>
