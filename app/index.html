@@ -100,6 +100,7 @@ textarea.in{min-height:110px;resize:vertical}
 .snav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;color:var(--muted);text-decoration:none;font-weight:600;font-size:12.5px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .snav a span{font-size:20px}.snav a.on{color:var(--green2)}.snav a:active{transform:scale(.94)}
 .snav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}.sheet[hidden]{display:none}.sheetbox{width:100%;max-height:85%;overflow:auto;background:var(--panel);border-top:1px solid var(--gold);border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .22s ease both}.sheetbox h3{margin:0 0 10px;color:var(--gold2)}.sheetbox p,.sheetbox li{font-size:15px;line-height:1.5;margin:0 0 10px}.sheetbox ol{padding-left:20px;margin:0}
 .del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:13px}
 </style>
 </head>
@@ -148,12 +149,12 @@ textarea.in{min-height:110px;resize:vertical}
    <a class="btn" href="https://wa.me/27620340837?text=Hi+Lerato" target="_blank" rel="noopener">Open WhatsApp chat</a></div>
   </div>
   <div id="m_me" hidden>
-   <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button" hidden>Add to home screen</button></div>
+   <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button">Show me how</button></div>
    <div class="card" id="ncard"><h3>Notifications</h3><p class="muted small" id="nmsg" style="margin:0 0 10px">Get an alert when Lerato posts, even when the app is closed.</p>
-    <button class="btn sm" id="non" type="button">Turn on notifications</button>
+    <button class="btn sm" id="non" type="button">Turn on notifications</button><button class="btn sm ghost" id="nwhy" type="button" hidden>Why can't I turn this on?</button>
     <div class="seg" id="nseg" hidden><button data-m="on">On</button><button data-m="quiet">Quiet</button><button data-m="off">Off</button></div>
     <p class="muted small" id="nhelp" style="margin:10px 0 0" hidden>On uses your phone's normal notification sound or vibration. Quiet shows the alert with no sound. Off stops alerts. To change the sound, open your phone's settings for this app.</p></div>
-   <div class="card"><h3>You are registered</h3><p class="muted small" style="margin:0">Applying does not guarantee selection. Lerato updates everyone on 6 January about the next steps.</p></div>
+   <div class="card"><h3>You are registered</h3><p class="muted small" style="margin:0 0 10px">Applying does not guarantee selection. Lerato updates everyone on 6 January about the next steps.</p><button class="btn sm" id="rbtn" type="button">What happens next?</button></div>
    <button class="btn ghost" id="mout" type="button">Sign out of this phone</button>
   </div>
  </div>
@@ -222,7 +223,7 @@ $('mscroll').addEventListener('scroll',function(){var sc=this;if(sc.scrollHeight
 /* ---- notifications ---- */
 function u8(b){var p='='.repeat((4-b.length%4)%4),x=(b+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(x),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 var OLDIOS=(function(){var m=/OS (\d+)_(\d+)/.exec(navigator.userAgent);if(!/iphone|ipad|ipod/i.test(navigator.userAgent)||!m)return '';var v=+m[1]+(+m[2])/100;return v<16.04?m[1]+'.'+m[2]:''})();
-function nUI(state,mode){var ok=state==='on';$('non').hidden=ok||state==='nope'||state==='blocked';$('nseg').hidden=!ok;$('nhelp').hidden=!ok;$('nbar').hidden=ok||state==='nope'||state==='blocked'||!!$('nbar').dataset.closed;
+function nUI(state,mode){var ok=state==='on';$('non').hidden=ok||state==='nope'||state==='blocked';$('nwhy').hidden=state!=='nope';$('nseg').hidden=!ok;$('nhelp').hidden=!ok;$('nbar').hidden=ok||state==='nope'||state==='blocked'||!!$('nbar').dataset.closed;
  if(ok)Array.prototype.forEach.call($('nseg').children,function(b){b.className=b.getAttribute('data-m')===mode?'on':''});
  $('nmsg').textContent=state==='on'?'You will get an alert when Lerato posts, even when the app is closed.':state==='blocked'?'Notifications are blocked. Open your phone settings for this app and allow notifications.':state==='nope'?(OLDIOS?'This iPhone is running iOS '+OLDIOS+', which is too old for app alerts (they need iOS 16.4 or newer). You will still see every message when you open the app. Important updates also come by SMS.':/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'On iPhone, first add this app to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on notifications.':'This phone or browser does not support notifications.'):'Get an alert when Lerato posts, even when the app is closed.'}
 function initNotif(){if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))return nUI('nope');
@@ -279,8 +280,8 @@ function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent
 var cdT=null;function cool(){var n=30,b=$('resend');b.disabled=true;clearInterval(cdT);b.textContent='Resend code in '+n+'s';cdT=setInterval(function(){n--;if(n<=0){clearInterval(cdT);b.disabled=false;b.textContent='Resend code'}else b.textContent='Resend code in '+n+'s'},1000)}
 $('resend').onclick=function(){$('e2').textContent='';$('resend').disabled=true;api('otp-request',{phone:PHONE}).then(function(r){if(!r.ok){$('e2').textContent=r.j.error||'Could not send a new code.';$('resend').disabled=false;return}$('cd').value='';cool();$('e2').style.color='var(--ok)';$('e2').textContent='New code sent.';setTimeout(function(){$('e2').textContent='';$('e2').style.color=''},3000)}).catch(function(){$('e2').textContent='No connection.';$('resend').disabled=false})};
 (function(){var st=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(st)return;var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);$('icard').hidden=false;
- if(ios){$('imsg').innerHTML='<b>There is no install button on iPhone. Apple makes you do it in Safari:</b><br>1. Tap the Share icon (square with an arrow) at the bottom of Safari.<br>2. Scroll down and tap <b>Add to Home Screen</b>.<br>3. Tap <b>Add</b>. The crown icon appears on your Home Screen.'+(OLDIOS?'':'<br>Then open the app from that icon to get notifications.')}else $('imsg').textContent='Add the app to your home screen to get alerts and open it in one tap.';
- window.addEventListener('beforeinstallprompt',function(){$('ibtn').hidden=false;$('ibtn').onclick=function(){if(dp)dp.prompt()}})})();
+ $('imsg').textContent=ios?'No install button exists on iPhone. Tap below and I will show you the three taps.':'Add the app to your home screen to get alerts and open it in one tap.';
+ window.addEventListener('beforeinstallprompt',function(){void 0})})();
 function net(){$('off').hidden=navigator.onLine}window.addEventListener('online',function(){net();if(MODE==='member')loadFeed(false)});window.addEventListener('offline',net);net();
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}if(MODE==='member'&&!$('mapp').hidden)loadFeed(false);else if(MODE==='staff'&&!$('sapp').hidden)loadFeed(true)});
 try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
@@ -289,11 +290,21 @@ if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,rl
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!rl&&!$('rt').value&&!$('pw').value&&!$('np').value){rl=true;location.reload()}})}
 if(window.visualViewport){var vv=window.visualViewport;var fit=function(){document.body.style.height=vv.height+'px';if(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName))window.scrollTo(0,0)};vv.addEventListener('resize',fit);fit()}
 ['rt','np'].forEach(function(id){var t=$(id);t.addEventListener('input',function(){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'})});
+
+/* ---- help sheets ---- */
+function sheet(t,h){$('sh_t').textContent=t;$('sh_b').innerHTML=h;$('sheet').hidden=false;$('sh_x').focus()}
+$('sh_x').onclick=function(){$('sheet').hidden=true};$('sheet').onclick=function(e){if(e.target===$('sheet'))$('sheet').hidden=true};
+var IOSD=/iphone|ipad|ipod/i.test(navigator.userAgent);
+$('ibtn').onclick=function(){if(dp){dp.prompt();return}
+ if(IOSD)sheet('Add the app to your iPhone','<ol><li>Open this page in <b>Safari</b> (not inside WhatsApp or another app).</li><li>Tap the <b>Share</b> icon, the square with an arrow, at the bottom of the screen.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. The crown icon now sits on your Home Screen.</li></ol>'+(OLDIOS?'<p style="margin-top:12px">Your iPhone runs iOS '+OLDIOS+', so the app opens fine but cannot send alerts.</p>':'<p style="margin-top:12px">Open the app from that icon to switch on notifications.</p>'));
+ else sheet('Add the app to your phone','<ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>menu</b> (three dots) at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol>')};
+$('rbtn').onclick=function(){sheet('What happens next','<p>I review every application myself.</p><p>I will update everyone on <b>6 January</b> about the next steps. You do not need to do anything else until then.</p><p>Applying does not guarantee selection. Questions? Open the <b>Chat</b> tab.</p>')};
+$('nwhy').onclick=function(){sheet('About alerts',OLDIOS?'<p>This iPhone runs iOS '+OLDIOS+'. App alerts need iOS 16.4 or newer, and Apple does not offer that update for this model.</p><p>You can still open the app any time to read new messages. Important updates also come by SMS.</p>':IOSD&&!(window.navigator.standalone)?'<p>On iPhone, alerts only work once the app is on your Home Screen. Add it first (see the Install card), then open it from the crown icon and turn alerts on here.</p>':'<p>This browser does not support app alerts. Try Chrome, or add the app to your home screen.</p>')};
 /* ---- start ---- */
 if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
 else if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';show('login');lstep(1)}}).catch(function(){show('login')})}
 else{show('login');lstep(1)}
 })();
 </script>
-</body>
+<div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div></body>
 </html>
