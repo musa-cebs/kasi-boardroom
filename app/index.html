@@ -36,6 +36,7 @@ button,a,.chip,.tile,.tabs button{touch-action:manipulation}
 .pill{position:sticky;bottom:8px;display:block;margin:0 auto;padding:9px 16px;border-radius:999px;border:1px solid var(--gold);background:#2a1f08;color:var(--gold2);font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.6);cursor:pointer}
 #off{position:fixed;left:0;right:0;top:0;z-index:50;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#5a1d14;color:#ffd9d2;text-align:center;font-size:13px;font-weight:600}
 .dayh{text-align:center;margin:2px 0 12px}.dayh span{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 10px;border-radius:999px}
+@media (max-height:500px){.top{padding-top:6px;padding-bottom:6px}.top img{width:28px;height:28px}.top small{display:none}.tabs button{min-height:44px;flex-direction:row;gap:8px}.tabs button span{font-size:16px}.composer{padding-top:4px;padding-bottom:4px}.composer textarea{min-height:40px;padding:8px 14px}.composer button{width:40px;height:40px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 [hidden]{display:none!important}
 button,input,textarea{font:inherit;color:inherit}
@@ -71,7 +72,7 @@ textarea.in{min-height:110px;resize:vertical}
 .post .txt{white-space:pre-wrap;overflow-wrap:anywhere}
 .post .meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-top:8px}
 .rx{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-.chip{min-height:36px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip{min-height:40px;padding:4px 12px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
 .chip.on{border-color:var(--gold);background:#2a1f08}
 .chip i{font-style:normal;font-size:13px;color:var(--muted)}
 .chip.add{color:var(--muted);font-size:18px}
