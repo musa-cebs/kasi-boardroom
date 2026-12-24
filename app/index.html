@@ -6,6 +6,7 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Kasi Boardroom</title>
 <meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
 <link rel="manifest" href="/app/manifest.webmanifest">
 <link rel="icon" href="/app/icon-192.png">
 <link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
@@ -19,8 +20,23 @@
 :root{--bg:#000;--panel:#0e0b07;--panel2:#17120a;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--gold:#e0a826;--gold2:#f7dc7a;--dark:#1b1203;--red:#e5604f;--ok:#7fd49a;
  --body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;--disp:'Cinzel',Georgia,serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{color-scheme:dark}
 html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
-body{display:flex;flex-direction:column;overscroll-behavior:none}
+body{display:flex;flex-direction:column;overscroll-behavior:none;overflow:hidden;height:100dvh}
+button,a,.chip,.tile,.tabs button{touch-action:manipulation}
+.top,.tabs,.composer,.btn,.chip,.seg button,.tile{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.txt{-webkit-user-select:text;user-select:text}
+.txt a{color:var(--gold2);text-decoration:underline;word-break:break-all}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes sh{0%{background-position:200% 0}100%{background-position:-200% 0}}
+.post.new{animation:rise .24s ease both}
+.sk{height:96px;border-radius:16px;margin:0 0 14px;max-width:560px;background:linear-gradient(90deg,#120e08 25%,#1d160b 50%,#120e08 75%);background-size:200% 100%;animation:sh 1.3s linear infinite}
+.btn,.chip,.tabs button,.tile,.seg button{transition:transform .12s ease,filter .12s ease,background .15s ease,border-color .15s ease}
+.btn:active{transform:scale(.98);filter:brightness(.94)}.chip:active,.tile:active,.seg button:active{transform:scale(.95)}.tabs button:active{transform:scale(.92)}
+.pill{position:sticky;bottom:8px;display:block;margin:0 auto;padding:9px 16px;border-radius:999px;border:1px solid var(--gold);background:#2a1f08;color:var(--gold2);font-weight:700;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.6);cursor:pointer}
+#off{position:fixed;left:0;right:0;top:0;z-index:50;padding:calc(6px + env(safe-area-inset-top)) 12px 6px;background:#5a1d14;color:#ffd9d2;text-align:center;font-size:13px;font-weight:600}
+.dayh{text-align:center;margin:2px 0 12px}.dayh span{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 10px;border-radius:999px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 [hidden]{display:none!important}
 button,input,textarea{font:inherit;color:inherit}
 .view{flex:1;min-height:0;display:flex;flex-direction:column}
@@ -29,7 +45,7 @@ button,input,textarea{font:inherit;color:inherit}
 .top b{font-family:var(--disp);letter-spacing:.04em;font-size:17px;color:var(--gold2)}
 .top small{display:block;color:var(--muted);font-size:12px}
 .top .sp{flex:1}
-.scroll{flex:1;min-height:0;overflow-y:auto;padding:14px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 20% 0,#14100a,#000 60%)}
+.scroll{flex:1;min-height:0;overflow-y:auto;overscroll-behavior-y:contain;padding:14px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 20% 0,#14100a,#000 60%)}
 .tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{flex:1;min-height:56px;background:none;border:0;color:var(--muted);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
 .tabs button span{font-size:20px}
@@ -84,6 +100,7 @@ textarea.in{min-height:110px;resize:vertical}
 </style>
 </head>
 <body>
+<div id="off" hidden role="status">You are offline. Reconnecting...</div>
 
 <div id="login" class="view login" hidden>
  <div class="box">
@@ -102,12 +119,14 @@ textarea.in{min-height:110px;resize:vertical}
    <input class="in" id="cd" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="text-align:center;letter-spacing:.3em;font-size:22px">
    <div class="err" id="e2" role="alert"></div>
    <button class="btn" id="b2" type="button">Continue</button>
+   <button class="lnk" id="resend" type="button" style="display:block;margin:4px auto 0" disabled>Resend code</button>
    <button class="lnk" id="back" type="button" style="display:block;margin:8px auto 0">Use a different number</button>
   </div>
   <div id="l3" hidden>
    <h1>Team sign-in</h1>
    <p>Use the Admin or Agent password.</p>
    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Password">
+   <label class="small muted" style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" id="keep" style="width:22px;height:22px"> Keep me signed in on this phone</label>
    <div class="err" id="e3" role="alert"></div>
    <button class="btn" id="b3" type="button">Sign in</button>
    <button class="lnk" id="mem" type="button" style="display:block;margin:8px auto 0">Member sign-in</button>
@@ -119,12 +138,13 @@ textarea.in{min-height:110px;resize:vertical}
 <div id="mapp" class="view" hidden>
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="hello"></small></div></div>
  <div class="scroll" id="mscroll">
-  <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"></div>
+  <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_chat" hidden>
    <div class="card"><h3>Chat with Lerato's assistant</h3><p class="muted small" style="margin:0 0 12px">Ask a question, or check on your application. It answers on WhatsApp.</p>
    <a class="btn" href="https://wa.me/27620340837?text=Hi+Lerato" target="_blank" rel="noopener">Open WhatsApp chat</a></div>
   </div>
   <div id="m_me" hidden>
+   <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button" hidden>Add to home screen</button></div>
    <div class="card" id="ncard"><h3>Notifications</h3><p class="muted small" id="nmsg" style="margin:0 0 10px">Get an alert when Lerato posts, even when the app is closed.</p>
     <button class="btn sm" id="non" type="button">Turn on notifications</button>
     <div class="seg" id="nseg" hidden><button data-m="on">On</button><button data-m="quiet">Quiet</button><button data-m="off">Off</button></div>
@@ -133,6 +153,7 @@ textarea.in{min-height:110px;resize:vertical}
    <button class="btn ghost" id="mout" type="button">Sign out of this phone</button>
   </div>
  </div>
+ <button id="pill" class="pill" type="button" hidden style="position:fixed;bottom:calc(132px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)">New messages &#8595;</button>
  <div id="cerr" class="cerr" hidden></div>
  <div class="composer" id="comp"><textarea id="rt" rows="1" maxlength="500" placeholder="Write a message"></textarea><button id="rs" type="button" aria-label="Send">&#10148;</button></div>
  <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="chat"><span>&#128222;</span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
@@ -160,7 +181,7 @@ textarea.in{min-height:110px;resize:vertical}
 var $=function(i){return document.getElementById(i)};
 function ls(op,k,v){try{var s=window.localStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
 function ss(op,k,v){try{var s=window.sessionStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
-var REPL=false,PUSHKEY='',TOKEN=ls('g','kb-app-token')||'', SKEY=ss('g','kb-agent-key')||'', MODE=''; 
+var REPL=false,PUSHKEY='',TOKEN=ls('g','kb-app-token')||'', SKEY=ss('g','kb-agent-key')||ls('g','kb-agent-key-keep')||'', MODE=''; 
 function api(action,body,h){var hd=Object.assign({'Content-Type':'application/json'},h||{});if(TOKEN)hd['x-member-token']=TOKEN;if(SKEY&&MODE!=='member')hd['x-agent-key']=SKEY;
  return fetch('/api/app?action='+action,{method:'POST',headers:hd,body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})}
 function show(id){['login','mapp','sapp'].forEach(function(v){$(v).hidden=v!==id})}
@@ -176,23 +197,25 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/app/sw.js',{s
 /* ---- sign in ---- */
 var PHONE='';
 $('b1').onclick=function(){var v=$('ph').value.trim();$('e1').textContent='';if(v.replace(/\D/g,'').length<9)return $('e1').textContent='Enter your full WhatsApp number.';$('b1').disabled=true;MODE='member';
- api('otp-request',{phone:v}).then(function(r){$('b1').disabled=false;if(r.status===404)return $('e1').innerHTML='We could not find that number. Register first at <a href="/" style="color:var(--gold2)">kasi-boardroom.vercel.app</a>.';if(!r.ok)return $('e1').textContent=r.j.error||'Could not send the code.';PHONE=v;$('sent').textContent='We sent a 6-digit code by SMS to '+v+'.';lstep(2);$('cd').value='';$('cd').focus()}).catch(function(){$('b1').disabled=false;$('e1').textContent='No connection. Try again.'})};
+ api('otp-request',{phone:v}).then(function(r){$('b1').disabled=false;if(r.status===404)return $('e1').innerHTML='We could not find that number. Register first at <a href="/" style="color:var(--gold2)">kasi-boardroom.vercel.app</a>.';if(!r.ok)return $('e1').textContent=r.j.error||'Could not send the code.';PHONE=v;cool();$('sent').textContent='We sent a 6-digit code by SMS to '+v+'.';lstep(2);$('cd').value='';$('cd').focus()}).catch(function(){$('b1').disabled=false;$('e1').textContent='No connection. Try again.'})};
 $('b2').onclick=function(){$('e2').textContent='';$('b2').disabled=true;api('otp-verify',{phone:PHONE,code:$('cd').value}).then(function(r){$('b2').disabled=false;if(!r.ok)return $('e2').textContent=r.j.error||'Could not check the code.';TOKEN=r.j.token;ls('s','kb-app-token',TOKEN);ls('s','kb-app-name',r.j.name||'');enterMember(r.j.name)}).catch(function(){$('b2').disabled=false;$('e2').textContent='No connection. Try again.'})};
 $('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('b2').click()});
 $('back').onclick=function(){lstep(1)};
 $('tsw').onclick=function(){lstep(3);$('pw').focus()};$('mem').onclick=function(){lstep(1)};
-$('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff';$('b3').disabled=true;api('staff-login').then(function(r){$('b3').disabled=false;if(!r.ok){SKEY='';return $('e3').textContent='That password is not right.'}ss('s','kb-agent-key',SKEY);enterStaff(r.j)}).catch(function(){$('b3').disabled=false;$('e3').textContent='No connection. Try again.'})};
+$('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff';$('b3').disabled=true;api('staff-login').then(function(r){$('b3').disabled=false;if(!r.ok){SKEY='';return $('e3').textContent='That password is not right.'}ss('s','kb-agent-key',SKEY);if($('keep').checked)ls('s','kb-agent-key-keep',SKEY);enterStaff(r.j)}).catch(function(){$('b3').disabled=false;$('e3').textContent='No connection. Try again.'})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('b3').click()});
 $('ph').addEventListener('keydown',function(e){if(e.key==='Enter')$('b1').click()});
 $('cd').addEventListener('keydown',function(e){if(e.key==='Enter')$('b2').click()});
-$('sout').onclick=function(){ss('r','kb-agent-key');ss('r','kb-via-app');SKEY='';location.reload()};
+$('sout').onclick=function(){ls('r','kb-agent-key-keep');ss('r','kb-agent-key');ss('r','kb-via-app');SKEY='';location.reload()};
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
-function enterMember(name){MODE='member';show('mapp');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif()}
+function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif()}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
-$('rs').onclick=function(){var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';loadFeed.done=0;loadFeed(false)}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
+$('rs').onclick=function(){var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
+$('pill').onclick=function(){var sc=$('mscroll');sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'});$('pill').hidden=true};
+$('mscroll').addEventListener('scroll',function(){var sc=this;if(sc.scrollHeight-sc.scrollTop-sc.clientHeight<140)$('pill').hidden=true});
 /* ---- notifications ---- */
 function u8(b){var p='='.repeat((4-b.length%4)%4),x=(b+p).replace(/-/g,'+').replace(/_/g,'/'),r=atob(x),o=new Uint8Array(r.length);for(var i=0;i<r.length;i++)o[i]=r.charCodeAt(i);return o}
 function nUI(state,mode){var ok=state==='on';$('non').hidden=ok||state==='nope'||state==='blocked';$('nseg').hidden=!ok;$('nhelp').hidden=!ok;$('nbar').hidden=ok||state==='nope'||state==='blocked'||!!$('nbar').dataset.closed;
@@ -205,25 +228,38 @@ function enablePush(){if(!PUSHKEY)return;Notification.requestPermission().then(f
  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSHKEY)})})}).then(function(sub){return api('push-subscribe',{subscription:sub.toJSON()})}).then(function(r){nUI(r.ok?'on':'off','on')})}).catch(function(){$('nmsg').textContent='Could not turn on notifications. Try again.'})}
 $('non').onclick=enablePush;$('nbtn').onclick=enablePush;
 $('nseg').onclick=function(e){var b=e.target.closest('button');if(!b)return;api('push-mode',{mode:b.getAttribute('data-m')}).then(function(r){if(r.ok)nUI('on',r.j.mode)})};
-Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x===b?'on':''});['com','chat','me'].forEach(function(t){$('m_'+t).hidden=t!==b.getAttribute('data-t')});$('comp').hidden=b.getAttribute('data-t')!=='com';$('cerr').hidden=true}});
-function postHtml(p,emojis,staff){var chips='';Object.keys(p.counts).forEach(function(e){chips+='<button class="chip'+(p.mine===e?' on':'')+'" data-p="'+p.id+'" data-e="'+e+'"'+(staff?' disabled':'')+'>'+e+' <i>'+p.counts[e]+'</i></button>'});
+function goTab(t){if(['com','chat','me'].indexOf(t)<0)t='com';Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x.getAttribute('data-t')===t?'on':''});['com','chat','me'].forEach(function(k){$('m_'+k).hidden=k!==t});$('comp').hidden=t!=='com';$('cerr').hidden=true;if(t!=='com')$('pill').hidden=true}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){var t=b.getAttribute('data-t');if(location.hash.slice(1)===t||(t==='com'&&!location.hash))return goTab(t);location.hash=t}});
+window.addEventListener('hashchange',function(){if(MODE==='member')goTab(location.hash.slice(1)||'com')});
+var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
+function linkify(t){return esc(t).replace(/((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9-]+\.)+(?:vercel\.app|co\.za|com|org|net)(?:\/[^\s<]*)?)/gi,function(u){var tail='';var m=u.match(/[.,!?)]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}var h=/^https?:/i.test(u)?u:'https://'+u;return '<a href="'+h+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
+function dayLabel(t){var d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
+function clock(t){return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function postHtml(p,staff,isNew){var chips='';Object.keys(p.counts).forEach(function(e){if(p.counts[e]>0)chips+='<button class="chip'+(p.mine===e?' on':'')+'" data-p="'+p.id+'" data-e="'+e+'"'+(staff?' disabled':'')+'>'+e+' <i>'+p.counts[e]+'</i></button>'});
  var add=staff?'':'<button class="chip add" data-pick="'+p.id+'" aria-label="Add reaction">&#9786;+</button>';
- return '<div class="post'+(p.own?' own':p.member?' member':'')+'" id="p'+p.id+'"><div class="who">'+esc(p.own?'You':(p.author||'Lerato Sennelo'))+'</div><div class="txt">'+esc(p.body)+'</div><div class="rx">'+chips+add+'</div><div class="picker" id="pk'+p.id+'" hidden></div><div class="meta"><span>'+fmt(p.at)+'</span>'+(staff?'<button class="del" data-del="'+p.id+'">Delete</button>':'')+'</div></div>'}
-function bindFeed(root,emojis,staff){root.onclick=function(ev){var t=ev.target.closest('button');if(!t)return;
+ return '<div class="post'+(p.own?' own':p.member?' member':'')+(isNew?' new':'')+'" id="p'+p.id+'"><div class="who">'+esc(p.own?'You':(p.author||'Lerato Sennelo'))+'</div><div class="txt">'+linkify(p.body)+'</div><div class="rx">'+chips+add+'</div><div class="picker" id="pk'+p.id+'" hidden></div><div class="meta"><span>'+clock(p.at)+'</span>'+(staff?'<button class="del" data-del="'+p.id+'">Delete</button>':'')+'</div></div>'}
+function renderFeed(staff,keepPos){var root=staff?$('s_feed'):$('m_com'),sc=staff?null:$('mscroll');
+ var near=sc?(sc.scrollHeight-sc.scrollTop-sc.clientHeight<140):false,top=sc?sc.scrollTop:0,first=SEEN===null;
+ var banner=(staff&&!ENABLED)?'<div class="banner">The Community is paused. Members cannot see these posts.</div>':'';
+ var list=staff?POSTS:POSTS.slice().reverse(),h=banner,last='',fresh=0;
+ if(!POSTS.length)h+='<div class="empty">No posts yet.<br>Lerato will post here soon.</div>';
+ list.forEach(function(p){var isNew=!first&&!SEEN[p.id];if(isNew&&!p.own)fresh++;var dl=dayLabel(p.at);if(!staff&&dl!==last){h+='<div class="dayh"><span>'+dl+'</span></div>';last=dl}h+=postHtml(p,staff,isNew)});
+ root.innerHTML=h;bindFeed(root,staff);SEEN=SEEN||{};POSTS.forEach(function(p){SEEN[p.id]=1});
+ if(sc){if(first||near||keepPos==='bottom'){sc.scrollTop=sc.scrollHeight;$('pill').hidden=true}else{sc.scrollTop=top;if(fresh&&!$('m_com').hidden)$('pill').hidden=false}}}
+function bindFeed(root,staff){root.onclick=function(ev){var t=ev.target.closest('button');if(!t)return;
  if(t.hasAttribute('data-del')){if(t.getAttribute('data-confirm')!=='1'){t.setAttribute('data-confirm','1');t.textContent='Tap again to delete';return}api('delete-post',{id:t.getAttribute('data-del')}).then(function(){loadFeed(true)});return}
- if(t.hasAttribute('data-pick')){var id=t.getAttribute('data-pick'),pk=$('pk'+id);if(!pk.hidden){pk.hidden=true;return}pk.innerHTML=emojis.map(function(e){return '<button data-p="'+id+'" data-e="'+e+'">'+e+'</button>'}).join('');pk.hidden=false;return}
- if(t.hasAttribute('data-p')&&!staff){api('react',{postId:t.getAttribute('data-p'),emoji:t.getAttribute('data-e')}).then(function(){loadFeed(false)})}}}
+ if(t.hasAttribute('data-pick')){var id=t.getAttribute('data-pick'),pk=$('pk'+id);if(!pk.hidden){pk.hidden=true;return}pk.innerHTML=EMOJIS.map(function(e){return '<button data-p="'+id+'" data-e="'+e+'">'+e+'</button>'}).join('');pk.hidden=false;return}
+ if(t.hasAttribute('data-p')&&!staff){var id2=+t.getAttribute('data-p'),e2=t.getAttribute('data-e'),p=POSTS.filter(function(x){return x.id===id2})[0];if(!p)return;
+  if(p.mine){p.counts[p.mine]=Math.max(0,(p.counts[p.mine]||1)-1)}
+  if(p.mine===e2){p.mine=null}else{p.counts[e2]=(p.counts[e2]||0)+1;p.mine=e2}
+  if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}
+  renderFeed(false);api('react',{postId:id2,emoji:e2}).then(function(r){if(!r.ok)loadFeed(false)}).catch(function(){loadFeed(false)})}}}
 function loadFeed(staff){return api('feed').then(function(r){
  if(r.status===401){if(!staff){ls('r','kb-app-token');TOKEN='';location.reload()}return}
- var root=staff?$('s_feed'):$('m_com');if(!r.ok){root.innerHTML='<div class="empty">Could not load. Pull down to retry.</div>';return}
- var j=r.j;REPL=!!j.replies;if(!staff)setComposer(j.enabled);if(!j.enabled){root.innerHTML='<div class="empty"><div style="font-size:34px">&#9208;</div><p>The Community is paused for now.<br>Lerato will switch it back on soon.</p></div>';if(!staff)return}
- var banner=(staff&&!j.enabled)?'<div class="banner">The Community is paused. Members cannot see these posts.</div>':'';
- var empty=j.posts.length?'':'<div class="empty">No posts yet.<br>Lerato will post here soon.</div>';
- var list=staff?j.posts:j.posts.slice().reverse(); // members read oldest to newest like a chat; staff see newest first
- root.innerHTML=banner+((j.enabled&&!staff)?'<div class="day"><span>Kasi Boardroom Community</span></div>':'')+empty+list.map(function(p){return postHtml(p,j.emojis,staff)}).join('');
- bindFeed(root,j.emojis||[],staff);
- if(!staff){var sc=$('mscroll');if(!loadFeed.done){sc.scrollTop=sc.scrollHeight;loadFeed.done=1}}
- })}
+ var root=staff?$('s_feed'):$('m_com');if(!r.ok){if(!POSTS.length)root.innerHTML='<div class="empty">Could not load. <button class="lnk" id="retry" type="button" style="color:var(--gold2)">Try again</button></div>';var rb=$('retry');if(rb)rb.onclick=function(){loadFeed(staff)};return}
+ var j=r.j;REPL=!!j.replies;ENABLED=!!j.enabled;EMOJIS=j.emojis||EMOJIS;if(!staff)setComposer(j.enabled);
+ if(!j.enabled&&!staff){root.innerHTML='<div class="empty"><div style="font-size:34px">&#9208;</div><p>The Community is paused for now.<br>Lerato will switch it back on soon.</p></div>';return}
+ POSTS=j.posts;renderFeed(staff)})}
 
 /* ---- staff ---- */
 function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':''}
@@ -235,6 +271,20 @@ function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');show('sapp');$('
  $('npb').onclick=function(){$('e4').textContent='';$('e4').style.color='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';$('e4').style.color='var(--ok)';$('e4').textContent='Posted. '+(r.j.notified?r.j.notified+' phones notified.':'No phones were subscribed to notifications yet.');loadFeed(true)})};
  loadFeed(true)}
 
+/* ---- polish: resend, install card, offline, foreground refresh, keyboard fit, updates ---- */
+var cdT=null;function cool(){var n=30,b=$('resend');b.disabled=true;clearInterval(cdT);b.textContent='Resend code in '+n+'s';cdT=setInterval(function(){n--;if(n<=0){clearInterval(cdT);b.disabled=false;b.textContent='Resend code'}else b.textContent='Resend code in '+n+'s'},1000)}
+$('resend').onclick=function(){$('e2').textContent='';$('resend').disabled=true;api('otp-request',{phone:PHONE}).then(function(r){if(!r.ok){$('e2').textContent=r.j.error||'Could not send a new code.';$('resend').disabled=false;return}$('cd').value='';cool();$('e2').style.color='var(--ok)';$('e2').textContent='New code sent.';setTimeout(function(){$('e2').textContent='';$('e2').style.color=''},3000)}).catch(function(){$('e2').textContent='No connection.';$('resend').disabled=false})};
+(function(){var st=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(st)return;var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);$('icard').hidden=false;
+ $('imsg').textContent=ios?'Tap the Share button in Safari, then "Add to Home Screen". Open the app from your Home Screen to get notifications.':'Add the app to your home screen to get alerts and open it in one tap.';
+ window.addEventListener('beforeinstallprompt',function(){$('ibtn').hidden=false;$('ibtn').onclick=function(){if(dp)dp.prompt()}})})();
+function net(){$('off').hidden=navigator.onLine}window.addEventListener('online',function(){net();if(MODE==='member')loadFeed(false)});window.addEventListener('offline',net);net();
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}if(MODE==='member'&&!$('mapp').hidden)loadFeed(false);else if(MODE==='staff'&&!$('sapp').hidden)loadFeed(true)});
+try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
+if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,rl=false;
+ navigator.serviceWorker.addEventListener('message',function(e){if(e.data==='refresh'&&MODE==='member'&&!document.querySelector('.picker:not([hidden])'))loadFeed(false);else if(e.data==='refresh'&&MODE==='staff')loadFeed(true)});
+ navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!rl&&!$('rt').value&&!$('pw').value&&!$('np').value){rl=true;location.reload()}})}
+if(window.visualViewport){var vv=window.visualViewport;var fit=function(){document.body.style.height=vv.height+'px';if(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName))window.scrollTo(0,0)};vv.addEventListener('resize',fit);fit()}
+['rt','np'].forEach(function(id){var t=$(id);t.addEventListener('input',function(){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'})});
 /* ---- start ---- */
 if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
 else if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';show('login');lstep(1)}}).catch(function(){show('login')})}
