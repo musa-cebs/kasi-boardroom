@@ -92,6 +92,7 @@ textarea.in{min-height:110px;resize:vertical}
 .post.own{margin-left:auto;background:#241a07;border-color:#4a3510;border-radius:16px 16px 4px 16px}.post.own .who{color:var(--gold2)}
 .composer{display:flex;gap:8px;align-items:flex-end;padding:8px max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--line)}
 .composer textarea{flex:1;min-height:48px;max-height:120px;padding:12px 14px;border-radius:24px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;resize:none}
+#ccomp textarea{flex:1;min-height:48px;max-height:120px;padding:12px 14px;border-radius:24px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:16px;resize:none}
 .composer textarea:disabled{opacity:.45;background:#0a0805;cursor:not-allowed}
 .composer button{width:48px;height:48px;border-radius:50%;border:0;background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--dark);font-size:20px;font-weight:700;cursor:pointer}
 .composer button:disabled{opacity:.35;cursor:not-allowed}
@@ -101,6 +102,8 @@ textarea.in{min-height:110px;resize:vertical}
 .snav a span{font-size:20px}.snav a.on{color:var(--green2)}.snav a:active{transform:scale(.94)}
 .snav{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
 .sheet{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.7);display:flex;align-items:flex-end}.sheet[hidden]{display:none}.sheetbox{width:100%;max-height:85%;overflow:auto;background:var(--panel);border-top:1px solid var(--gold);border-radius:20px 20px 0 0;padding:20px 20px calc(20px + env(safe-area-inset-bottom));animation:rise .22s ease both}.sheetbox h3{margin:0 0 10px;color:var(--gold2)}.sheetbox p,.sheetbox li{font-size:15px;line-height:1.5;margin:0 0 10px}.sheetbox ol{padding-left:20px;margin:0}
+#cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5604f;margin:-14px 0 0 -4px;vertical-align:top}#cdot[hidden]{display:none}
+.qr{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.qr button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid #4a3510;background:var(--panel2);color:var(--gold2);font:600 14px var(--body,inherit)}.qr button:active{transform:scale(.96)}
 .del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:13px}
 </style>
 </head>
@@ -147,10 +150,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="banner" id="pvbar" hidden style="margin:0;border-radius:0">Preview. This is what members see. Reactions and replies are switched off here.</div>
  <div class="scroll" id="mscroll">
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
-  <div id="m_chat" hidden>
-   <div class="card"><h3>Chat with Lerato's assistant</h3><p class="muted small" style="margin:0 0 12px">Ask a question, or check on your application. It answers on WhatsApp.</p>
-   <a class="btn" href="https://wa.me/27620340837?text=Hi+Lerato" target="_blank" rel="noopener">Open WhatsApp chat</a></div>
-  </div>
+  <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
    <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button">Show me how</button></div>
    <div class="card" id="ncard"><h3>Notifications</h3><p class="muted small" id="nmsg" style="margin:0 0 10px">Get an alert when Lerato posts, even when the app is closed.</p>
@@ -164,8 +164,10 @@ textarea.in{min-height:110px;resize:vertical}
  </div>
  <button id="pill" class="pill" type="button" hidden style="position:fixed;bottom:calc(132px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%)">New messages &#8595;</button>
  <div id="cerr" class="cerr" hidden></div>
+ <div class="composer" id="ccomp" hidden><textarea id="ct" rows="1" maxlength="1000" placeholder="Ask a question"></textarea><button id="cs" type="button" aria-label="Send">&#10148;</button></div>
+ <div class="err" id="cerr2" hidden style="margin:0;padding:6px 16px"></div>
  <div class="composer" id="comp"><textarea id="rt" rows="1" maxlength="500" placeholder="Write a message"></textarea><button id="rs" type="button" aria-label="Send">&#10148;</button></div>
- <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="chat"><span>&#128222;</span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
+ <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="chat"><span>&#128222;<i id="cdot" hidden></i></span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
 </div>
 
 <div id="sapp" class="view" hidden>
@@ -220,7 +222,7 @@ $('sout').onclick=function(){ls('r','kb-agent-key-keep');ss('r','kb-agent-key');
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
-function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif()}
+function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false)}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
 $('rs').onclick=function(){if(PV){sheet('Preview only','<p>Members can reply here when you switch replies on in Admin. It is switched off while you preview.</p>');return}var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
@@ -239,7 +241,7 @@ function enablePush(){if(!PUSHKEY)return;Notification.requestPermission().then(f
  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSHKEY)})})}).then(function(sub){return api('push-subscribe',{subscription:sub.toJSON()})}).then(function(r){nUI(r.ok?'on':'off','on')})}).catch(function(){$('nmsg').textContent='Could not turn on notifications. Try again.'})}
 $('non').onclick=enablePush;$('nbtn').onclick=enablePush;
 $('nseg').onclick=function(e){var b=e.target.closest('button');if(!b)return;api('push-mode',{mode:b.getAttribute('data-m')}).then(function(r){if(r.ok)nUI('on',r.j.mode)})};
-function goTab(t){if(['com','chat','me'].indexOf(t)<0)t='com';Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x.getAttribute('data-t')===t?'on':''});['com','chat','me'].forEach(function(k){$('m_'+k).hidden=k!==t});$('comp').hidden=t!=='com';$('cerr').hidden=true;if(t!=='com')$('pill').hidden=true}
+function goTab(t){if(['com','chat','me'].indexOf(t)<0)t='com';Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x.getAttribute('data-t')===t?'on':''});['com','chat','me'].forEach(function(k){$('m_'+k).hidden=k!==t});$('comp').hidden=t!=='com';$('ccomp').hidden=t!=='chat';$('cerr2').hidden=true;if(t==='chat')loadChat(true);$('cerr').hidden=true;if(t!=='com')$('pill').hidden=true}
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){var t=b.getAttribute('data-t');if(location.hash.slice(1)===t||(t==='com'&&!location.hash))return goTab(t);location.hash=t}});
 window.addEventListener('hashchange',function(){if(MODE==='member')goTab(location.hash.slice(1)||'com')});
 var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
@@ -293,7 +295,7 @@ function net(){$('off').hidden=navigator.onLine}window.addEventListener('online'
 document.addEventListener('visibilitychange',function(){if(document.hidden)return;try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}if(MODE==='member'&&!$('mapp').hidden)loadFeed(false);else if(MODE==='staff'&&!$('sapp').hidden)loadFeed(true)});
 try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
 if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,rl=false;
- navigator.serviceWorker.addEventListener('message',function(e){if(e.data==='refresh'&&MODE==='member'&&!document.querySelector('.picker:not([hidden])'))loadFeed(false);else if(e.data==='refresh'&&MODE==='staff')loadFeed(true)});
+ navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.hash&&MODE==='member')location.hash=e.data.hash;if(e.data==='refresh'&&MODE==='member'&&!document.querySelector('.picker:not([hidden])')){loadFeed(false);loadChat(false)}else if(e.data==='refresh'&&MODE==='staff')loadFeed(true)});
  navigator.serviceWorker.addEventListener('controllerchange',function(){if(had&&!rl&&!$('rt').value&&!$('pw').value&&!$('np').value){rl=true;location.reload()}})}
 if(window.visualViewport){var vv=window.visualViewport;var fit=function(){document.body.style.height=vv.height+'px';if(document.activeElement&&/TEXTAREA|INPUT/.test(document.activeElement.tagName))window.scrollTo(0,0)};vv.addEventListener('resize',fit);fit()}
 ['rt','np'].forEach(function(id){var t=$(id);t.addEventListener('input',function(){t.style.height='auto';t.style.height=Math.min(t.scrollHeight,120)+'px'})});
@@ -313,6 +315,29 @@ Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(b){
 $('mteam').onclick=function(){show('login');lstep(3);$('pw').focus()};
 $('pvgo').onclick=function(){PV=true;MODE='member';SEEN=null;POSTS=[];show('mapp');goTab('com');$('hello').textContent='Member preview';$('pvback').hidden=false;$('pvbar').hidden=false;$('mout').hidden=true;$('mteam').hidden=true;setComposer(true);loadFeed(false)};
 $('pvback').onclick=function(){PV=false;MODE='staff';SEEN=null;POSTS=[];$('pvback').hidden=true;$('pvbar').hidden=true;$('mout').hidden=false;$('mteam').hidden=false;location.hash='';show('sapp');loadFeed(true)};
+
+/* ---- chat with the assistant and the team ---- */
+var CH=[],CHSEEN=+ls('g','kb-chat-seen')||0,CHLOAD=false;
+var QUICK=['What happens next?','Who is Lerato?','What is Kasi Boardroom?','Talk to a person'];
+function renderChat(stick){var box=$('cmsgs'),sc=$('mscroll');var near=sc.scrollHeight-sc.scrollTop-sc.clientHeight<160,top=sc.scrollTop;var h='',last='';
+ h+='<div class="post"><div class="who">Assistant</div><div class="txt">'+esc('Hi! I am Lerato\u2019s assistant. Ask me what happens next, who Lerato is, or about Kasi Boardroom. If you need a person, tap Talk to a person.')+'</div></div>';
+ CH.forEach(function(m){var dl=dayLabel(m.at);if(dl!==last){h+='<div class="dayh"><span>'+dl+'</span></div>';last=dl}
+  var me=m.from==='me';h+='<div class="post'+(me?' own':'')+'"><div class="who">'+esc(me?'You':(m.who||'Assistant'))+'</div><div class="txt">'+linkify(m.body)+'</div><div class="meta"><span>'+clock(m.at)+'</span></div></div>'});
+ if(!CH.length||PV)h+='<div class="qr">'+QUICK.map(function(q){return '<button type="button" data-q="'+esc(q)+'">'+esc(q)+'</button>'}).join('')+'</div>';
+ box.innerHTML=h;if(stick||near)sc.scrollTop=sc.scrollHeight;else sc.scrollTop=top}
+$('cmsgs').onclick=function(e){var b=e.target.closest('button[data-q]');if(b)sendChat(b.getAttribute('data-q'))};
+function loadChat(stick){if(PV){renderChat(stick);$('ct').disabled=true;$('cs').disabled=true;$('ct').placeholder='Preview only';return Promise.resolve()}
+ return api('chat').then(function(r){if(!r.ok)return;CH=r.j.messages||[];var lastM=CH[CH.length-1],lastId=lastM?lastM.id:0;
+  if(!$('m_chat').hidden){CHSEEN=lastId;ls('s','kb-chat-seen',lastId);$('cdot').hidden=true}else if(lastM&&lastM.id>CHSEEN&&lastM.from!=='me')$('cdot').hidden=false;
+  if(!$('m_chat').hidden)renderChat(stick)}).catch(function(){})}
+function sendChat(t){t=String(t||$('ct').value).trim();if(!t||PV)return;$('cerr2').hidden=true;$('ct').value='';$('ct').style.height='auto';
+ CH.push({id:1e12,from:'me',body:t,at:new Date().toISOString()});renderChat(true);
+ api('chat-send',{body:t}).then(function(r){if(!r.ok){$('cerr2').textContent=r.j.error||'Could not send. Try again.';$('cerr2').hidden=false;CH.pop();renderChat(true);if(r.status!==429)$('ct').value=t;return}return loadChat(true)}).catch(function(){$('cerr2').textContent='No connection. Your message was not sent.';$('cerr2').hidden=false;CH.pop();renderChat(true);$('ct').value=t})}
+$('cs').onclick=function(){sendChat()};
+$('ct').addEventListener('keydown',function(e){if(e.key==='Enter'&&!e.shiftKey&&window.innerWidth>700){e.preventDefault();sendChat()}});
+$('ct').addEventListener('input',function(){this.style.height='auto';this.style.height=Math.min(this.scrollHeight,120)+'px'});
+setInterval(function(){if(document.hidden||MODE!=='member'||PV||$('mapp').hidden||!$('m_chat').hidden)return;loadChat(false)},30000);
+setInterval(function(){if(document.hidden||MODE!=='member'||PV||$('mapp').hidden||$('m_chat').hidden)return;loadChat(false)},8000);
 /* ---- start ---- */
 if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';ls('r','kb-agent-key-keep');ss('r','kb-agent-key');show('login');lstep(1)}}).catch(function(){show('login')})}
 else if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
