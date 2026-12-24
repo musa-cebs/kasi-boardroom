@@ -178,6 +178,7 @@ textarea.in{min-height:110px;resize:vertical}
   <div class="card" id="comcard"><h3>Community</h3>
    <div class="sw" id="swrow"><span class="small muted">Members can see the feed and react</span><button id="swb" type="button">On</button></div>
    <div class="sw" id="rrow" style="margin-top:12px"><span class="small muted">Members can reply (off = reactions only)</span><button id="rwb" type="button">Off</button></div>
+   <div class="err" id="swwarn" hidden style="margin-top:10px">Community is OFF. Members cannot see posts and no alerts are sent. Switch it On above.</div>
    <textarea class="in" id="np" maxlength="2000" placeholder="Write a post for the community..." style="margin-top:12px"></textarea>
    <div class="err" id="e4" role="alert"></div>
    <button class="btn sm" id="npb" type="button">Post to Community</button>
@@ -276,12 +277,12 @@ function loadFeed(staff){return api('feed').then(function(r){
  POSTS=j.posts;renderFeed(staff)})}
 
 /* ---- staff ---- */
-function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':''}
+function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':'';var w=$('swwarn');if(w)w.hidden=!!on}
 function setRw(on){var b=$('rwb');b.textContent=on?'On':'Off';b.className=on?'on':''}
 function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
  if(info.role!=='owner'){$('swrow').hidden=true;$('rrow').hidden=true}
  $('rwb').onclick=function(){var next=$('rwb').textContent!=='On';api('replies-toggle',{enabled:next}).then(function(r){if(r.ok){setRw(r.j.enabled);loadFeed(true)}})};
- $('swb').onclick=function(){var next=$('swb').textContent!=='On';api('community-toggle',{enabled:next}).then(function(r){if(r.ok){setSw(r.j.enabled);loadFeed(true)}})};
+ $('swb').onclick=function(){var next=$('swb').textContent!=='On';if(!next&&!$('swb').getAttribute('data-sure')){$('swb').setAttribute('data-sure','1');$('swb').textContent='Tap again to switch off';setTimeout(function(){$('swb').removeAttribute('data-sure');setSw($('swb').getAttribute('data-was')==='1')},4000);$('swb').setAttribute('data-was','1');return}$('swb').removeAttribute('data-sure');api('community-toggle',{enabled:next}).then(function(r){if(r.ok){setSw(r.j.enabled);loadFeed(true)}})};
  $('npb').onclick=function(){$('e4').textContent='';$('e4').style.color='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';$('e4').style.color='var(--ok)';$('e4').textContent='Posted. '+(r.j.notified?r.j.notified+' phones notified.':'No phones were subscribed to notifications yet.');loadFeed(true)})};
  loadFeed(true)}
 
