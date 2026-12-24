@@ -39,7 +39,7 @@ async function sendWhatsapp(phone, body) {
 }
 
 
-// ---- Broadcast SMS (Admin only): Lerato writes one message and sends it to everyone registered. ----
+// ---- Broadcast SMS (anyone signed in to the app): Lerato writes one message and sends it to everyone registered. ----
 const GSM = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/;
 function smsParts(t) {
   const len = [...t].length;
@@ -89,7 +89,7 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = (req.query && req.query.action) || body.action;
 
-  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'remove-agent', 'backfill-enquiries', 'purge-chat', 'assign', 'claim', 'broadcast-preview', 'broadcast-send', 'broadcast-test', 'broadcast-log'];
+  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'remove-agent', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
 
   try {
@@ -163,7 +163,7 @@ module.exports = async (req, res) => {
       if (log.some(function (l) { return l.message === text && l.audience === aud; })) return res.status(409).json({ error: 'This exact message was already sent to this audience. Change the wording to send another.' });
       const nums = a.list.map(function (x) { return x.n; });
       // Record first so a double tap can never send twice.
-      log.unshift({ at: new Date().toISOString(), by: me || 'Admin', audience: aud, recipients: nums.length, parts, message: text });
+      log.unshift({ at: new Date().toISOString(), by: me || (role === 'owner' ? 'Admin' : 'Agent'), audience: aud, recipients: nums.length, parts, message: text });
       await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('broadcast-log', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [JSON.stringify(log.slice(0, 50))]);
       for (let i = 0; i < nums.length; i += 500) await postHook(nums.slice(i, i + 500), text);
       return res.status(200).json(Object.assign(summary, { sent: true }));

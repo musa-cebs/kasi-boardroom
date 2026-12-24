@@ -122,6 +122,7 @@ button,input,select,textarea{font:inherit;color:inherit}
  .bar .sub,.bar .sp{display:none}
  .bar .pill{grid-area:pill;justify-self:end;padding:5px 12px;font-size:12.5px}
  .bar #clockbtn{grid-area:clock;min-height:44px;width:100%;font-size:15px}
+ .bar{grid-template-areas:"brand pill" "clock out" "bc bc"}
  .ownerview .bar{grid-template-columns:1fr 1fr;grid-template-areas:"brand pill" "bc out"}
  .bar #bclink{grid-area:bc;min-height:44px;width:100%;font-size:14px;padding:8px 16px}
  .ownerview .bar #out{width:100%}
@@ -266,7 +267,7 @@ try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').t
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
 function showHealth(){
- var bl=$('bclink');if(bl)bl.hidden=state.role!=='owner';
+ var bl=$('bclink');if(bl)bl.hidden=false;
  var el=$('health');if(!el)return;var h=state.health;
  if(state.role==='agent'||!h){el.hidden=true;return;}
  var ev=h.lastEvent,recent=ev&&(Date.now()-new Date(ev.at).getTime())<48*3600*1000;

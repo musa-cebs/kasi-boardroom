@@ -36,7 +36,7 @@ ol{padding-left:20px;margin:6px 0} li{margin:4px 0}
 <div class="wrap">
 <div id="gate" class="card">
   <h1>Kasi Boardroom Broadcast</h1>
-  <p class="muted">Sign in with the same Admin password you use for the inbox. If you came from the inbox you are already signed in.</p>
+  <p class="muted">Use the same password you use for the inbox. If you came from the inbox you are already signed in.</p>
   <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Admin password">
   <div class="err" id="gerr" hidden></div>
   <p><button class="btn" id="go" type="button" style="width:100%">Sign in</button></p>
@@ -107,7 +107,7 @@ function show(id,t){var e=$(id);e.className=id==='terr'||id==='cerr'||id==='serr
 function parts(t){var n=Array.from(t).length;if(!n)return 0;var g=/^[\x20-\x7e\n£¥èéùìòÇØøÅåÆæßÉÄÖÑÜäöñüà§¿¡€]*$/.test(t);return g?(n<=160?1:Math.ceil(n/153)):(n<=70?1:Math.ceil(n/67))}
 function enter(){$('gate').hidden=true;$('app').hidden=false;loadLog()}
 function loadLog(){api('broadcast-log').then(function(r){var l=(r.j&&r.j.log)||[];if(!l.length){$('log').textContent='None yet.';return}$('log').innerHTML='';l.forEach(function(x){var d=document.createElement('div');d.className='log';d.textContent=new Date(x.at).toLocaleString()+' · '+x.recipients+' people · '+x.message;$('log').appendChild(d)})})}
-$('go').onclick=function(){KEY=$('pw').value;show('gerr','');api('broadcast-log').then(function(r){if(r.status===401||r.status===403){KEY='';show('gerr','That is not the Admin password.');return}try{sessionStorage.setItem('kb-agent-key',KEY)}catch(e){}enter()})};
+$('go').onclick=function(){KEY=$('pw').value;show('gerr','');api('broadcast-log').then(function(r){if(r.status===401||r.status===403){KEY='';show('gerr','That password is not right.');return}try{sessionStorage.setItem('kb-agent-key',KEY)}catch(e){}enter()})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
 if(KEY)api('broadcast-log').then(function(r){if(r.ok)enter();else KEY=''});
 function upd(){var t=$('msg').value;$('cnt').textContent=t.length+' characters, '+parts(t)+' SMS part'+(parts(t)===1?'':'s');$('sum').hidden=true;$('done').hidden=true}
