@@ -572,13 +572,29 @@ function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  +'<div class="note" style="border:1.5px solid var(--gold3);border-radius:18px;background:var(--panel2);padding:18px 18px 16px;margin:14px 0 18px;text-align:left">'
  +'<p style="margin:0 0 10px;color:var(--ink)">Thank you for taking the first step towards changing your life.</p>'
  +'<p style="margin:0 0 10px;color:var(--ink)"><b>NEXT STEP:</b> get the Kasi Boardroom app. This is where I will share all important updates, so you must be signed in. Sign in with the number you just registered.</p>'
- +'<p style="margin:0 0 14px;color:var(--ink)"><a href="https://kasi-boardroom.vercel.app/app/" id="applink" style="color:var(--gold2);text-decoration:underline;word-break:break-all">https://kasi-boardroom.vercel.app/app/</a></p>'
  +'<p class="hint" style="margin:0">- Lerato Sennelo</p></div>'
  +'<div class="row"><a class="btn" href="https://kasi-boardroom.vercel.app/app/" id="toapp" rel="noopener">Open the Kasi Boardroom app</a></div>'
  +(inapp?'<p class="hint" style="margin-top:10px">If the app does not open properly, tap the three dots or the share icon and choose <b>Open in browser</b> (Safari or Chrome).</p>':'')
  +'<p class="hint" style="margin-top:18px">On iPhone: after it opens, tap the Share icon, then <b>Add to Home Screen</b>.</p>'
  +'<p class="hint" style="margin-top:18px">Also chat to Lerato on WhatsApp:</p><div class="row"><a class="btn ghost" id="tobot" target="_blank" rel="noopener" href="https://wa.me/27620340837?text=Hi+Lerato+I+joined+Kasi+Boardroom">Chat to Lerato on WhatsApp</a></div>'
  +'<p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint" style="margin-top:22px;font-size:13px">Optional: <a href="https://wa.me/?text='+encodeURIComponent(share)+'" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:underline">share with friends</a></p><div id="race"></div></div>';
+ (function(){var old=document.getElementById('appask');if(old)old.remove();
+  var d=document.createElement('div');d.id='appask';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','appaskh');
+  d.style.cssText='position:fixed;left:0;right:0;top:0;bottom:0;z-index:99999;background:rgba(0,0,0,.86);display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px max(16px,env(safe-area-inset-bottom))';
+  d.innerHTML='<div style="max-width:420px;width:100%;max-height:100%;overflow:auto;border:1.5px solid var(--gold3);border-radius:20px;background:var(--panel2);padding:22px 20px 18px;text-align:left">'
+   +'<h2 id="appaskh" style="margin:0 0 10px;font-size:22px;color:var(--ink)">Thank you, <span class="gold">'+esc(first)+'</span>.</h2>'
+   +'<p style="margin:0 0 10px;color:var(--ink)">Thank you for taking the first step towards changing your life.</p>'
+   +'<p style="margin:0 0 16px;color:var(--ink)"><b>NEXT STEP:</b> get the Kasi Boardroom app. This is where I will share all important updates, so you must be signed in. Sign in with the number you just registered.</p>'
+   +'<a class="btn" id="getapp" href="https://kasi-boardroom.vercel.app/app/" rel="noopener" style="display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;text-decoration:none">Get App</a>'
+   +'<button type="button" class="btn ghost" id="nothx" style="width:100%;min-height:52px;margin-top:10px">No thanks</button>'
+   +'<p class="hint" style="margin:12px 0 0">- Lerato Sennelo</p></div>';
+  document.body.appendChild(d);document.body.style.overflow='hidden';
+  function closeAsk(){d.remove();document.body.style.overflow='';}
+  document.getElementById('nothx').onclick=closeAsk;
+  document.getElementById('getapp').addEventListener('click',function(){setTimeout(closeAsk,400);});
+  document.getElementById('getapp').focus();
+  d.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();return;}if(e.key==='Tab'){var a=document.getElementById('getapp'),b=document.getElementById('nothx');if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}});
+ })();
  fetch('/api/towns').then(function(r){return r.json();}).then(function(j){var el=$('race');if(!el||!j||!j.top||!j.top.length)return;
   el.innerHTML='<h3 class="wz-q" style="margin-top:22px">Which town is leading?</h3><p class="hint">Applications so far. Get your friends to push your town up the list.</p><ol style="padding-left:20px;margin:10px 0 0">'+j.top.map(function(t){return '<li style="margin:4px 0"><b>'+esc(t.town)+'</b> · '+t.n+'</li>';}).join('')+'</ol>';}).catch(function(){});}
 var shareTapped=false;
