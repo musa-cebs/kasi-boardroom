@@ -122,7 +122,8 @@ button,input,select,textarea{font:inherit;color:inherit}
  .bar .sub,.bar .sp{display:none}
  .bar .pill{grid-area:pill;justify-self:end;padding:5px 12px;font-size:12.5px}
  .bar #clockbtn{grid-area:clock;min-height:44px;width:100%;font-size:15px}
- .ownerview .bar{grid-template-areas:"brand pill" "out out"}
+ .ownerview .bar{grid-template-columns:1fr 1fr;grid-template-areas:"brand pill" "bc out"}
+ .bar #bclink{grid-area:bc;min-height:44px;width:100%;font-size:14px;padding:8px 16px}
  .ownerview .bar #out{width:100%}
  .bar #out{grid-area:out;min-height:44px;padding:8px 16px;font-size:14px}
  #attn,#health{margin:8px 14px 0!important;font-size:13px!important;padding:9px 12px!important}
