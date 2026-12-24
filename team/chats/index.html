@@ -194,6 +194,7 @@ button,input,select,textarea{font:inherit;color:inherit}
     <span class="sp"></span>
     <span class="pill" id="mypill">...</span>
     <button class="btn ghost sm" id="clockbtn" type="button">Clock in</button>
+    <a class="btn ghost sm" id="bclink" href="/team/broadcast/" hidden style="text-decoration:none">Broadcast</a>
     <button class="btn ghost sm" id="out" type="button">Sign out</button>
   </div>
   <div id="attn" hidden style="margin:10px 20px 0;padding:10px 14px;border-radius:8px;font-size:13.5px;background:#fbe3e0;color:#8f1d12"></div>
@@ -264,6 +265,7 @@ try{var k0=kbs('session','getItem','kb-agent-key');if(k0){KEYV=k0;api('state').t
 /* ---------- app ---------- */
 function myAgent(){return state.agents.filter(function(a){return a.name===ME;})[0];}
 function showHealth(){
+ var bl=$('bclink');if(bl)bl.hidden=state.role!=='owner';
  var el=$('health');if(!el)return;var h=state.health;
  if(state.role==='agent'||!h){el.hidden=true;return;}
  var ev=h.lastEvent,recent=ev&&(Date.now()-new Date(ev.at).getTime())<48*3600*1000;

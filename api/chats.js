@@ -38,6 +38,38 @@ async function sendWhatsapp(phone, body) {
   return j.messages && j.messages[0] && j.messages[0].id;
 }
 
+
+// ---- Broadcast SMS (Admin only): Lerato writes one message and sends it to everyone registered. ----
+const GSM = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/;
+function smsParts(t) {
+  const len = [...t].length;
+  if (!len) return 0;
+  if (GSM.test(t)) return len <= 160 ? 1 : Math.ceil(len / 153);
+  return len <= 70 ? 1 : Math.ceil(len / 67);
+}
+async function broadcastAudience(token, audience) {
+  const cache = await getContacts(token, 30 * 1000);
+  const seen = {}, list = []; let skippedStop = 0, skippedNoMarketing = 0, skippedBad = 0;
+  cache.people.forEach(function (p) {
+    const tags = p.tags || [];
+    if (tags.indexOf('kb-applied') < 0) return;
+    if (tags.indexOf('kb-unsubscribed') > -1) { skippedStop++; return; }
+    if (audience === 'marketing' && tags.indexOf('kb-consent-all') < 0) { skippedNoMarketing++; return; }
+    const n = normPhone(p.phone);
+    if (n.length < 10 || n.length > 15) { skippedBad++; return; }
+    if (seen[n]) return; seen[n] = 1;
+    list.push({ n, name: p.name });
+  });
+  return { list, skippedStop, skippedNoMarketing, skippedBad };
+}
+async function postHook(to, body) {
+  const hook = process.env.BROADCAST_HOOK, k = process.env.BROADCAST_KEY;
+  if (!hook || !k) throw new Error('Broadcast is not connected yet.');
+  const r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ key: k, payload: JSON.stringify({ to: to.map(function (x) { return '+' + x; }), body }) }) });
+  if (!r.ok) throw new Error('The sending service refused the batch (' + r.status + ').');
+}
+
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
@@ -57,7 +89,7 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? (JSON.parse(req.body || '{}')) : (req.body || {});
   const action = (req.query && req.query.action) || body.action;
 
-  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'remove-agent', 'backfill-enquiries', 'purge-chat', 'assign', 'claim'];
+  const OWNER_ONLY = ['people', 'audit', 'triage', 'ack-registered', 'remove-agent', 'backfill-enquiries', 'purge-chat', 'assign', 'claim', 'broadcast-preview', 'broadcast-send', 'broadcast-test', 'broadcast-log'];
   if (role !== 'owner' && OWNER_ONLY.indexOf(action) > -1) return res.status(403).json({ error: 'Owner only.' });
 
   try {
@@ -100,6 +132,41 @@ module.exports = async (req, res) => {
       let health = null;
       try { health = await require('../lib/watchdog').status(); } catch (e) { /* optional */ }
       return res.status(200).json({ ready: true, role, agents, conversations, health, attention: att });
+    }
+
+
+    if (action === 'broadcast-preview' || action === 'broadcast-send' || action === 'broadcast-test' || action === 'broadcast-log') {
+      const token = process.env.GHL_TOKEN;
+      if (action === 'broadcast-log') {
+        const r = await db.query(`SELECT value FROM kb_health WHERE key = 'broadcast-log'`);
+        return res.status(200).json({ ok: true, log: r[0] ? JSON.parse(r[0].value) : [] });
+      }
+      const text = String(body.message || '').replace(/\r/g, '').trim();
+      if (!text) return res.status(400).json({ error: 'Write a message first.' });
+      if (text.length > 600) return res.status(400).json({ error: 'That message is too long. Keep it under 600 characters.' });
+      const parts = smsParts(text);
+      if (action === 'broadcast-test') {
+        const n = normPhone(body.phone);
+        if (n.length < 10) return res.status(400).json({ error: 'Enter your own number first.' });
+        await postHook([n], text);
+        return res.status(200).json({ ok: true, sentTo: n });
+      }
+      if (!token) return res.status(503).json({ error: 'Registrations are not connected.' });
+      const aud = body.audience === 'marketing' ? 'marketing' : 'all';
+      const a = await broadcastAudience(token, aud);
+      const sa = a.list.filter(function (x) { return x.n.indexOf('27') === 0; }).length;
+      const summary = { ok: true, recipients: a.list.length, southAfrica: sa, otherCountries: a.list.length - sa, parts, skippedStop: a.skippedStop, skippedNoMarketing: a.skippedNoMarketing, skippedBad: a.skippedBad, estimatedCredits: sa * parts };
+      if (action === 'broadcast-preview') return res.status(200).json(summary);
+      if (Number(body.confirm) !== a.list.length || !a.list.length) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
+      const prev = await db.query(`SELECT value FROM kb_health WHERE key = 'broadcast-log'`);
+      const log = prev[0] ? JSON.parse(prev[0].value) : [];
+      if (log.some(function (l) { return l.message === text && l.audience === aud; })) return res.status(409).json({ error: 'This exact message was already sent to this audience. Change the wording to send another.' });
+      const nums = a.list.map(function (x) { return x.n; });
+      // Record first so a double tap can never send twice.
+      log.unshift({ at: new Date().toISOString(), by: me || 'Admin', audience: aud, recipients: nums.length, parts, message: text });
+      await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('broadcast-log', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [JSON.stringify(log.slice(0, 50))]);
+      for (let i = 0; i < nums.length; i += 500) await postHook(nums.slice(i, i + 500), text);
+      return res.status(200).json(Object.assign(summary, { sent: true }));
     }
 
     if (action === 'people') {
