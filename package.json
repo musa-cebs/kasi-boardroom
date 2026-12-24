@@ -2,6 +2,7 @@
   "name": "kasi-boardroom",
   "private": true,
   "dependencies": {
+    "@vercel/functions": "^4.0.8",
     "pg": "^8.13.1",
     "web-push": "^4.0.0"
   }

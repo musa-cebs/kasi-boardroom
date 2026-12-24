@@ -35,11 +35,11 @@ async function flag(key, dflt) {
   return r[0] ? r[0].value === '1' : dflt;
 }
 async function repliesOn() { return flag('replies-enabled', false); }
-async function notifyAll(title, text) {
+async function notifyAll(title, text, exceptPhone) {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { sent: 0, skipped: 'not configured' };
   const wp = require('web-push');
   wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off'`);
+  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off' AND phone <> $1`, [exceptPhone || '']);
   let sent = 0, gone = [];
   for (let i = 0; i < subs.length; i += 40) {
     await Promise.all(subs.slice(i, i + 40).map(async function (s) {
@@ -158,6 +158,14 @@ module.exports = async (req, res) => {
       if (rc[0].burst > 0) return res.status(429).json({ error: 'Slow down a little, then send again.' });
       if (rc[0].hour >= 30) return res.status(429).json({ error: 'You have sent a lot of messages. Try again later.' });
       await db.query(`INSERT INTO kb_posts (body, author, author_phone) VALUES ($1, $2, $3)`, [text, m.name || 'Member', m.phone]);
+      // Like a WhatsApp group: while replies are on, other members are alerted. At most one alert every 30 seconds so 600 phones are not flooded.
+      const lastP = await db.query(`UPDATE kb_health SET value = $1, updated_at = now() WHERE key = 'last-member-push' AND updated_at < now() - interval '30 seconds' RETURNING key`, [String(Date.now())]);
+      const firstEver = !lastP[0] && !(await db.query(`SELECT 1 FROM kb_health WHERE key = 'last-member-push'`))[0];
+      if (firstEver) await db.query(`INSERT INTO kb_health (key, value) VALUES ('last-member-push', $1) ON CONFLICT (key) DO NOTHING`, [String(Date.now())]);
+      if (lastP[0] || firstEver) {
+        const job = notifyAll('Kasi Boardroom Community', (m.name || 'Member') + ': ' + text, m.phone).catch(function (e) { console.error('push', e && e.message); });
+        try { require('@vercel/functions').waitUntil(job); } catch (e) { await job; }
+      }
       return res.status(200).json({ ok: true });
     }
     if (action === 'push-subscribe') {
