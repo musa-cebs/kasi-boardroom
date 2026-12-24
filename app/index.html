@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Kasi Boardroom</title>
+<meta name="theme-color" content="#000000">
+<link rel="manifest" href="/app/manifest.webmanifest">
+<link rel="icon" href="/app/icon-192.png">
+<link rel="apple-touch-icon" href="/app/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Kasi Boardroom">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Same look as the landing page: black and gold from the crown logo. Feed laid out like a WhatsApp channel. */
+:root{--bg:#000;--panel:#0e0b07;--panel2:#17120a;--ink:#f6efdc;--muted:#c2b794;--line:#2e2414;--gold:#e0a826;--gold2:#f7dc7a;--dark:#1b1203;--red:#e5604f;--ok:#7fd49a;
+ --body:'Inter',system-ui,-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;--disp:'Cinzel',Georgia,serif}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--body);-webkit-text-size-adjust:100%}
+body{display:flex;flex-direction:column;overscroll-behavior:none}
+[hidden]{display:none!important}
+button,input,textarea{font:inherit;color:inherit}
+.view{flex:1;min-height:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:10px max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left));padding-top:max(10px,env(safe-area-inset-top));background:var(--panel);border-bottom:1px solid var(--line)}
+.top img{width:36px;height:36px;border-radius:50%;object-fit:cover;background:#000}
+.top b{font-family:var(--disp);letter-spacing:.04em;font-size:17px;color:var(--gold2)}
+.top small{display:block;color:var(--muted);font-size:12px}
+.top .sp{flex:1}
+.scroll{flex:1;min-height:0;overflow-y:auto;padding:14px max(14px,env(safe-area-inset-right)) 18px max(14px,env(safe-area-inset-left));-webkit-overflow-scrolling:touch;background:radial-gradient(circle at 20% 0,#14100a,#000 60%)}
+.tabs{display:flex;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;min-height:56px;background:none;border:0;color:var(--muted);font-weight:600;font-size:12.5px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer}
+.tabs button span{font-size:20px}
+.tabs button.on{color:var(--gold2)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;min-height:52px;border-radius:12px;border:0;background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--dark);font-weight:700;font-size:16px;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.5}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+.btn.sm{min-height:44px;font-size:14px}
+.in{width:100%;min-height:52px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-size:17px}
+textarea.in{min-height:110px;resize:vertical}
+.in:focus{outline:2px solid var(--gold);outline-offset:1px}
+.err{color:var(--red);font-size:14px;margin:8px 0;min-height:1px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.login{flex:1;overflow-y:auto;padding:max(28px,env(safe-area-inset-top)) 22px 28px;display:flex;flex-direction:column;align-items:center}
+.login .box{width:100%;max-width:420px;margin:auto 0}
+.login img.logo{width:min(240px,64%);display:block;margin:0 auto 22px;mix-blend-mode:lighten}
+.login h1{font-family:var(--disp);font-size:22px;text-align:center;margin:0 0 6px;color:var(--gold2)}
+.login p{text-align:center;color:var(--muted);margin:0 0 16px}
+.row{display:flex;gap:10px;align-items:center}
+.lnk{background:none;border:0;color:var(--muted);text-decoration:underline;padding:12px;cursor:pointer;font-size:14px}
+.post{background:var(--panel2);border:1px solid var(--line);border-radius:4px 16px 16px 16px;padding:12px 14px 10px;margin:0 0 14px;max-width:560px}
+.post .who{color:var(--gold2);font-weight:700;font-size:14px;margin-bottom:4px}
+.post .txt{white-space:pre-wrap;overflow-wrap:anywhere}
+.post .meta{display:flex;justify-content:space-between;align-items:center;color:var(--muted);font-size:12px;margin-top:8px}
+.rx{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{min-height:36px;padding:4px 10px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:5px}
+.chip.on{border-color:var(--gold);background:#2a1f08}
+.chip i{font-style:normal;font-size:13px;color:var(--muted)}
+.chip.add{color:var(--muted);font-size:18px}
+.picker{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.picker button{font-size:24px;min-width:44px;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
+.day{text-align:center;margin:4px 0 12px}.day span{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 10px;border-radius:999px}
+.empty{text-align:center;color:var(--muted);padding:40px 16px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h3{margin:0 0 8px;font-size:15px;color:var(--gold2)}
+.tile{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;color:var(--ink);text-decoration:none;font-weight:600}
+.tile span{font-size:24px}.tile small{display:block;color:var(--muted);font-weight:400;font-size:13px}
+.sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.sw button{min-width:84px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
+.sw button.on{background:var(--gold);color:var(--dark);border-color:var(--gold)}
+.banner{margin:0 0 12px;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:#1d1606;font-size:14px}
+.del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="login" class="view login" hidden>
+ <div class="box">
+  <img class="logo" src="/tour/logo.jpg" alt="Kasi Boardroom">
+  <div id="l1">
+   <h1>Welcome back</h1>
+   <p>Enter the WhatsApp number you registered with. We will SMS you a code.</p>
+   <input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 082 000 0000">
+   <div class="err" id="e1" role="alert"></div>
+   <button class="btn" id="b1" type="button">Send me a code</button>
+   <button class="lnk" id="tsw" type="button" style="display:block;margin:8px auto 0">Team sign-in</button>
+  </div>
+  <div id="l2" hidden>
+   <h1>Enter your code</h1>
+   <p id="sent">We sent a 6-digit code by SMS.</p>
+   <input class="in" id="cd" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="6-digit code" style="text-align:center;letter-spacing:.3em;font-size:22px">
+   <div class="err" id="e2" role="alert"></div>
+   <button class="btn" id="b2" type="button">Continue</button>
+   <button class="lnk" id="back" type="button" style="display:block;margin:8px auto 0">Use a different number</button>
+  </div>
+  <div id="l3" hidden>
+   <h1>Team sign-in</h1>
+   <p>Use the Admin or Agent password.</p>
+   <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Password">
+   <div class="err" id="e3" role="alert"></div>
+   <button class="btn" id="b3" type="button">Sign in</button>
+   <button class="lnk" id="mem" type="button" style="display:block;margin:8px auto 0">Member sign-in</button>
+  </div>
+  <div id="ihint" class="banner" hidden style="margin-top:18px"></div>
+ </div>
+</div>
+
+<div id="mapp" class="view" hidden>
+ <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="hello"></small></div></div>
+ <div class="scroll" id="mscroll">
+  <div id="m_com"></div>
+  <div id="m_chat" hidden>
+   <div class="card"><h3>Chat with Lerato's assistant</h3><p class="muted small" style="margin:0 0 12px">Ask a question, or check on your application. It answers on WhatsApp.</p>
+   <a class="btn" href="https://wa.me/27620340837?text=Hi+Lerato" target="_blank" rel="noopener">Open WhatsApp chat</a></div>
+  </div>
+  <div id="m_me" hidden>
+   <div class="card"><h3>You are registered</h3><p class="muted small" style="margin:0">Applying does not guarantee selection. Lerato updates everyone on 6 January about the next steps.</p></div>
+   <button class="btn ghost" id="mout" type="button">Sign out of this phone</button>
+  </div>
+ </div>
+ <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="chat"><span>&#128222;</span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
+</div>
+
+<div id="sapp" class="view" hidden>
+ <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="srole"></small></div><span class="sp"></span><button class="lnk" id="sout" type="button">Sign out</button></div>
+ <div class="scroll">
+  <a class="tile" href="/team/chats/"><span>&#128172;</span><div>Chats<small>WhatsApp conversations and replies</small></div></a>
+  <a class="tile" href="/team/broadcast/"><span>&#128227;</span><div>Broadcast<small>Send one SMS to everyone registered</small></div></a>
+  <a class="tile" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
+  <div class="card" id="comcard"><h3>Community</h3>
+   <div class="sw" id="swrow"><span class="small muted">Members can see the feed and react</span><button id="swb" type="button">On</button></div>
+   <textarea class="in" id="np" maxlength="2000" placeholder="Write a post for the community..." style="margin-top:12px"></textarea>
+   <div class="err" id="e4" role="alert"></div>
+   <button class="btn sm" id="npb" type="button">Post to Community</button>
+  </div>
+  <div id="s_feed"></div>
+ </div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+function ls(op,k,v){try{var s=window.localStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
+function ss(op,k,v){try{var s=window.sessionStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
+var TOKEN=ls('g','kb-app-token')||'', SKEY=ss('g','kb-agent-key')||'', MODE=''; 
+function api(action,body,h){var hd=Object.assign({'Content-Type':'application/json'},h||{});if(TOKEN)hd['x-member-token']=TOKEN;if(SKEY&&MODE!=='member')hd['x-agent-key']=SKEY;
+ return fetch('/api/app?action='+action,{method:'POST',headers:hd,body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})}
+function show(id){['login','mapp','sapp'].forEach(function(v){$(v).hidden=v!==id})}
+function lstep(n){['l1','l2','l3'].forEach(function(x){$(x).hidden=x!=='l'+n});['e1','e2','e3'].forEach(function(e){$(e).textContent=''})}
+function fmt(t){var d=new Date(t),n=new Date(),same=d.toDateString()===n.toDateString();return same?d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}):d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+
+/* ---- install hint ---- */
+var dp=null;window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();dp=e;var h=$('ihint');h.hidden=false;h.innerHTML='Install this app on your phone. <button class="lnk" id="inst" type="button" style="color:var(--gold2)">Add to home screen</button>';$('inst').onclick=function(){dp.prompt()}});
+(function(){var ios=/iphone|ipad|ipod/i.test(navigator.userAgent),st=window.navigator.standalone||matchMedia('(display-mode: standalone)').matches;if(ios&&!st){var h=$('ihint');h.hidden=false;h.textContent='To install: tap the Share button in Safari, then "Add to Home Screen".'}})();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('/app/sw.js',{scope:'/app/'}).catch(function(){});
+
+/* ---- sign in ---- */
+var PHONE='';
+$('b1').onclick=function(){var v=$('ph').value.trim();$('e1').textContent='';if(v.replace(/\D/g,'').length<9)return $('e1').textContent='Enter your full WhatsApp number.';$('b1').disabled=true;MODE='member';
+ api('otp-request',{phone:v}).then(function(r){$('b1').disabled=false;if(r.status===404)return $('e1').innerHTML='We could not find that number. Register first at <a href="/" style="color:var(--gold2)">kasi-boardroom.vercel.app</a>.';if(!r.ok)return $('e1').textContent=r.j.error||'Could not send the code.';PHONE=v;$('sent').textContent='We sent a 6-digit code by SMS to '+v+'.';lstep(2);$('cd').value='';$('cd').focus()}).catch(function(){$('b1').disabled=false;$('e1').textContent='No connection. Try again.'})};
+$('b2').onclick=function(){$('e2').textContent='';$('b2').disabled=true;api('otp-verify',{phone:PHONE,code:$('cd').value}).then(function(r){$('b2').disabled=false;if(!r.ok)return $('e2').textContent=r.j.error||'Could not check the code.';TOKEN=r.j.token;ls('s','kb-app-token',TOKEN);ls('s','kb-app-name',r.j.name||'');enterMember(r.j.name)}).catch(function(){$('b2').disabled=false;$('e2').textContent='No connection. Try again.'})};
+$('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('b2').click()});
+$('back').onclick=function(){lstep(1)};
+$('tsw').onclick=function(){lstep(3);$('pw').focus()};$('mem').onclick=function(){lstep(1)};
+$('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff';$('b3').disabled=true;api('staff-login').then(function(r){$('b3').disabled=false;if(!r.ok){SKEY='';return $('e3').textContent='That password is not right.'}ss('s','kb-agent-key',SKEY);enterStaff(r.j)}).catch(function(){$('b3').disabled=false;$('e3').textContent='No connection. Try again.'})};
+$('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('b3').click()});
+$('ph').addEventListener('keydown',function(e){if(e.key==='Enter')$('b1').click()});
+$('cd').addEventListener('keydown',function(e){if(e.key==='Enter')$('b2').click()});
+$('sout').onclick=function(){ss('r','kb-agent-key');SKEY='';location.reload()};
+$('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
+
+/* ---- member ---- */
+function enterMember(name){MODE='member';show('mapp');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false)}
+Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x===b?'on':''});['com','chat','me'].forEach(function(t){$('m_'+t).hidden=t!==b.getAttribute('data-t')})}});
+function postHtml(p,emojis,staff){var chips='';Object.keys(p.counts).forEach(function(e){chips+='<button class="chip'+(p.mine===e?' on':'')+'" data-p="'+p.id+'" data-e="'+e+'"'+(staff?' disabled':'')+'>'+e+' <i>'+p.counts[e]+'</i></button>'});
+ var add=staff?'':'<button class="chip add" data-pick="'+p.id+'" aria-label="Add reaction">&#9786;+</button>';
+ return '<div class="post" id="p'+p.id+'"><div class="who">'+esc(p.author||'Lerato Sennelo')+'</div><div class="txt">'+esc(p.body)+'</div><div class="rx">'+chips+add+'</div><div class="picker" id="pk'+p.id+'" hidden></div><div class="meta"><span>'+fmt(p.at)+'</span>'+(staff?'<button class="del" data-del="'+p.id+'">Delete</button>':'')+'</div></div>'}
+function bindFeed(root,emojis,staff){root.onclick=function(ev){var t=ev.target.closest('button');if(!t)return;
+ if(t.hasAttribute('data-del')){if(t.getAttribute('data-confirm')!=='1'){t.setAttribute('data-confirm','1');t.textContent='Tap again to delete';return}api('delete-post',{id:t.getAttribute('data-del')}).then(function(){loadFeed(true)});return}
+ if(t.hasAttribute('data-pick')){var id=t.getAttribute('data-pick'),pk=$('pk'+id);if(!pk.hidden){pk.hidden=true;return}pk.innerHTML=emojis.map(function(e){return '<button data-p="'+id+'" data-e="'+e+'">'+e+'</button>'}).join('');pk.hidden=false;return}
+ if(t.hasAttribute('data-p')&&!staff){api('react',{postId:t.getAttribute('data-p'),emoji:t.getAttribute('data-e')}).then(function(){loadFeed(false)})}}}
+function loadFeed(staff){return api('feed').then(function(r){
+ if(r.status===401){if(!staff){ls('r','kb-app-token');TOKEN='';location.reload()}return}
+ var root=staff?$('s_feed'):$('m_com');if(!r.ok){root.innerHTML='<div class="empty">Could not load. Pull down to retry.</div>';return}
+ var j=r.j;if(!j.enabled){root.innerHTML='<div class="empty"><div style="font-size:34px">&#9208;</div><p>The Community is paused for now.<br>Lerato will switch it back on soon.</p></div>';if(!staff)return}
+ var banner=(staff&&!j.enabled)?'<div class="banner">The Community is paused. Members cannot see these posts.</div>':'';
+ var empty=j.posts.length?'':'<div class="empty">No posts yet.<br>Lerato will post here soon.</div>';
+ var list=staff?j.posts:j.posts.slice().reverse(); // members read oldest to newest like a chat; staff see newest first
+ root.innerHTML=banner+((j.enabled&&!staff)?'<div class="day"><span>Kasi Boardroom Community</span></div>':'')+empty+list.map(function(p){return postHtml(p,j.emojis,staff)}).join('');
+ bindFeed(root,j.emojis||[],staff);
+ if(!staff){var sc=$('mscroll');if(!loadFeed.done){sc.scrollTop=sc.scrollHeight;loadFeed.done=1}}
+ })}
+
+/* ---- staff ---- */
+function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':''}
+function enterStaff(info){MODE='staff';show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);
+ if(info.role!=='owner')$('swrow').hidden=true;
+ $('swb').onclick=function(){var next=$('swb').textContent!=='On';api('community-toggle',{enabled:next}).then(function(r){if(r.ok){setSw(r.j.enabled);loadFeed(true)}})};
+ $('npb').onclick=function(){$('e4').textContent='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';loadFeed(true)})};
+ loadFeed(true)}
+
+/* ---- start ---- */
+if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
+else if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';show('login');lstep(1)}}).catch(function(){show('login')})}
+else{show('login');lstep(1)}
+})();
+</script>
+</body>
+</html>
