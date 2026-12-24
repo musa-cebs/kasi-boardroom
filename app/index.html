@@ -169,7 +169,7 @@ $('b3').onclick=function(){$('e3').textContent='';SKEY=$('pw').value;MODE='staff
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('b3').click()});
 $('ph').addEventListener('keydown',function(e){if(e.key==='Enter')$('b1').click()});
 $('cd').addEventListener('keydown',function(e){if(e.key==='Enter')$('b2').click()});
-$('sout').onclick=function(){ss('r','kb-agent-key');SKEY='';location.reload()};
+$('sout').onclick=function(){ss('r','kb-agent-key');ss('r','kb-via-app');SKEY='';location.reload()};
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
@@ -196,7 +196,7 @@ function loadFeed(staff){return api('feed').then(function(r){
 
 /* ---- staff ---- */
 function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':''}
-function enterStaff(info){MODE='staff';show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);
+function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);
  if(info.role!=='owner')$('swrow').hidden=true;
  $('swb').onclick=function(){var next=$('swb').textContent!=='On';api('community-toggle',{enabled:next}).then(function(r){if(r.ok){setSw(r.j.enabled);loadFeed(true)}})};
  $('npb').onclick=function(){$('e4').textContent='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';loadFeed(true)})};
