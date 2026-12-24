@@ -366,7 +366,7 @@ module.exports = async (req, res) => {
       if (!phone) return res.status(400).json({ error: 'phone required.' });
       if (!(await mayUse(phone))) return res.status(403).json({ error: 'Not your chat.' });
       const messages = await db.query(
-        `SELECT m.id, m.sender, m.body, m.created_at, a.name AS agent_name
+        `SELECT m.id, m.sender, m.body, m.created_at, m.channel, a.name AS agent_name
          FROM kb_messages m LEFT JOIN kb_agents a ON a.id = m.agent_id
          WHERE m.phone = $1 ORDER BY m.created_at ASC LIMIT 500`,
         [phone]
@@ -381,11 +381,15 @@ module.exports = async (req, res) => {
       if (!phone || !text) return res.status(400).json({ error: 'phone and body required.' });
       if (!(await mayUse(phone))) return res.status(403).json({ error: 'Not your chat.' });
       const agent = (await db.query(`SELECT id FROM kb_agents WHERE name = $1`, [name]))[0];
-      const waId = await sendWhatsapp(phone, text);
+      // If the person's latest message came from the app, answer in the app (no 24-hour WhatsApp window, and they get a notification).
+      const last = (await db.query(`SELECT channel FROM kb_messages WHERE phone = $1 AND sender = 'customer' ORDER BY id DESC LIMIT 1`, [phone]))[0];
+      const viaApp = body.channel === 'app' || (body.channel !== 'wa' && last && last.channel === 'app');
+      const waId = viaApp ? null : await sendWhatsapp(phone, text);
       await db.query(
-        `INSERT INTO kb_messages (phone, sender, agent_id, body, wa_message_id) VALUES ($1, 'agent', $2, $3, $4)`,
-        [phone, agent ? agent.id : null, text, waId || null]
+        `INSERT INTO kb_messages (phone, sender, agent_id, body, wa_message_id, channel) VALUES ($1, 'agent', $2, $3, $4, $5)`,
+        [phone, agent ? agent.id : null, text, waId || null, viaApp ? 'app' : null]
       );
+      if (viaApp) { try { await require('./app').notifyPhone(phone.slice(-9), 'Kasi Boardroom', 'New message from the team'); } catch (e) { console.error('chat push', e && e.message); } }
       await db.query(
         `UPDATE kb_conversations SET needs_reply = FALSE WHERE phone = $1`,
         [phone]

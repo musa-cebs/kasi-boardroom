@@ -35,6 +35,22 @@ async function flag(key, dflt) {
   return r[0] ? r[0].value === '1' : dflt;
 }
 async function repliesOn() { return flag('replies-enabled', false); }
+async function notifyPhone(tail, title, text) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
+  const wp = require('web-push');
+  wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off' AND phone = $1`, [tail]);
+  let sent = 0, gone = [];
+  await Promise.all(subs.map(async function (s) {
+    try {
+      await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+        JSON.stringify({ title, body: text.slice(0, 140), quiet: s.mode === 'quiet', url: '/app/#chat', tag: 'kb-chat' }), { TTL: 86400 });
+      sent++;
+    } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) gone.push(s.endpoint); }
+  }));
+  if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
+  return sent;
+}
 async function notifyAll(title, text, exceptPhone) {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { sent: 0, skipped: 'not configured' };
   const wp = require('web-push');
@@ -136,6 +152,37 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, enabled: on, replies: await repliesOn(), emojis: EMOJIS, posts: out });
     }
 
+    if (action === 'chat' || action === 'chat-send') {
+      if (!m) return res.status(403).json({ error: 'Members only.' });
+      const tail = m.phone;
+      // The conversation is keyed by the full number the person registered with; find it, or work it out from the contact list.
+      let conv = (await db.query(`SELECT phone, display_name FROM kb_conversations WHERE right(phone, 9) = $1 LIMIT 1`, [tail]))[0];
+      if (action === 'chat') {
+        const rows = conv ? await db.query(`SELECT m.id, m.sender, m.body, m.created_at, a.name AS agent FROM kb_messages m LEFT JOIN kb_agents a ON a.id = m.agent_id WHERE m.phone = $1 AND m.channel = 'app' ORDER BY m.id DESC LIMIT 100`, [conv.phone]) : [];
+        rows.reverse();
+        return res.status(200).json({ ok: true, messages: rows.map(function (x) { return { id: x.id, from: x.sender === 'customer' ? 'me' : x.sender, who: x.sender === 'agent' ? (x.agent || 'Lerato\u2019s team') : 'Assistant', body: x.body, at: x.created_at }; }) });
+      }
+      const text = String(body.body || '').trim().slice(0, 1000);
+      if (!text) return res.status(400).json({ error: 'Type a message first.' });
+      if (!conv) {
+        let full = '27' + tail, nm = m.name || '';
+        try { const c = await getContacts(process.env.GHL_TOKEN, 60 * 1000); const h = c.people.find(function (p) { return normPhone(p.phone).slice(-9) === tail; }); if (h) { full = normPhone(h.phone); nm = h.name || nm; } } catch (e) { /* fall back to the sign-in details */ }
+        await db.query(`INSERT INTO kb_conversations (phone, display_name, needs_reply, bot_state) VALUES ($1, $2, FALSE, 'done') ON CONFLICT (phone) DO NOTHING`, [full, nm]);
+        conv = { phone: full, display_name: nm };
+      }
+      const burst = await db.query(`SELECT 1 FROM kb_messages WHERE phone = $1 AND channel = 'app' AND sender = 'customer' AND created_at > now() - interval '3 seconds'`, [conv.phone]);
+      const hour = await db.query(`SELECT count(*)::int AS n FROM kb_messages WHERE phone = $1 AND channel = 'app' AND sender = 'customer' AND created_at > now() - interval '1 hour'`, [conv.phone]);
+      if (burst.length || hour[0].n >= 40) return res.status(429).json({ error: 'Slow down a little.' });
+      const triage = require('../lib/triage');
+      await db.query(`INSERT INTO kb_messages (phone, sender, body, channel) VALUES ($1, 'customer', $2, 'app')`, [conv.phone, text]);
+      await db.query(`UPDATE kb_conversations SET last_inbound_at = now(), last_message_preview = $2 WHERE phone = $1`, [conv.phone, text.slice(0, 200)]);
+      const d = await require('../lib/appbot').decide(conv.phone, conv.display_name || m.name, text);
+      if (d.unsubscribe) { try { await require('../lib/ghlcontact').markUnsubscribed(process.env.GHL_TOKEN, conv.phone, conv.display_name); } catch (e) { console.error('unsubscribe', e && e.message); } }
+      if (d.flag && !triage.isTrivial(text)) await db.query(`UPDATE kb_conversations SET needs_reply = TRUE WHERE phone = $1`, [conv.phone]);
+      if (d.reply) await db.query(`INSERT INTO kb_messages (phone, sender, body, channel) VALUES ($1, 'bot', $2, 'app')`, [conv.phone, d.reply]);
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === 'react') {
       if (!m) return res.status(403).json({ error: 'Members only.' });
       if (!(await communityOn())) return res.status(403).json({ error: 'The Community is paused.' });
@@ -221,3 +268,4 @@ module.exports = async (req, res) => {
     return res.status(502).json({ error: 'Something went wrong. Please try again.' });
   }
 };
+module.exports.notifyPhone = notifyPhone;
