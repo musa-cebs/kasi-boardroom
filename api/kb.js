@@ -82,10 +82,11 @@ async function load(token) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
-  const key = process.env.TEAM_KEY;
-  if (!key) return res.status(503).json({ error: 'TEAM_KEY is not set on this project.' });
+  const key = process.env.TEAM_KEY, ownerKey = process.env.OWNER_KEY;
+  if (!key && !ownerKey) return res.status(503).json({ error: 'TEAM_KEY is not set on this project.' });
   const sent = req.headers['x-team-key'] || '';
-  if (!sent || !safeEqual(sent, key)) return res.status(401).json({ error: 'Wrong password.' });
+  // The Admin password used in the app also opens the back office, so there is one sign-in.
+  if (!sent || !((key && safeEqual(sent, key)) || (ownerKey && safeEqual(sent, ownerKey)))) return res.status(401).json({ error: 'Wrong password.' });
   const token = process.env.GHL_TOKEN;
   if (!token) return res.status(200).json({ ghl: false, message: 'GHL_TOKEN is not set, so the back office is showing sample numbers.' });
   try {

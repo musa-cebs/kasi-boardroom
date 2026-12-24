@@ -165,7 +165,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="scroll">
   <a class="tile" href="/team/chats/"><span>&#128172;</span><div>Chats<small>WhatsApp conversations and replies</small></div></a>
   <a class="tile" href="/team/broadcast/"><span>&#128227;</span><div>Broadcast<small>Send one SMS to everyone registered</small></div></a>
-  <a class="tile" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
+  <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
   <div class="card" id="comcard"><h3>Community</h3>
    <div class="sw" id="swrow"><span class="small muted">Members can see the feed and react</span><button id="swb" type="button">On</button></div>
    <div class="sw" id="rrow" style="margin-top:12px"><span class="small muted">Members can reply (off = reactions only)</span><button id="rwb" type="button">Off</button></div>
@@ -265,7 +265,7 @@ function loadFeed(staff){return api('feed').then(function(r){
 /* ---- staff ---- */
 function setSw(on){var b=$('swb');b.textContent=on?'On':'Off';b.className=on?'on':''}
 function setRw(on){var b=$('rwb');b.textContent=on?'On':'Off';b.className=on?'on':''}
-function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
+function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
  if(info.role!=='owner'){$('swrow').hidden=true;$('rrow').hidden=true}
  $('rwb').onclick=function(){var next=$('rwb').textContent!=='On';api('replies-toggle',{enabled:next}).then(function(r){if(r.ok){setRw(r.j.enabled);loadFeed(true)}})};
  $('swb').onclick=function(){var next=$('swb').textContent!=='On';api('community-toggle',{enabled:next}).then(function(r){if(r.ok){setSw(r.j.enabled);loadFeed(true)}})};
