@@ -31,6 +31,9 @@
   "functions": {
     "api/app.js": {
       "maxDuration": 30
+    },
+    "api/chats.js": {
+      "maxDuration": 60
     }
   }
 }

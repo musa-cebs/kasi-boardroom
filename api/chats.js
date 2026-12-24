@@ -48,6 +48,33 @@ function smsParts(t) {
   if (GSM.test(t)) return len <= 160 ? 1 : Math.ceil(len / 153);
   return len <= 70 ? 1 : Math.ceil(len / 67);
 }
+// ---- WhatsApp template send (first message with the app link), sent by Lerato from the WhatsApp page ----
+const WA_TEMPLATE = 'kasi_registration_confirmed';
+const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
+function waFirst(name) {
+  const f = String(name || '').trim().split(/\s+/)[0] || '';
+  return /^[A-Za-z\u00C0-\u024F'’-]{2,30}$/.test(f) ? f : 'there';
+}
+async function sendTemplate(to, first) {
+  const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
+    method: 'POST', headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name: WA_TEMPLATE, language: { code: 'en' },
+      components: [{ type: 'body', parameters: [{ type: 'text', parameter_name: 'first_name', text: first }] }] } })
+  });
+  const j = await r.json().catch(function () { return {}; });
+  if (!r.ok) return { ok: false, code: j.error && j.error.code, error: (j.error && (j.error.error_data && j.error.error_data.details || j.error.message)) || ('HTTP ' + r.status) };
+  return { ok: true, id: j.messages && j.messages[0] && j.messages[0].id };
+}
+async function waState(token) {
+  const a = await broadcastAudience(token, 'all');
+  const sent = await db.query(`SELECT phone, status FROM kb_wa_sent WHERE template = $1`, [WA_TEMPLATE]);
+  const done = {}; sent.forEach(function (x) { if (x.status !== 'failed') done[x.phone] = 1; });
+  const failed = sent.filter(function (x) { return x.status === 'failed'; }).length;
+  const pending = a.list.filter(function (x) { return !done[x.n]; });
+  const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status = 'sent' AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
+  return { a, pending, failed, alreadySent: Object.keys(done).length, today, remaining: Math.max(0, WA_DAILY - today) };
+}
+
 async function broadcastAudience(token, audience) {
   const cache = await getContacts(token, 30 * 1000);
   const seen = {}, list = []; let skippedStop = 0, skippedNoMarketing = 0, skippedBad = 0;
@@ -135,6 +162,45 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ready: true, role, agents, conversations, health, attention: att });
     }
 
+
+    if (action === 'wa-status' || action === 'wa-test' || action === 'wa-send') {
+      if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID) return res.status(503).json({ error: 'WhatsApp is not connected.' });
+      if (action === 'wa-test') {
+        const n = normPhone(body.phone);
+        if (n.length < 10) return res.status(400).json({ error: 'Enter your own number first.' });
+        const r = await sendTemplate(n, waFirst(body.name));
+        if (!r.ok) return res.status(502).json({ error: r.code === 132001 ? 'Meta has not approved the template yet (or it is not on this WhatsApp account). ' + r.error : r.error });
+        return res.status(200).json({ ok: true, sentTo: n });
+      }
+      const token = process.env.GHL_TOKEN;
+      if (!token) return res.status(503).json({ error: 'Registrations are not connected.' });
+      const st = await waState(token);
+      const plan = Math.min(st.pending.length, st.remaining);
+      const summary = { ok: true, template: WA_TEMPLATE, registered: st.a.list.length, alreadySent: st.alreadySent, failed: st.failed, pending: st.pending.length, sentToday: st.today, dailyLimit: WA_DAILY, remainingToday: st.remaining, plan, skippedStop: st.a.skippedStop };
+      if (action === 'wa-status') return res.status(200).json(summary);
+      const planned = parseInt(body.plan, 10), already = parseInt(body.already, 10) || 0;
+      if (!planned || Number(body.confirm) !== planned || planned > WA_DAILY) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
+      const take = Math.min(40, planned - already, st.remaining, st.pending.length);
+      if (take <= 0) return res.status(200).json(Object.assign(summary, { batch: 0, finished: true }));
+      const batch = st.pending.slice(0, take);
+      let okN = 0, failN = 0, abort = '';
+      for (let i = 0; i < batch.length && !abort; i += 8) {
+        await Promise.all(batch.slice(i, i + 8).map(async function (p) {
+          const claim = await db.query(`INSERT INTO kb_wa_sent (phone, template, status) VALUES ($1, $2, 'sending') ON CONFLICT (phone) DO UPDATE SET status = 'sending', sent_at = now() WHERE kb_wa_sent.status = 'failed' RETURNING 1`, [p.n, WA_TEMPLATE]);
+          if (!claim.length) return; // someone else already claimed this person
+          const r = await sendTemplate(p.n, waFirst(p.name));
+          if (r.ok) {
+            okN++;
+            await db.query(`UPDATE kb_wa_sent SET status = 'sent', wa_id = $2, sent_at = now() WHERE phone = $1`, [p.n, r.id || null]);
+            await db.query(`INSERT INTO kb_messages (phone, sender, body, wa_message_id, channel) VALUES ($1, 'bot', $2, $3, NULL) ON CONFLICT (wa_message_id) DO NOTHING`, [p.n, '[Template sent: registration confirmed, with the Open the app button]', r.id || null]);
+          } else if (r.code === 132001 || r.code === 132000 || r.code === 190 || r.code === 100) {
+            abort = r.error; await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1`, [p.n]);
+          } else { failN++; await db.query(`UPDATE kb_wa_sent SET status = 'failed', error = $2 WHERE phone = $1`, [p.n, String(r.error).slice(0, 300)]); }
+        }));
+      }
+      if (abort) return res.status(502).json({ error: 'Stopped: ' + abort, sent: okN });
+      return res.status(200).json(Object.assign(summary, { batch: take, sent: okN, failedNow: failN, finished: already + take >= planned }));
+    }
 
     if (action === 'broadcast-preview' || action === 'broadcast-send' || action === 'broadcast-test' || action === 'broadcast-log') {
       const token = process.env.GHL_TOKEN;
