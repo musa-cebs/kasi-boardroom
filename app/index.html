@@ -180,6 +180,7 @@ textarea.in{min-height:110px;resize:vertical}
  <nav class="snav" aria-label="Team"><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/" class="on"><span>&#127968;</span>Hub</a></nav>
 </div>
 
+<div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div>
 <script>
 (function(){
 var $=function(i){return document.getElementById(i)};
@@ -306,5 +307,5 @@ else if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaf
 else{show('login');lstep(1)}
 })();
 </script>
-<div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div></body>
+</body>
 </html>
