@@ -30,6 +30,29 @@ async function sendSms(to, body) {
     body: JSON.stringify({ key: k, payload: JSON.stringify({ to: ['+' + to], body }) }) });
   if (!r.ok) throw new Error('Could not send the code.');
 }
+async function flag(key, dflt) {
+  const r = await db.query(`SELECT value FROM kb_health WHERE key = $1`, [key]);
+  return r[0] ? r[0].value === '1' : dflt;
+}
+async function repliesOn() { return flag('replies-enabled', false); }
+async function notifyAll(title, text) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { sent: 0, skipped: 'not configured' };
+  const wp = require('web-push');
+  wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off'`);
+  let sent = 0, gone = [];
+  for (let i = 0; i < subs.length; i += 40) {
+    await Promise.all(subs.slice(i, i + 40).map(async function (s) {
+      try {
+        await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
+          JSON.stringify({ title, body: text.slice(0, 140), quiet: s.mode === 'quiet', url: '/app/' }), { TTL: 86400 });
+        sent++;
+      } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) gone.push(s.endpoint); }
+    }));
+  }
+  if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
+  return { sent, removed: gone.length };
+}
 async function communityOn() {
   const r = await db.query(`SELECT value FROM kb_health WHERE key = 'community-enabled'`);
   return !r[0] || r[0].value !== '0';
@@ -51,7 +74,7 @@ module.exports = async (req, res) => {
     if (action === 'staff-login') {
       const role = staffRole(req);
       if (!role) return res.status(401).json({ error: 'Wrong password.' });
-      return res.status(200).json({ ok: true, role, community: await communityOn() });
+      return res.status(200).json({ ok: true, role, community: await communityOn(), replies: await repliesOn() });
     }
 
     if (action === 'otp-request') {
@@ -96,21 +119,21 @@ module.exports = async (req, res) => {
     const m = staff ? null : await member(req);
     if (!staff && !m) return res.status(401).json({ error: 'signed-out' });
 
-    if (action === 'me') return res.status(200).json({ ok: true, name: m ? m.name : 'Team', role: staff || 'member', community: await communityOn() });
+    if (action === 'me') return res.status(200).json({ ok: true, name: m ? m.name : 'Team', role: staff || 'member', community: await communityOn(), replies: await repliesOn(), pushKey: process.env.VAPID_PUBLIC_KEY || '' });
 
     if (action === 'feed') {
       const on = await communityOn();
       if (!on && !staff) return res.status(200).json({ ok: true, enabled: false, posts: [] });
-      const posts = await db.query(`SELECT id, body, author, created_at FROM kb_posts ORDER BY created_at DESC LIMIT 60`);
+      const posts = await db.query(`SELECT id, body, author, author_phone, created_at FROM kb_posts ORDER BY created_at DESC LIMIT 60`);
       const ids = posts.map(function (p) { return p.id; });
       const rx = ids.length ? await db.query(`SELECT post_id, emoji, count(*)::int AS n FROM kb_reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji`, [ids]) : [];
       const mine = (m && ids.length) ? await db.query(`SELECT post_id, emoji FROM kb_reactions WHERE phone = $1 AND post_id = ANY($2)`, [m.phone, ids]) : [];
       const out = posts.map(function (p) {
         const counts = {}; rx.forEach(function (x) { if (x.post_id === p.id) counts[x.emoji] = x.n; });
         const my = mine.filter(function (x) { return x.post_id === p.id; })[0];
-        return { id: p.id, body: p.body, author: p.author, at: p.created_at, counts, mine: my ? my.emoji : null };
+        return { id: p.id, body: p.body, author: p.author, at: p.created_at, counts, mine: my ? my.emoji : null, member: !!p.author_phone, own: !!(m && p.author_phone && p.author_phone === m.phone) };
       });
-      return res.status(200).json({ ok: true, enabled: on, emojis: EMOJIS, posts: out });
+      return res.status(200).json({ ok: true, enabled: on, replies: await repliesOn(), emojis: EMOJIS, posts: out });
     }
 
     if (action === 'react') {
@@ -124,6 +147,39 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true });
     }
 
+    if (action === 'reply') {
+      if (!m) return res.status(403).json({ error: 'Members only.' });
+      if (!(await communityOn())) return res.status(403).json({ error: 'The Community is paused.' });
+      if (!(await repliesOn())) return res.status(403).json({ error: 'Replies are switched off right now. You can still react.' });
+      const text = String(body.body || '').replace(/\r/g, '').trim();
+      if (!text) return res.status(400).json({ error: 'Write something first.' });
+      if (text.length > 500) return res.status(400).json({ error: 'Too long. Keep it under 500 characters.' });
+      const rc = await db.query(`SELECT count(*) FILTER (WHERE created_at > now() - interval '8 seconds')::int AS burst, count(*)::int AS hour FROM kb_posts WHERE author_phone = $1 AND created_at > now() - interval '1 hour'`, [m.phone]);
+      if (rc[0].burst > 0) return res.status(429).json({ error: 'Slow down a little, then send again.' });
+      if (rc[0].hour >= 30) return res.status(429).json({ error: 'You have sent a lot of messages. Try again later.' });
+      await db.query(`INSERT INTO kb_posts (body, author, author_phone) VALUES ($1, $2, $3)`, [text, m.name || 'Member', m.phone]);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'push-subscribe') {
+      if (!m) return res.status(403).json({ error: 'Members only.' });
+      const sub = body.subscription || {}, k = sub.keys || {};
+      if (!sub.endpoint || !k.p256dh || !k.auth) return res.status(400).json({ error: 'Bad subscription.' });
+      await db.query(`INSERT INTO kb_push (endpoint, phone, p256dh, auth, mode) VALUES ($1, $2, $3, $4, 'on')
+        ON CONFLICT (endpoint) DO UPDATE SET phone = EXCLUDED.phone, p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, mode = 'on'`, [sub.endpoint, m.phone, k.p256dh, k.auth]);
+      return res.status(200).json({ ok: true, mode: 'on' });
+    }
+    if (action === 'push-mode') {
+      if (!m) return res.status(403).json({ error: 'Members only.' });
+      const mode = ['on', 'quiet', 'off'].indexOf(body.mode) > -1 ? body.mode : 'on';
+      await db.query(`UPDATE kb_push SET mode = $1 WHERE phone = $2`, [mode, m.phone]);
+      return res.status(200).json({ ok: true, mode });
+    }
+    if (action === 'push-status') {
+      if (!m) return res.status(403).json({ error: 'Members only.' });
+      const r = await db.query(`SELECT mode FROM kb_push WHERE phone = $1 ORDER BY created_at DESC LIMIT 1`, [m.phone]);
+      return res.status(200).json({ ok: true, subscribed: !!r[0], mode: r[0] ? r[0].mode : 'on' });
+    }
+
     if (!staff) return res.status(403).json({ error: 'Team only.' });
 
     if (action === 'post') {
@@ -131,7 +187,9 @@ module.exports = async (req, res) => {
       if (!text) return res.status(400).json({ error: 'Write something first.' });
       if (text.length > 2000) return res.status(400).json({ error: 'Too long. Keep it under 2000 characters.' });
       await db.query(`INSERT INTO kb_posts (body, author) VALUES ($1, $2)`, [text, 'Lerato Sennelo']);
-      return res.status(200).json({ ok: true });
+      let pushed = { sent: 0 };
+      if (await communityOn()) { try { pushed = await notifyAll('Lerato Sennelo', text); } catch (e) { console.error('push', e && e.message); } }
+      return res.status(200).json({ ok: true, notified: pushed.sent });
     }
     if (action === 'delete-post') {
       await db.query(`DELETE FROM kb_posts WHERE id = $1`, [parseInt(body.id, 10) || 0]);
@@ -141,6 +199,12 @@ module.exports = async (req, res) => {
       if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
       const on = body.enabled ? '1' : '0';
       await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('community-enabled', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [on]);
+      return res.status(200).json({ ok: true, enabled: on === '1' });
+    }
+    if (action === 'replies-toggle') {
+      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
+      const on = body.enabled ? '1' : '0';
+      await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('replies-enabled', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [on]);
       return res.status(200).json({ ok: true, enabled: on === '1' });
     }
     return res.status(400).json({ error: 'Unknown action.' });
