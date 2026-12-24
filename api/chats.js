@@ -41,6 +41,7 @@ async function sendWhatsapp(phone, body) {
 
 // ---- Broadcast SMS (anyone signed in to the app): Lerato writes one message and sends it to everyone registered. ----
 const GSM = /^[A-Za-z0-9 \r\n@£$¥èéùìòÇØøÅåΔ_ΦΓΛΩΠΨΣΘΞÆæßÉ!"#¤%&'()*+,\-.\/:;<=>?¡ÄÖÑÜ§¿äöñüà^{}\\\[~\]|€]*$/;
+function plainSms(t) { return String(t).replace(/[\u2013\u2014]/g, '-').replace(/[\u2018\u2019]/g, "'").replace(/[\u201C\u201D]/g, '"').replace(/\u2026/g, '...').replace(/\u00A0/g, ' '); }
 function smsParts(t) {
   const len = [...t].length;
   if (!len) return 0;
@@ -139,12 +140,13 @@ module.exports = async (req, res) => {
       const token = process.env.GHL_TOKEN;
       if (action === 'broadcast-log') {
         const r = await db.query(`SELECT value FROM kb_health WHERE key = 'broadcast-log'`);
-        return res.status(200).json({ ok: true, log: r[0] ? JSON.parse(r[0].value) : [] });
+        return res.status(200).json({ ok: true, log: (r[0] ? JSON.parse(r[0].value) : []).filter(function (l) { return l.ok; }) });
       }
-      const text = String(body.message || '').replace(/\r/g, '').trim();
+      const text = plainSms(String(body.message || '').replace(/\r/g, '')).trim();
       if (!text) return res.status(400).json({ error: 'Write a message first.' });
       if (text.length > 600) return res.status(400).json({ error: 'That message is too long. Keep it under 600 characters.' });
       const parts = smsParts(text);
+      if (parts > 3) return res.status(400).json({ error: 'Too long: the SMS service accepts at most 3 parts (about 459 characters, fewer if the message has emoji or special letters). Yours is ' + parts + ' parts. Shorten it.' });
       if (action === 'broadcast-test') {
         const n = normPhone(body.phone);
         if (n.length < 10) return res.status(400).json({ error: 'Enter your own number first.' });
@@ -160,12 +162,15 @@ module.exports = async (req, res) => {
       if (Number(body.confirm) !== a.list.length || !a.list.length) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
       const prev = await db.query(`SELECT value FROM kb_health WHERE key = 'broadcast-log'`);
       const log = prev[0] ? JSON.parse(prev[0].value) : [];
-      if (log.some(function (l) { return l.message === text && l.audience === aud; })) return res.status(409).json({ error: 'This exact message was already sent to this audience. Change the wording to send another.' });
+      if (log.some(function (l) { return l.ok && l.message === text && l.audience === aud; })) return res.status(409).json({ error: 'This exact message was already sent to this audience. Change the wording to send another.' });
       const nums = a.list.map(function (x) { return x.n; });
       // Record first so a double tap can never send twice.
       log.unshift({ at: new Date().toISOString(), by: me || (role === 'owner' ? 'Admin' : 'Agent'), audience: aud, recipients: nums.length, parts, message: text });
       await db.query(`INSERT INTO kb_health (key, value, updated_at) VALUES ('broadcast-log', $1, now()) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_at = now()`, [JSON.stringify(log.slice(0, 50))]);
-      for (let i = 0; i < nums.length; i += 500) await postHook(nums.slice(i, i + 500), text);
+      try { for (let i = 0; i < nums.length; i += 500) await postHook(nums.slice(i, i + 500), text); }
+      catch (e) { log.shift(); await db.query(`UPDATE kb_health SET value = $1 WHERE key = 'broadcast-log'`, [JSON.stringify(log)]); throw e; }
+      log[0].ok = true;
+      await db.query(`UPDATE kb_health SET value = $1 WHERE key = 'broadcast-log'`, [JSON.stringify(log.slice(0, 50))]);
       return res.status(200).json(Object.assign(summary, { sent: true }));
     }
 
