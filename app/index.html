@@ -111,6 +111,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="box">
   <img class="logo" src="/tour/logo.jpg" alt="Kasi Boardroom">
   <div id="l1">
+   <div class="seg" style="margin:0 0 16px"><button type="button" data-go="1" class="on">Member</button><button type="button" data-go="3" class="">Team</button></div>
    <h1>Welcome</h1>
    <p>Enter the WhatsApp number you registered with. We will SMS you a code.</p>
    <input class="in" id="ph" type="tel" inputmode="tel" autocomplete="tel" placeholder="e.g. 082 000 0000">
@@ -128,6 +129,7 @@ textarea.in{min-height:110px;resize:vertical}
    <button class="lnk" id="back" type="button" style="display:block;margin:8px auto 0">Use a different number</button>
   </div>
   <div id="l3" hidden>
+   <div class="seg" style="margin:0 0 16px"><button type="button" data-go="1" class="">Member</button><button type="button" data-go="3" class="on">Team</button></div>
    <h1>Team sign-in</h1>
    <p>Use the Admin or Agent password.</p>
    <input class="in" id="pw" type="password" autocomplete="current-password" placeholder="Password">
@@ -141,7 +143,8 @@ textarea.in{min-height:110px;resize:vertical}
 </div>
 
 <div id="mapp" class="view" hidden>
- <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="hello"></small></div></div>
+ <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="hello"></small></div><span class="sp"></span><button class="lnk" id="pvback" type="button" hidden>Back to Admin</button></div>
+ <div class="banner" id="pvbar" hidden style="margin:0;border-radius:0">Preview. This is what members see. Reactions and replies are switched off here.</div>
  <div class="scroll" id="mscroll">
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_chat" hidden>
@@ -155,6 +158,7 @@ textarea.in{min-height:110px;resize:vertical}
     <div class="seg" id="nseg" hidden><button data-m="on">On</button><button data-m="quiet">Quiet</button><button data-m="off">Off</button></div>
     <p class="muted small" id="nhelp" style="margin:10px 0 0" hidden>On uses your phone's normal notification sound or vibration. Quiet shows the alert with no sound. Off stops alerts. To change the sound, open your phone's settings for this app.</p></div>
    <div class="card"><h3>You are registered</h3><p class="muted small" style="margin:0 0 10px">Applying does not guarantee selection. Lerato updates everyone on 6 January about the next steps.</p><button class="btn sm" id="rbtn" type="button">What happens next?</button></div>
+   <button class="btn ghost" id="mteam" type="button" style="margin-bottom:10px">Team member? Sign in as Admin or Agent</button>
    <button class="btn ghost" id="mout" type="button">Sign out of this phone</button>
   </div>
  </div>
@@ -168,6 +172,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="srole"></small></div><span class="sp"></span><button class="lnk" id="sout" type="button">Sign out</button></div>
  <div class="scroll">
   <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
+  <button class="tile" id="pvgo" type="button" style="width:100%;text-align:left"><span>&#128241;</span><div>See what members see<small>Preview the member app (read only)</small></div></button>
   <div class="card" id="comcard"><h3>Community</h3>
    <div class="sw" id="swrow"><span class="small muted">Members can see the feed and react</span><button id="swb" type="button">On</button></div>
    <div class="sw" id="rrow" style="margin-top:12px"><span class="small muted">Members can reply (off = reactions only)</span><button id="rwb" type="button">Off</button></div>
@@ -186,8 +191,8 @@ textarea.in{min-height:110px;resize:vertical}
 var $=function(i){return document.getElementById(i)};
 function ls(op,k,v){try{var s=window.localStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
 function ss(op,k,v){try{var s=window.sessionStorage;return op==='g'?s.getItem(k):op==='s'?s.setItem(k,v):s.removeItem(k)}catch(e){return null}}
-var REPL=false,PUSHKEY='',TOKEN=ls('g','kb-app-token')||'', SKEY=ss('g','kb-agent-key')||ls('g','kb-agent-key-keep')||'', MODE=''; 
-function api(action,body,h){var hd=Object.assign({'Content-Type':'application/json'},h||{});if(TOKEN)hd['x-member-token']=TOKEN;if(SKEY&&MODE!=='member')hd['x-agent-key']=SKEY;
+var PV=false,REPL=false,PUSHKEY='',TOKEN=ls('g','kb-app-token')||'', SKEY=ss('g','kb-agent-key')||ls('g','kb-agent-key-keep')||'', MODE=''; 
+function api(action,body,h){var hd=Object.assign({'Content-Type':'application/json'},h||{});if(TOKEN&&!PV)hd['x-member-token']=TOKEN;if(SKEY&&(MODE!=='member'||PV))hd['x-agent-key']=SKEY;
  return fetch('/api/app?action='+action,{method:'POST',headers:hd,body:JSON.stringify(body||{})}).then(function(r){return r.json().catch(function(){return{}}).then(function(j){return{ok:r.ok,status:r.status,j:j}})})}
 function show(id){['login','mapp','sapp'].forEach(function(v){$(v).hidden=v!==id})}
 function lstep(n){['l1','l2','l3'].forEach(function(x){$(x).hidden=x!=='l'+n});['e1','e2','e3'].forEach(function(e){$(e).textContent=''})}
@@ -217,7 +222,7 @@ $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 /* ---- member ---- */
 function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif()}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
-$('rs').onclick=function(){var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
+$('rs').onclick=function(){if(PV){sheet('Preview only','<p>Members can reply here when you switch replies on in Admin. It is switched off while you preview.</p>');return}var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
 $('pill').onclick=function(){var sc=$('mscroll');sc.scrollTo({top:sc.scrollHeight,behavior:'smooth'});$('pill').hidden=true};
 $('mscroll').addEventListener('scroll',function(){var sc=this;if(sc.scrollHeight-sc.scrollTop-sc.clientHeight<140)$('pill').hidden=true});
@@ -227,7 +232,7 @@ var OLDIOS=(function(){var m=/OS (\d+)_(\d+)/.exec(navigator.userAgent);if(!/iph
 function nUI(state,mode){var ok=state==='on';$('non').hidden=ok||state==='nope'||state==='blocked';$('nwhy').hidden=state!=='nope';$('nseg').hidden=!ok;$('nhelp').hidden=!ok;$('nbar').hidden=ok||state==='nope'||state==='blocked'||!!$('nbar').dataset.closed;
  if(ok)Array.prototype.forEach.call($('nseg').children,function(b){b.className=b.getAttribute('data-m')===mode?'on':''});
  $('nmsg').textContent=state==='on'?'You will get an alert when Lerato posts, even when the app is closed.':state==='blocked'?'Notifications are blocked. Open your phone settings for this app and allow notifications.':state==='nope'?(OLDIOS?'This iPhone is running iOS '+OLDIOS+', which is too old for app alerts (they need iOS 16.4 or newer). You will still see every message when you open the app. Important updates also come by SMS.':/iphone|ipad|ipod/i.test(navigator.userAgent)&&!(window.navigator.standalone||matchMedia('(display-mode: standalone)').matches)?'On iPhone, first add this app to your Home Screen (Share, then Add to Home Screen), then open it from there to turn on notifications.':'This phone or browser does not support notifications.'):'Get an alert when Lerato posts, even when the app is closed.'}
-function initNotif(){if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))return nUI('nope');
+function initNotif(){if(PV)return;if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window))return nUI('nope');
  if(Notification.permission==='denied')return nUI('blocked');
  api('me').then(function(r){PUSHKEY=(r.j&&r.j.pushKey)||'';if(!PUSHKEY)return nUI('nope');return api('push-status').then(function(s){if(s.j.subscribed&&Notification.permission==='granted')nUI('on',s.j.mode);else nUI('off')})})}
 function enablePush(){if(!PUSHKEY)return;Notification.requestPermission().then(function(p){if(p!=='granted')return nUI(p==='denied'?'blocked':'off');
@@ -254,6 +259,7 @@ function renderFeed(staff,keepPos){var root=staff?$('s_feed'):$('m_com'),sc=staf
  if(sc){if(first||near||keepPos==='bottom'){sc.scrollTop=sc.scrollHeight;$('pill').hidden=true}else{sc.scrollTop=top;if(fresh&&!$('m_com').hidden)$('pill').hidden=false}}}
 function bindFeed(root,staff){root.onclick=function(ev){var t=ev.target.closest('button');if(!t)return;
  if(t.hasAttribute('data-del')){if(t.getAttribute('data-confirm')!=='1'){t.setAttribute('data-confirm','1');t.textContent='Tap again to delete';return}api('delete-post',{id:t.getAttribute('data-del')}).then(function(){loadFeed(true)});return}
+ if(PV&&(t.hasAttribute('data-pick')||t.hasAttribute('data-p'))){sheet('Preview only','<p>Members tap here to react. It is switched off while you preview.</p>');return}
  if(t.hasAttribute('data-pick')){var id=t.getAttribute('data-pick'),pk=$('pk'+id);if(!pk.hidden){pk.hidden=true;return}pk.innerHTML=EMOJIS.map(function(e){return '<button data-p="'+id+'" data-e="'+e+'">'+e+'</button>'}).join('');pk.hidden=false;return}
  if(t.hasAttribute('data-p')&&!staff){var id2=+t.getAttribute('data-p'),e2=t.getAttribute('data-e'),p=POSTS.filter(function(x){return x.id===id2})[0];if(!p)return;
   if(p.mine){p.counts[p.mine]=Math.max(0,(p.counts[p.mine]||1)-1)}
@@ -301,9 +307,15 @@ $('ibtn').onclick=function(){if(dp){dp.prompt();return}
  else sheet('Add the app to your phone','<ol><li>Open this page in <b>Chrome</b>.</li><li>Tap the <b>menu</b> (three dots) at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li><li>Tap <b>Install</b>.</li></ol>')};
 $('rbtn').onclick=function(){sheet('What happens next','<p>I review every application myself.</p><p>I will update everyone on <b>6 January</b> about the next steps. You do not need to do anything else until then.</p><p>Applying does not guarantee selection. Questions? Open the <b>Chat</b> tab.</p>')};
 $('nwhy').onclick=function(){sheet('About alerts',OLDIOS?'<p>This iPhone runs iOS '+OLDIOS+'. App alerts need iOS 16.4 or newer, and Apple does not offer that update for this model.</p><p>You can still open the app any time to read new messages. Important updates also come by SMS.</p>':IOSD&&!(window.navigator.standalone)?'<p>On iPhone, alerts only work once the app is on your Home Screen. Add it first (see the Install card), then open it from the crown icon and turn alerts on here.</p>':'<p>This browser does not support app alerts. Try Chrome, or add the app to your home screen.</p>')};
+
+/* ---- two views: toggle on the login screen, member Me tab and Admin preview ---- */
+Array.prototype.forEach.call(document.querySelectorAll('[data-go]'),function(b){b.onclick=function(){var n=+b.getAttribute('data-go');lstep(n);if(n===3)$('pw').focus()}});
+$('mteam').onclick=function(){show('login');lstep(3);$('pw').focus()};
+$('pvgo').onclick=function(){PV=true;MODE='member';SEEN=null;POSTS=[];show('mapp');goTab('com');$('hello').textContent='Member preview';$('pvback').hidden=false;$('pvbar').hidden=false;$('mout').hidden=true;$('mteam').hidden=true;setComposer(true);loadFeed(false)};
+$('pvback').onclick=function(){PV=false;MODE='staff';SEEN=null;POSTS=[];$('pvback').hidden=true;$('pvbar').hidden=true;$('mout').hidden=false;$('mteam').hidden=false;location.hash='';show('sapp');loadFeed(true)};
 /* ---- start ---- */
-if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
-else if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';show('login');lstep(1)}}).catch(function(){show('login')})}
+if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j);else{SKEY='';ls('r','kb-agent-key-keep');ss('r','kb-agent-key');show('login');lstep(1)}}).catch(function(){show('login')})}
+else if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else{ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}}).catch(function(){enterMember(ls('g','kb-app-name'))})}
 else{show('login');lstep(1)}
 })();
 </script>
