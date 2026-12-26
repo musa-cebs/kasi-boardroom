@@ -91,6 +91,40 @@ module.exports = async (req, res) => {
   return res.status(200).json({ ok: true });
 };
 
+
+// SMS fallback. It fires only when ALL of these hold: the switch is on, WhatsApp reports this exact message as
+// undeliverable (codes below), the person has never had any SMS from us, we are under the daily cap, and the
+// message was sent in the last 3 days. Each person can be texted once, ever.
+const FALLBACK_CODES = [131026, 131049];
+const FALLBACK_DAILY_MAX = 30;
+const FALLBACK_TEXT = 'Hi, welcome to Kasi Boardroom! Get the app: https://kasi-boardroom.vercel.app/app/ and sign in with this number. - Lerato Sennelo';
+async function onUndelivered(waId, err) {
+  const msg = String(err ? ((err.code || '') + ' ' + (err.title || err.message || '')) : 'failed').slice(0, 300);
+  const row = await db.query(`UPDATE kb_wa_sent SET status = 'undelivered', error = $2 WHERE wa_id = $1 AND status = 'sent' RETURNING phone, sent_at`, [waId, msg]);
+  if (!row[0]) return; // not ours, or already handled (receipts can repeat)
+  const sw = await db.query(`SELECT value FROM kb_health WHERE key = 'sms-fallback'`);
+  if (sw[0] && sw[0].value !== '1') return; // switched off
+  if (!err || FALLBACK_CODES.indexOf(Number(err.code)) < 0) return;
+  if (Date.now() - new Date(row[0].sent_at).getTime() > 3 * 864e5) return;
+  const hook = process.env.BROADCAST_HOOK, k = process.env.BROADCAST_KEY;
+  if (!hook || !k) return;
+  const hash = crypto.createHash('sha256').update(FALLBACK_TEXT).digest('hex').slice(0, 24);
+  const phone = row[0].phone;
+  const other = await db.query(`SELECT 1 FROM kb_sms_sent WHERE phone = $1`, [phone]);
+  if (other.length) return; // already had an SMS from us
+  const cnt = await db.query(`SELECT count(*)::int AS n FROM kb_sms_sent WHERE msg_hash = $1 AND sent_at > now() - interval '24 hours'`, [hash]);
+  if (cnt[0].n >= FALLBACK_DAILY_MAX) { await db.query(`UPDATE kb_wa_sent SET error = error || ' | SMS fallback skipped: daily cap' WHERE phone = $1`, [phone]); return; }
+  const claim = await db.query(`INSERT INTO kb_sms_sent (phone, msg_hash) VALUES ($1, $2) ON CONFLICT DO NOTHING RETURNING phone`, [phone, hash]);
+  if (!claim[0]) return;
+  try {
+    const r = await fetch(hook, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: k, payload: JSON.stringify({ to: ['+' + phone], body: FALLBACK_TEXT }) }) });
+    if (!r.ok) throw new Error('hook ' + r.status);
+    await db.query(`UPDATE kb_wa_sent SET error = error || ' | SMS fallback sent' WHERE phone = $1`, [phone]);
+  } catch (e) {
+    await db.query(`DELETE FROM kb_sms_sent WHERE phone = $1 AND msg_hash = $2`, [phone, hash]);
+    console.error('sms fallback failed', e);
+  }
+}
 async function handleInbound(body) {
   if (!db.isConfigured()) return;
   {
@@ -102,7 +136,7 @@ async function handleInbound(body) {
       const st = sts[i];
       if (st && st.status === 'failed' && st.id) {
         const err = st.errors && st.errors[0];
-        try { await db.query(`UPDATE kb_wa_sent SET status = 'undelivered', error = $2 WHERE wa_id = $1 AND status = 'sent'`, [st.id, String(err ? ((err.code || '') + ' ' + (err.title || err.message || '')) : 'failed').slice(0, 300)]); } catch (e) { console.error('wa status save failed', e); }
+        try { await onUndelivered(st.id, err); } catch (e) { console.error('wa status save failed', e); }
       }
     }
     const message = value && value.messages && value.messages[0];

@@ -247,6 +247,12 @@ module.exports = async (req, res) => {
       const r = await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [n]);
       return res.status(200).json({ ok: true, cleared: r.length });
     }
+    if (action === 'sms-fallback') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      if (body.on === true || body.on === false) await db.query(`INSERT INTO kb_health (key, value) VALUES ('sms-fallback', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [body.on ? '1' : '0']);
+      const v = await db.query(`SELECT value FROM kb_health WHERE key = 'sms-fallback'`);
+      return res.status(200).json({ ok: true, on: !v[0] || v[0].value === '1' });
+    }
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       const cur = await waAutoGet();
