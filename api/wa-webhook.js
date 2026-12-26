@@ -96,6 +96,15 @@ async function handleInbound(body) {
   {
     const value = body.entry && body.entry[0] && body.entry[0].changes
       && body.entry[0].changes[0] && body.entry[0].changes[0].value;
+    // Delivery receipts: remember messages WhatsApp could not deliver (for example, the number is not on WhatsApp).
+    const sts = (value && value.statuses) || [];
+    for (let i = 0; i < sts.length; i++) {
+      const st = sts[i];
+      if (st && st.status === 'failed' && st.id) {
+        const err = st.errors && st.errors[0];
+        try { await db.query(`UPDATE kb_wa_sent SET status = 'undelivered', error = $2 WHERE wa_id = $1 AND status = 'sent'`, [st.id, String(err ? ((err.code || '') + ' ' + (err.title || err.message || '')) : 'failed').slice(0, 300)]); } catch (e) { console.error('wa status save failed', e); }
+      }
+    }
     const message = value && value.messages && value.messages[0];
     if (!message || !message.from) return;
 

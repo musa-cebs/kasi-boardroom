@@ -52,6 +52,7 @@ function smsParts(t) {
 const WA_TEMPLATE = 'kasi_registration_confirmed';
 const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
 const WA_SMS_CUTOFF = '2026-12-24T21:00:00Z';
+const WA_SMS_ERA_END = '2099-01-01T00:00:00Z'; // set to the moment registrations switch to WhatsApp
 function waFirst(name) {
   const f = String(name || '').trim().split(/\s+/)[0] || '';
   return /^[A-Za-z\u00C0-\u024F'’-]{2,30}$/.test(f) ? f : 'there';
@@ -118,13 +119,14 @@ async function waState(token, extraRaw) {
   (Array.isArray(extraRaw) ? extraRaw : []).slice(0, 10).forEach(function (raw) { const n = normPhone(raw); if (n.length >= 10 && n.length <= 15 && extras.indexOf(n) < 0) extras.push(n); });
   const wasSent = {}; sent.forEach(function (x) { if (x.status !== 'failed') wasSent[x.phone] = 1; });
   const failed = sent.filter(function (x) { return x.status === 'failed'; }).length;
+  const undelivered = sent.filter(function (x) { return x.status === 'undelivered'; }).length;
   const extraTodo = extras.filter(function (n) { return !wasSent[n]; });
   // People who registered after the registration SMS was switched back on (24 Dec, 21:00 UTC) already got the app link by SMS.
   const cutoff = Date.parse(WA_SMS_CUTOFF);
-  const afterCutoff = function (x) { const t = Date.parse(x.added); return !isNaN(t) && t >= cutoff; };
+  const afterCutoff = function (x) { const t = Date.parse(x.added); return !isNaN(t) && t >= cutoff && t < Date.parse(WA_SMS_ERA_END); };
   const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0 && !afterCutoff(x); }).sort(function (x, y) { return String(x.added).localeCompare(String(y.added)); }); // oldest registrations first
-  const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status = 'sent' AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
-  return { a, pending, extraTodo, failed, alreadySent: sent.filter(function (x) { return x.status !== 'failed'; }).length, today, remaining: Math.max(0, WA_DAILY - today) };
+  const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
+  return { a, pending, extraTodo, failed, undelivered, alreadySent: sent.filter(function (x) { return x.status !== 'failed'; }).length, today, remaining: Math.max(0, WA_DAILY - today) };
 }
 
 async function broadcastAudience(token, audience) {
@@ -153,6 +155,23 @@ async function postHook(to, body) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
+  if (req.query && req.query.action === 'wa-register') {
+    // Called by Make for each new application: send the WhatsApp welcome straight away.
+    const hs = process.env.WA_HOOK_SECRET || '';
+    if (!hs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + hs)) return res.status(401).json({ error: 'Not allowed.' });
+    try {
+      const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+      const n = normPhone(b.phone);
+      if (n.length < 10 || n.length > 15) return res.status(200).json({ ok: false, reason: 'bad number' });
+      if (!db.isConfigured() || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ok: false, reason: 'not connected' });
+      const prior = await db.query(`SELECT 1 FROM kb_wa_sent WHERE phone = $1 AND status <> 'failed' UNION ALL SELECT 1 FROM kb_sms_sent WHERE phone = $1`, [n]);
+      if (prior.length) return res.status(200).json({ ok: true, sent: false, reason: 'already messaged' });
+      const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
+      if (today >= WA_DAILY) return res.status(200).json({ ok: true, sent: false, reason: 'daily limit, the daily run will send it' });
+      const r = await waSendBatch([{ n, name: String(b.name || '') }]);
+      return res.status(200).json({ ok: !r.abort, sent: r.okN === 1, failed: r.failN, error: r.abort || undefined });
+    } catch (e) { return res.status(200).json({ ok: false, error: String(e.message || e).slice(0, 200) }); }
+  }
   if (req.query && req.query.action === 'wa-cron') {
     const cs = process.env.CRON_SECRET || '';
     if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
@@ -241,7 +260,7 @@ module.exports = async (req, res) => {
       if (!token) return res.status(503).json({ error: 'Registrations are not connected.' });
       const st = await waState(token, body.extra);
       const plan = Math.min(st.pending.length + st.extraTodo.length, st.remaining);
-      const summary = { ok: true, template: WA_TEMPLATE, registered: st.a.list.length, alreadySent: st.alreadySent, failed: st.failed, pending: st.pending.length, sentToday: st.today, dailyLimit: WA_DAILY, remainingToday: st.remaining, plan, skippedStop: st.a.skippedStop };
+      const summary = { ok: true, template: WA_TEMPLATE, registered: st.a.list.length, alreadySent: st.alreadySent, failed: st.failed, undelivered: st.undelivered, pending: st.pending.length, sentToday: st.today, dailyLimit: WA_DAILY, remainingToday: st.remaining, plan, skippedStop: st.a.skippedStop };
       if (action === 'wa-status') { summary.auto = await waAutoGet(); return res.status(200).json(summary); }
       const planned = parseInt(body.plan, 10), already = parseInt(body.already, 10) || 0;
       if (!planned || Number(body.confirm) !== planned || planned > WA_DAILY) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
