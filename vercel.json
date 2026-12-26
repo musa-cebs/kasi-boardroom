@@ -35,5 +35,15 @@
     "api/chats.js": {
       "maxDuration": 60
     }
-  }
+  },
+  "crons": [
+    {
+      "path": "/api/chats?action=wa-cron",
+      "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/chats?action=wa-cron",
+      "schedule": "0 10 * * *"
+    }
+  ]
 }

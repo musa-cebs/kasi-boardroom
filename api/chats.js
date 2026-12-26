@@ -51,6 +51,7 @@ function smsParts(t) {
 // ---- WhatsApp template send (first message with the app link), sent by Lerato from the WhatsApp page ----
 const WA_TEMPLATE = 'kasi_registration_confirmed';
 const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
+const WA_SMS_CUTOFF = '2026-12-24T21:00:00Z';
 function waFirst(name) {
   const f = String(name || '').trim().split(/\s+/)[0] || '';
   return /^[A-Za-z\u00C0-\u024F'’-]{2,30}$/.test(f) ? f : 'there';
@@ -65,6 +66,48 @@ async function sendTemplate(to, first) {
   if (!r.ok) return { ok: false, code: j.error && j.error.code, error: (j.error && (j.error.error_data && j.error.error_data.details || j.error.message)) || ('HTTP ' + r.status) };
   return { ok: true, id: j.messages && j.messages[0] && j.messages[0].id };
 }
+async function waSendBatch(batch) {
+  let okN = 0, failN = 0, abort = '';
+  for (let i = 0; i < batch.length && !abort; i += 8) {
+    await Promise.all(batch.slice(i, i + 8).map(async function (p) {
+      const claim = await db.query(`INSERT INTO kb_wa_sent (phone, template, status) VALUES ($1, $2, 'sending') ON CONFLICT (phone) DO UPDATE SET status = 'sending', sent_at = now() WHERE kb_wa_sent.status = 'failed' RETURNING 1`, [p.n, WA_TEMPLATE]);
+      if (!claim.length) return; // someone else already claimed this person
+      const r = await sendTemplate(p.n, waFirst(p.name));
+      if (r.ok) {
+        okN++;
+        await db.query(`UPDATE kb_wa_sent SET status = 'sent', wa_id = $2, sent_at = now() WHERE phone = $1`, [p.n, r.id || null]);
+      } else if (r.code === 132001 || r.code === 132000 || r.code === 190 || r.code === 100) {
+        abort = r.error; await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1`, [p.n]);
+      } else { failN++; await db.query(`UPDATE kb_wa_sent SET status = 'failed', error = $2 WHERE phone = $1`, [p.n, String(r.error).slice(0, 300)]); }
+    }));
+  }
+  return { okN, failN, abort };
+}
+async function waAutoGet() {
+  const r = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-auto'`);
+  try { return r[0] ? JSON.parse(r[0].value) : { on: false }; } catch (e) { return { on: false }; }
+}
+async function waAutoSave(o) {
+  await db.query(`INSERT INTO kb_health (key, value) VALUES ('wa-auto', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify(o)]);
+}
+// Daily automatic send: only when switched on, up to the daily limit, oldest registrations first.
+async function waRunDaily(token, budgetMs) {
+  const auto = await waAutoGet();
+  if (!auto.on) return { ran: false, reason: 'automatic sending is off' };
+  const t0 = Date.now(); let sent = 0, failed = 0, error = '';
+  for (;;) {
+    const st = await waState(token, []);
+    const take = Math.min(40, st.remaining, st.pending.length);
+    if (take <= 0) {
+      if (!st.pending.length) { auto.on = false; auto.finishedAt = new Date().toISOString(); await waAutoSave(auto); }
+      return { ran: true, sent, failed, left: st.pending.length, finished: !st.pending.length };
+    }
+    if (Date.now() - t0 > budgetMs) return { ran: true, sent, failed, left: st.pending.length, timeBudget: true };
+    const r = await waSendBatch(st.pending.slice(0, take));
+    sent += r.okN; failed += r.failN;
+    if (r.abort) { auto.on = false; auto.stoppedBy = 'Meta error: ' + r.abort; await waAutoSave(auto); return { ran: true, sent, failed, error: r.abort }; }
+  }
+}
 async function waState(token, extraRaw) {
   const a = await broadcastAudience(token, 'all');
   const sent = await db.query(`SELECT phone, status FROM kb_wa_sent WHERE template = $1`, [WA_TEMPLATE]);
@@ -76,7 +119,10 @@ async function waState(token, extraRaw) {
   const wasSent = {}; sent.forEach(function (x) { if (x.status !== 'failed') wasSent[x.phone] = 1; });
   const failed = sent.filter(function (x) { return x.status === 'failed'; }).length;
   const extraTodo = extras.filter(function (n) { return !wasSent[n]; });
-  const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0; });
+  // People who registered after the registration SMS was switched back on (24 Dec, 21:00 UTC) already got the app link by SMS.
+  const cutoff = Date.parse(WA_SMS_CUTOFF);
+  const afterCutoff = function (x) { const t = Date.parse(x.added); return !isNaN(t) && t >= cutoff; };
+  const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0 && !afterCutoff(x); });
   const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status = 'sent' AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
   return { a, pending, extraTodo, failed, alreadySent: sent.filter(function (x) { return x.status !== 'failed'; }).length, today, remaining: Math.max(0, WA_DAILY - today) };
 }
@@ -107,6 +153,12 @@ async function postHook(to, body) {
 module.exports = async (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex');
+  if (req.query && req.query.action === 'wa-cron') {
+    const cs = process.env.CRON_SECRET || '';
+    if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
+    if (!db.isConfigured() || !process.env.GHL_TOKEN || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ran: false, reason: 'not connected' });
+    try { return res.status(200).json(await waRunDaily(process.env.GHL_TOKEN, 45000)); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
+  }
   const key = process.env.AGENT_KEY;
   if (!key) return res.status(503).json({ error: 'AGENT_KEY is not set on this project.' });
   const sent = req.headers['x-agent-key'] || '';
@@ -169,6 +221,13 @@ module.exports = async (req, res) => {
     }
 
 
+    if (action === 'wa-auto') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const cur = await waAutoGet();
+      if (body.on === true) await waAutoSave({ on: true, since: new Date().toISOString(), by: me || 'Admin' });
+      else if (body.on === false) await waAutoSave({ on: false, stoppedBy: me || 'Admin', stoppedAt: new Date().toISOString() });
+      return res.status(200).json({ ok: true, auto: await waAutoGet(), before: cur });
+    }
     if (action === 'wa-status' || action === 'wa-test' || action === 'wa-send') {
       if (!process.env.WHATSAPP_ACCESS_TOKEN || !process.env.WHATSAPP_PHONE_NUMBER_ID) return res.status(503).json({ error: 'WhatsApp is not connected.' });
       if (action === 'wa-test') {
@@ -183,27 +242,14 @@ module.exports = async (req, res) => {
       const st = await waState(token, body.extra);
       const plan = Math.min(st.pending.length + st.extraTodo.length, st.remaining);
       const summary = { ok: true, template: WA_TEMPLATE, registered: st.a.list.length, alreadySent: st.alreadySent, failed: st.failed, pending: st.pending.length, sentToday: st.today, dailyLimit: WA_DAILY, remainingToday: st.remaining, plan, skippedStop: st.a.skippedStop };
-      if (action === 'wa-status') return res.status(200).json(summary);
+      if (action === 'wa-status') { summary.auto = await waAutoGet(); return res.status(200).json(summary); }
       const planned = parseInt(body.plan, 10), already = parseInt(body.already, 10) || 0;
       if (!planned || Number(body.confirm) !== planned || planned > WA_DAILY) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
       const take = Math.min(40, planned - already, st.remaining, st.pending.length + st.extraTodo.length);
       if (take <= 0) return res.status(200).json(Object.assign(summary, { batch: 0, finished: true }));
       const named = {}; (Array.isArray(body.extra) ? body.extra : []).forEach(function (r) { named[normPhone(r)] = String((body.extraNames && body.extraNames[r]) || ''); });
       const batch = st.extraTodo.map(function (n) { return { n, name: named[n] || '' }; }).concat(st.pending).slice(0, take);
-      let okN = 0, failN = 0, abort = '';
-      for (let i = 0; i < batch.length && !abort; i += 8) {
-        await Promise.all(batch.slice(i, i + 8).map(async function (p) {
-          const claim = await db.query(`INSERT INTO kb_wa_sent (phone, template, status) VALUES ($1, $2, 'sending') ON CONFLICT (phone) DO UPDATE SET status = 'sending', sent_at = now() WHERE kb_wa_sent.status = 'failed' RETURNING 1`, [p.n, WA_TEMPLATE]);
-          if (!claim.length) return; // someone else already claimed this person
-          const r = await sendTemplate(p.n, waFirst(p.name));
-          if (r.ok) {
-            okN++;
-            await db.query(`UPDATE kb_wa_sent SET status = 'sent', wa_id = $2, sent_at = now() WHERE phone = $1`, [p.n, r.id || null]);
-          } else if (r.code === 132001 || r.code === 132000 || r.code === 190 || r.code === 100) {
-            abort = r.error; await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1`, [p.n]);
-          } else { failN++; await db.query(`UPDATE kb_wa_sent SET status = 'failed', error = $2 WHERE phone = $1`, [p.n, String(r.error).slice(0, 300)]); }
-        }));
-      }
+      const { okN, failN, abort } = await waSendBatch(batch);
       if (abort) return res.status(502).json({ error: 'Stopped: ' + abort, sent: okN });
       return res.status(200).json(Object.assign(summary, { batch: take, sent: okN, failedNow: failN, finished: already + take >= planned }));
     }

@@ -52,6 +52,9 @@ html,body{height:100%}body{background:radial-gradient(circle at 20% 0,#14100a,#0
 </div>
 
 <div id="app" hidden>
+<div class="card" id="autocard" style="margin-top:14px"><h2 style="margin-top:0">Automatic daily sending</h2>
+<p class="muted small" id="autotxt">Checking...</p>
+<p><button class="btn" id="autobtn" type="button" style="width:100%" disabled>...</button></p></div>
   <p style="margin:0"><a href="/app/" style="color:var(--green);font-weight:600;text-decoration:none;display:inline-block;padding:8px 0">&larr; Back to app</a></p>
   <div class="row" style="margin:4px 0 8px"><a class="btn ghost" href="/team/broadcast/" style="flex:1;text-decoration:none">SMS</a><a class="btn" href="/team/whatsapp/" style="flex:1;text-decoration:none">WhatsApp</a></div>
   <h1>Send the app link on WhatsApp</h1>
@@ -102,7 +105,10 @@ var $=function(i){return document.getElementById(i)};
 var KEY='';try{KEY=sessionStorage.getItem('kb-agent-key')||''}catch(e){}
 function api(action,body){return fetch('/api/chats?action='+action,{method:'POST',headers:{'Content-Type':'application/json','x-agent-key':KEY,'x-agent-name':'Lerato'},body:JSON.stringify(body||{})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})}).catch(function(){return{ok:false,status:0,j:{error:'No connection.'}}})}
 function show(id,t){var e=$(id);e.textContent=t||'';e.hidden=!t}
-function enter(){document.querySelector('.snav').hidden=false;$('gate').hidden=true;$('app').hidden=false}
+function enter(){document.querySelector('.snav').hidden=false;$('gate').hidden=true;$('app').hidden=false;autoLoad()}
+function autoLoad(){api('wa-status').then(function(r){if(!r.ok)return;var a=r.j.auto||{};var on=!!a.on;$('autotxt').textContent=on?'ON. Every day at 11:00 (South African time) up to '+r.j.dailyLimit+' of the oldest people who have not had the message are sent it, until everyone is covered. Left to send: '+r.j.pending+'.':'OFF. Nothing is sent automatically. '+(a.stoppedBy?'('+a.stoppedBy+') ':'')+'People left to send: '+r.j.pending+'.';$('autobtn').textContent=on?'Stop automatic sending':'Start automatic sending (11:00 daily)';$('autobtn').dataset.on=on?'1':'';$('autobtn').disabled=false})}
+$('autobtn').onclick=function(){var on=!$('autobtn').dataset.on;$('autobtn').disabled=true;api('wa-auto',{on:on}).then(function(){autoLoad()})};
+
 $('go').onclick=function(){KEY=$('pw').value;show('gerr','');api('wa-status').then(function(r){if(r.status===401||r.status===403){KEY='';show('gerr','That password is not right.');return}try{sessionStorage.setItem('kb-agent-key',KEY)}catch(e){}enter()})};
 $('pw').addEventListener('keydown',function(e){if(e.key==='Enter')$('go').click()});
 if(KEY)api('wa-status').then(function(r){if(r.ok)enter();else KEY=''});
