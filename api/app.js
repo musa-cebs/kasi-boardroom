@@ -277,6 +277,12 @@ module.exports = async (req, res) => {
       if (await communityOn()) { try { pushed = await notifyAll('Lerato Sennelo', text); } catch (e) { console.error('push', e && e.message); } }
       return res.status(200).json({ ok: true, notified: pushed.sent });
     }
+    if (action === 'edit-post') {
+      const text = String(body.body || '').replace(/\r/g, '').trim();
+      if (!text || text.length > 2000) return res.status(400).json({ error: 'Text must be 1 to 2000 characters.' });
+      const r = await db.query(`UPDATE kb_posts SET body = $2 WHERE id = $1 RETURNING id`, [parseInt(body.id, 10) || 0, text]);
+      return res.status(200).json({ ok: !!r[0] });
+    }
     if (action === 'delete-post') {
       await db.query(`DELETE FROM kb_posts WHERE id = $1`, [parseInt(body.id, 10) || 0]);
       return res.status(200).json({ ok: true });
