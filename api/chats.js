@@ -232,7 +232,7 @@ module.exports = async (req, res) => {
       if (limit) { a.list.sort(function (x, y) { return String(x.added).localeCompare(String(y.added)); }); a.list = a.list.slice(0, limit); }
       (Array.isArray(body.extra) ? body.extra : []).slice(0, 10).forEach(function (raw) {
         const n = normPhone(raw);
-        if (n.length >= 10 && n.length <= 15 && !already[n] && !a.list.some(function (x) { return x.n === n; })) a.list.push({ n, name: 'Extra', added: '' });
+        if (n.length >= 10 && n.length <= 15 && (body.forceExtra || !already[n]) && !a.list.some(function (x) { return x.n === n; })) a.list.push({ n, name: 'Extra', added: '' });
       });
       const aud = limit ? aud0 + '-first-' + limit : aud0;
       const sa = a.list.filter(function (x) { return x.n.indexOf('27') === 0; }).length;
