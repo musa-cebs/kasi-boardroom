@@ -273,6 +273,7 @@ module.exports = async (req, res) => {
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       const cur = await waAutoGet();
+      if (body.probeNext === true) await db.query(`INSERT INTO kb_health (key, value) VALUES ('wa-cooldown', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [new Date(Date.now() - 1000).toISOString()]);
       if (body.on === true) await waAutoSave({ on: true, since: new Date().toISOString(), by: me || 'Admin' });
       else if (body.on === false) await waAutoSave({ on: false, stoppedBy: me || 'Admin', stoppedAt: new Date().toISOString() });
       return res.status(200).json({ ok: true, auto: await waAutoGet(), before: cur });
