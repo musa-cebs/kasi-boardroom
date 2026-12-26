@@ -35,6 +35,18 @@ async function flag(key, dflt) {
   return r[0] ? r[0].value === '1' : dflt;
 }
 async function repliesOn() { return flag('replies-enabled', false); }
+// Tidy free-text names and towns before they are shown to other members.
+const JUNK = /^(name|first ?name|surname|test|testing|none|null|na|n\/a|n a|unknown|town|city|area|my name|-+|\.+)$/i;
+function cleanName(v) {
+  const w = String(v || '').trim().split(/\s+/)[0].replace(/[^A-Za-z\u00C0-\u024F'’-]/g, '');
+  return w.length < 2 || w.length > 24 || JUNK.test(w) ? '' : w;
+}
+function cleanTown(v) {
+  let t = String(v || '').replace(/[^A-Za-z\u00C0-\u024F'’ .-]/g, ' ').replace(/\s+/g, ' ').trim();
+  t = t.replace(/^(i['’]?\s?m|i am|im|we are|staying|living|based|stay|live)\s+/i, '').replace(/^(in|at|from|near|around|stay in|live in)\s+/i, '').trim();
+  if (t.length < 2 || t.length > 30 || JUNK.test(t)) return '';
+  return t;
+}
 async function notifyPhone(tail, title, text) {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
   const wp = require('web-push');
@@ -155,7 +167,7 @@ module.exports = async (req, res) => {
       const cnt = (await db.query(`SELECT count(*)::int AS n, coalesce(max(id), 0)::int AS maxid FROM kb_joined`))[0];
       const recent = await db.query(`SELECT id, phone, name, town, joined_at FROM kb_joined WHERE fresh ORDER BY id DESC LIMIT 8`);
       const team = staff === 'owner';
-      return res.status(200).json({ ok: true, team, count: cnt.n, maxId: cnt.maxid, recent: recent.map(function (x) { const o = { id: x.id, name: x.name || '', town: x.town || '', at: x.joined_at }; if (team) o.phone = '0' + x.phone; return o; }) });
+      return res.status(200).json({ ok: true, team, count: cnt.n, maxId: cnt.maxid, recent: recent.map(function (x) { const o = { id: x.id, name: cleanName(x.name), town: cleanTown(x.town), at: x.joined_at }; if (team) o.phone = '0' + x.phone; return o; }) });
     }
     if (action === 'team-push-subscribe' || action === 'team-push-status') {
       if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
