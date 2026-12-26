@@ -95,17 +95,27 @@ async function waAutoSave(o) {
 async function waRunDaily(token, budgetMs) {
   const auto = await waAutoGet();
   if (!auto.on) return { ran: false, reason: 'automatic sending is off' };
+  const cd = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
+  if (cd[0] && Date.parse(cd[0].value) > Date.now()) return { ran: false, reason: 'paused after a WhatsApp rate limit, until ' + cd[0].value };
+  let probe = !!cd[0]; // recently rate limited: try a few first and check they are accepted
   const t0 = Date.now(); let sent = 0, failed = 0, error = '';
   for (;;) {
     const st = await waState(token, []);
-    const take = Math.min(40, st.remaining, st.pending.length);
+    const take = Math.min(probe ? 5 : 40, st.remaining, st.pending.length);
     if (take <= 0) {
       if (!st.pending.length) { auto.on = false; auto.finishedAt = new Date().toISOString(); await waAutoSave(auto); }
       return { ran: true, sent, failed, left: st.pending.length, finished: !st.pending.length };
     }
     if (Date.now() - t0 > budgetMs) return { ran: true, sent, failed, left: st.pending.length, timeBudget: true };
-    const r = await waSendBatch(st.pending.slice(0, take));
+    const grp = st.pending.slice(0, take);
+    const r = await waSendBatch(grp);
     sent += r.okN; failed += r.failN;
+    if (probe && !r.abort) {
+      await new Promise(function (ok) { setTimeout(ok, 20000); });
+      const bad = await db.query(`SELECT 1 FROM kb_wa_sent WHERE phone = ANY($1) AND status = 'failed' AND error LIKE '131048%'`, [grp.map(function (x) { return x.n; })]);
+      if (bad.length) return { ran: true, sent, failed, left: st.pending.length - sent, stillLimited: true };
+      probe = false; await db.query(`DELETE FROM kb_health WHERE key = 'wa-cooldown'`);
+    }
     if (r.abort) { auto.on = false; auto.stoppedBy = 'Meta error: ' + r.abort; await waAutoSave(auto); return { ran: true, sent, failed, error: r.abort }; }
   }
 }
@@ -166,6 +176,8 @@ module.exports = async (req, res) => {
       if (!db.isConfigured() || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ok: false, reason: 'not connected' });
       const prior = await db.query(`SELECT 1 FROM kb_wa_sent WHERE phone = $1 AND status <> 'failed' UNION ALL SELECT 1 FROM kb_sms_sent WHERE phone = $1`, [n]);
       if (prior.length) return res.status(200).json({ ok: true, sent: false, reason: 'already messaged' });
+      const cdw = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
+      if (cdw[0] && Date.parse(cdw[0].value) > Date.now()) return res.status(200).json({ ok: true, sent: false, reason: 'paused after a WhatsApp rate limit, the daily run will send it' });
       const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
       if (today >= WA_DAILY) return res.status(200).json({ ok: true, sent: false, reason: 'daily limit, the daily run will send it' });
       const r = await waSendBatch([{ n, name: String(b.name || '') }]);
