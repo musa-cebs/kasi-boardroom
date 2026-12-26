@@ -52,7 +52,7 @@ function smsParts(t) {
 const WA_TEMPLATE = 'kasi_registration_confirmed';
 const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
 const WA_SMS_CUTOFF = '2026-12-24T21:00:00Z';
-const WA_SMS_ERA_END = '2099-01-01T00:00:00Z'; // set to the moment registrations switch to WhatsApp
+const WA_SMS_ERA_END = '2026-12-26T10:21:00Z'; // set to the moment registrations switch to WhatsApp
 function waFirst(name) {
   const f = String(name || '').trim().split(/\s+/)[0] || '';
   return /^[A-Za-z\u00C0-\u024F'’-]{2,30}$/.test(f) ? f : 'there';
