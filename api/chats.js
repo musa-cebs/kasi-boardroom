@@ -92,17 +92,21 @@ async function waAutoSave(o) {
   await db.query(`INSERT INTO kb_health (key, value) VALUES ('wa-auto', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [JSON.stringify(o)]);
 }
 // Daily automatic send: only when switched on, up to the daily limit, oldest registrations first.
-async function waRunDaily(token, budgetMs) {
+async function waRunDaily(token, budgetMs, maxSend) {
   const auto = await waAutoGet();
   if (!auto.on) return { ran: false, reason: 'automatic sending is off' };
+  const sastHour = (new Date().getUTCHours() + 2) % 24;
+  if (sastHour < 8 || sastHour > 17) return { ran: false, reason: 'outside sending hours (08:00 to 18:00 South African time)' };
+  maxSend = Math.max(1, Math.min(250, maxSend || 15));
   const cd = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
   if (cd[0] && Date.parse(cd[0].value) > Date.now()) return { ran: false, reason: 'paused after a WhatsApp rate limit, until ' + cd[0].value };
   let probe = !!cd[0]; // recently rate limited: try a few first and check they are accepted
   const t0 = Date.now(); let sent = 0, failed = 0, error = '';
   for (;;) {
     const st = await waState(token, []);
-    const take = Math.min(probe ? 5 : 40, st.remaining, st.pending.length);
+    const take = Math.min(probe ? 5 : 40, st.remaining, st.pending.length, maxSend - sent);
     if (take <= 0) {
+      if (sent >= maxSend && st.pending.length && st.remaining > 0) return { ran: true, sent, failed, left: st.pending.length };
       if (!st.pending.length) { auto.on = false; auto.finishedAt = new Date().toISOString(); await waAutoSave(auto); }
       return { ran: true, sent, failed, left: st.pending.length, finished: !st.pending.length };
     }
@@ -188,7 +192,7 @@ module.exports = async (req, res) => {
     const cs = process.env.CRON_SECRET || '';
     if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
     if (!db.isConfigured() || !process.env.GHL_TOKEN || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ran: false, reason: 'not connected' });
-    try { return res.status(200).json(await waRunDaily(process.env.GHL_TOKEN, 45000)); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
+    try { return res.status(200).json(await waRunDaily(process.env.GHL_TOKEN, 45000, parseInt(req.query.max, 10) || 15)); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
   }
   const key = process.env.AGENT_KEY;
   if (!key) return res.status(503).json({ error: 'AGENT_KEY is not set on this project.' });
