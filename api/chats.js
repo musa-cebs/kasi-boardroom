@@ -240,6 +240,13 @@ module.exports = async (req, res) => {
     }
 
 
+    if (action === 'wa-reset-test') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const n = normPhone(body.phone);
+      if (n.length < 10) return res.status(400).json({ error: 'Enter a number.' });
+      const r = await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [n]);
+      return res.status(200).json({ ok: true, cleared: r.length });
+    }
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       const cur = await waAutoGet();
