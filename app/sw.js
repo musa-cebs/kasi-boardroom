@@ -1,5 +1,5 @@
 // Minimal service worker: lets the app install and open instantly. Data always comes live from the server.
-const V = 'kb-app-v4', FONTS = 'kb-fonts-v1';
+const V = 'kb-app-v5', FONTS = 'kb-fonts-v1';
 const SHELL = ['/app/', '/app/icon-192.png', '/tour/logo.jpg'];
 self.addEventListener('install', function (e) { e.waitUntil(caches.open(V).then(function (c) { return c.addAll(SHELL); }).then(function () { return self.skipWaiting(); })); });
 self.addEventListener('activate', function (e) { e.waitUntil(caches.keys().then(function (ks) { return Promise.all(ks.filter(function (k) { return k !== V && k !== FONTS; }).map(function (k) { return caches.delete(k); })); }).then(function () { return self.clients.claim(); })); });

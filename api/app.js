@@ -126,12 +126,21 @@ module.exports = async (req, res) => {
       try { const c = await getContacts(token, 60 * 1000); const h = c.people.find(function (p) { return normPhone(p.phone).slice(-9) === tail; }); name = h ? String(h.name || '').split(' ')[0] : ''; } catch (e) { /* optional */ }
       const t = crypto.randomBytes(32).toString('hex');
       await db.query(`INSERT INTO kb_sessions (token_hash, phone, name) VALUES ($1, $2, $3)`, [sha(t), tail, name]);
-      return res.status(200).json({ ok: true, token: t, name });
+      let town = '';
+      try { const c2 = await getContacts(token, 60 * 1000); const h2 = c2.people.find(function (p) { return normPhone(p.phone).slice(-9) === tail; }); town = h2 ? String(h2.town || '').trim() : ''; } catch (e) { /* optional */ }
+      const ins = await db.query(`INSERT INTO kb_joined (phone, name, town) VALUES ($1, $2, $3) ON CONFLICT (phone) DO NOTHING RETURNING id`, [tail, name, town]);
+      return res.status(200).json({ ok: true, token: t, name, first: !!ins[0], joinedId: ins[0] ? ins[0].id : 0 });
     }
 
     const staff = staffRole(req);
     const m = staff ? null : await member(req);
     if (!staff && !m) return res.status(401).json({ error: 'signed-out' });
+
+    if (action === 'joined') {
+      const cnt = (await db.query(`SELECT count(*)::int AS n, coalesce(max(id), 0)::int AS maxid FROM kb_joined`))[0];
+      const recent = await db.query(`SELECT id, name, town, joined_at FROM kb_joined WHERE fresh ORDER BY id DESC LIMIT 8`);
+      return res.status(200).json({ ok: true, count: cnt.n, maxId: cnt.maxid, recent: recent.map(function (x) { return { id: x.id, name: x.name || '', town: x.town || '', at: x.joined_at }; }) });
+    }
 
     if (action === 'me') return res.status(200).json({ ok: true, name: m ? m.name : 'Team', role: staff || 'member', community: await communityOn(), replies: await repliesOn(), pushKey: process.env.VAPID_PUBLIC_KEY || '' });
 

@@ -105,6 +105,14 @@ textarea.in{min-height:110px;resize:vertical}
 #cdot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#e5604f;margin:-14px 0 0 -4px;vertical-align:top}#cdot[hidden]{display:none}
 .qr{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 14px}.qr button{min-height:44px;padding:8px 14px;border-radius:22px;border:1px solid #4a3510;background:var(--panel2);color:var(--gold2);font:600 14px var(--body,inherit)}.qr button:active{transform:scale(.96)}
 .del{background:none;border:0;color:var(--red);cursor:pointer;min-height:36px;padding:0 6px;font-size:13px}
+
+#jbar{margin:10px 12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:14px;background:var(--panel2)}
+#jbar b{color:var(--gold2);font-size:1.15em;font-variant-numeric:tabular-nums}
+#jbar small{display:block;margin-top:4px;color:var(--muted)}
+#cel{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:60;max-width:92vw;padding:14px 20px;border-radius:16px;background:linear-gradient(135deg,var(--gold),var(--gold2));color:var(--dark);font-weight:700;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.5);transition:transform .45s cubic-bezier(.2,1.4,.4,1)}
+#cel.on{transform:translate(-50%,0)}
+#confetti{position:fixed;inset:0;z-index:59;pointer-events:none}
+@media (prefers-reduced-motion:reduce){#cel{transition:none}}
 </style>
 </head>
 <body>
@@ -148,6 +156,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="hello"></small></div><span class="sp"></span><button class="lnk" id="pvback" type="button" hidden>Back to Admin</button></div>
  <div class="banner" id="pvbar" hidden style="margin:0;border-radius:0">Preview. This is what members see. Reactions and replies are switched off here.</div>
  <div class="scroll" id="mscroll">
+  <div id="jbar" hidden role="status" aria-live="polite"></div>
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
@@ -172,6 +181,7 @@ textarea.in{min-height:110px;resize:vertical}
 <div id="sapp" class="view" hidden>
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="srole"></small></div><span class="sp"></span><button class="lnk" id="sout" type="button">Sign out</button></div>
  <div class="scroll">
+  <div id="jbar2" class="card" hidden role="status"></div>
   <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
   <button class="tile" id="pvgo" type="button" style="width:100%;text-align:left"><span>&#128241;</span><div>See what members see<small>Preview the member app (read only)</small></div></button>
   <div class="card" id="comcard"><h3>Community</h3>
@@ -185,6 +195,7 @@ textarea.in{min-height:110px;resize:vertical}
  <nav class="snav" aria-label="Team"><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/" class="on"><span>&#127968;</span>Hub</a></nav>
 </div>
 
+<div id="cel" role="status" aria-live="polite"></div><canvas id="confetti" hidden></canvas>
 <div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div>
 <script>
 (function(){
@@ -208,7 +219,7 @@ if('serviceWorker' in navigator)navigator.serviceWorker.register('/app/sw.js',{s
 var PHONE='';
 $('b1').onclick=function(){var v=$('ph').value.trim();$('e1').textContent='';if(v.replace(/\D/g,'').length<9)return $('e1').textContent='Enter your full WhatsApp number.';$('b1').disabled=true;MODE='member';
  api('otp-request',{phone:v}).then(function(r){$('b1').disabled=false;if(r.status===404)return $('e1').innerHTML='We could not find that number. Register first at <a href="/" style="color:var(--gold2)">kasi-boardroom.vercel.app</a>.';if(!r.ok)return $('e1').textContent=r.j.error||'Could not send the code.';PHONE=v;cool();$('sent').textContent='We sent a 6-digit code by SMS to '+v+'.';lstep(2);$('cd').value='';$('cd').focus()}).catch(function(){$('b1').disabled=false;$('e1').textContent='No connection. Try again.'})};
-$('b2').onclick=function(){$('e2').textContent='';$('b2').disabled=true;api('otp-verify',{phone:PHONE,code:$('cd').value}).then(function(r){$('b2').disabled=false;if(!r.ok)return $('e2').textContent=r.j.error||'Could not check the code.';TOKEN=r.j.token;ls('s','kb-app-token',TOKEN);ls('s','kb-app-name',r.j.name||'');enterMember(r.j.name)}).catch(function(){$('b2').disabled=false;$('e2').textContent='No connection. Try again.'})};
+$('b2').onclick=function(){$('e2').textContent='';$('b2').disabled=true;api('otp-verify',{phone:PHONE,code:$('cd').value}).then(function(r){$('b2').disabled=false;if(!r.ok)return $('e2').textContent=r.j.error||'Could not check the code.';TOKEN=r.j.token;if(r.j.first)ls('s','kb-lastj',String(r.j.joinedId-1));ls('s','kb-app-token',TOKEN);ls('s','kb-app-name',r.j.name||'');enterMember(r.j.name)}).catch(function(){$('b2').disabled=false;$('e2').textContent='No connection. Try again.'})};
 $('cd').addEventListener('input',function(){if(this.value.replace(/\D/g,'').length===6)$('b2').click()});
 $('back').onclick=function(){lstep(1)};
 $('tsw').onclick=function(){lstep(3);$('pw').focus()};$('mem').onclick=function(){lstep(1)};
@@ -220,7 +231,7 @@ $('sout').onclick=function(){ls('r','kb-agent-key-keep');ss('r','kb-agent-key');
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
-function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false)}
+function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false);loadJoined()}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
 $('rs').onclick=function(){if(PV){sheet('Preview only','<p>Members can reply here when you switch replies on in Admin. It is switched off while you preview.</p>');return}var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
@@ -280,7 +291,7 @@ function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent
  if(info.role!=='owner'){$('rrow').hidden=true}
  $('rwb').onclick=function(){var next=$('rwb').textContent!=='On';api('replies-toggle',{enabled:next}).then(function(r){if(r.ok){setRw(r.j.enabled);loadFeed(true)}})};
  $('npb').onclick=function(){$('e4').textContent='';$('e4').style.color='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';$('e4').style.color='var(--ok)';$('e4').textContent='Posted. '+(r.j.notified?r.j.notified+' phones notified.':'No phones were subscribed to notifications yet.');loadFeed(true)})};
- loadFeed(true)}
+ loadFeed(true);loadJoined()}
 
 /* ---- polish: resend, install card, offline, foreground refresh, keyboard fit, updates ---- */
 var cdT=null;function cool(){var n=30,b=$('resend');b.disabled=true;clearInterval(cdT);b.textContent='Resend code in '+n+'s';cdT=setInterval(function(){n--;if(n<=0){clearInterval(cdT);b.disabled=false;b.textContent='Resend code'}else b.textContent='Resend code in '+n+'s'},1000)}
@@ -340,6 +351,14 @@ if(SKEY){MODE='staff';api('staff-login').then(function(r){if(r.ok)enterStaff(r.j
 else if(TOKEN){MODE='member';api('me').then(function(r){if(r.ok&&r.j.role==='member')enterMember(r.j.name);else if(r.status===401){ls('r','kb-app-token');TOKEN='';show('login');lstep(1)}else enterMember(ls('g','kb-app-name'))}).catch(function(){enterMember(ls('g','kb-app-name'))})}
 else{show('login');lstep(1)}
 })();
+
+/* Community counter and welcome celebration */
+var CELQ=[],CELBUSY=false;
+function celName(x){var n=String(x.name||'').trim(),t=String(x.town||'').trim();return (n||'A new member')+(t?' from '+t:'')}
+function confetti(){if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)return;var c=$('confetti');c.hidden=false;c.width=innerWidth;c.height=innerHeight;var g=c.getContext('2d'),cols=['#e0a826','#f7dc7a','#7fd49a','#e5604f','#f6efdc'],P=[],i;for(i=0;i<90;i++)P.push({x:innerWidth/2+(Math.random()-.5)*120,y:-10,vx:(Math.random()-.5)*7,vy:Math.random()*3+2,s:Math.random()*7+4,r:Math.random()*6,c:cols[i%5]});var t0=Date.now();(function f(){g.clearRect(0,0,c.width,c.height);P.forEach(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.06;p.r+=.2;g.save();g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;g.fillRect(-p.s/2,-p.s/3,p.s,p.s*.6);g.restore()});if(Date.now()-t0<3200)requestAnimationFrame(f);else{g.clearRect(0,0,c.width,c.height);c.hidden=true}})()}
+function celNext(){if(CELBUSY||!CELQ.length)return;CELBUSY=true;var x=CELQ.shift(),e=$('cel');e.textContent='\uD83C\uDF89 Welcome, '+celName(x)+'!';e.classList.add('on');confetti();setTimeout(function(){e.classList.remove('on');setTimeout(function(){CELBUSY=false;celNext()},500)},3800)}
+function loadJoined(){if(PV||!(MODE==='member'||MODE==='staff'))return;api('joined').then(function(r){if(!r.ok)return;var j=r.j,txt='\uD83C\uDF89 <b>'+j.count+'</b> '+(j.count===1?'member has':'members have')+' joined Kasi Boardroom',rec=j.recent.slice(0,3).map(celName).join(', ');var html=txt+(rec?'<small>Just joined: '+esc(rec)+'</small>':'');['jbar','jbar2'].forEach(function(id){var e=$(id);if(e){e.innerHTML=html;e.hidden=false}});var last=ls('g','kb-lastj');if(last===null||last===''){ls('s','kb-lastj',String(j.maxId));return}last=+last;var fresh=j.recent.filter(function(x){return x.id>last}).reverse().slice(-3);if(fresh.length){CELQ=CELQ.concat(fresh);celNext()}if(j.maxId>last)ls('s','kb-lastj',String(j.maxId))})}
+setInterval(function(){if(!document.hidden)loadJoined()},20000);
 </script>
 </body>
 </html>
