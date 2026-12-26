@@ -122,7 +122,7 @@ async function waState(token, extraRaw) {
   // People who registered after the registration SMS was switched back on (24 Dec, 21:00 UTC) already got the app link by SMS.
   const cutoff = Date.parse(WA_SMS_CUTOFF);
   const afterCutoff = function (x) { const t = Date.parse(x.added); return !isNaN(t) && t >= cutoff; };
-  const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0 && !afterCutoff(x); });
+  const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0 && !afterCutoff(x); }).sort(function (x, y) { return String(x.added).localeCompare(String(y.added)); }); // oldest registrations first
   const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status = 'sent' AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
   return { a, pending, extraTodo, failed, alreadySent: sent.filter(function (x) { return x.status !== 'failed'; }).length, today, remaining: Math.max(0, WA_DAILY - today) };
 }
