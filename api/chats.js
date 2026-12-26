@@ -65,14 +65,20 @@ async function sendTemplate(to, first) {
   if (!r.ok) return { ok: false, code: j.error && j.error.code, error: (j.error && (j.error.error_data && j.error.error_data.details || j.error.message)) || ('HTTP ' + r.status) };
   return { ok: true, id: j.messages && j.messages[0] && j.messages[0].id };
 }
-async function waState(token) {
+async function waState(token, extraRaw) {
   const a = await broadcastAudience(token, 'all');
   const sent = await db.query(`SELECT phone, status FROM kb_wa_sent WHERE template = $1`, [WA_TEMPLATE]);
   const done = {}; sent.forEach(function (x) { if (x.status !== 'failed') done[x.phone] = 1; });
+  // People who already got the app link by SMS are left out, so nobody gets it twice.
+  (await db.query(`SELECT DISTINCT phone FROM kb_sms_sent`)).forEach(function (x) { done[x.phone] = 1; });
+  const extras = [];
+  (Array.isArray(extraRaw) ? extraRaw : []).slice(0, 10).forEach(function (raw) { const n = normPhone(raw); if (n.length >= 10 && n.length <= 15 && extras.indexOf(n) < 0) extras.push(n); });
+  const wasSent = {}; sent.forEach(function (x) { if (x.status !== 'failed') wasSent[x.phone] = 1; });
   const failed = sent.filter(function (x) { return x.status === 'failed'; }).length;
-  const pending = a.list.filter(function (x) { return !done[x.n]; });
+  const extraTodo = extras.filter(function (n) { return !wasSent[n]; });
+  const pending = a.list.filter(function (x) { return !done[x.n] && extras.indexOf(x.n) < 0; });
   const today = (await db.query(`SELECT count(*)::int AS n FROM kb_wa_sent WHERE template = $1 AND status = 'sent' AND sent_at > now() - interval '24 hours'`, [WA_TEMPLATE]))[0].n;
-  return { a, pending, failed, alreadySent: Object.keys(done).length, today, remaining: Math.max(0, WA_DAILY - today) };
+  return { a, pending, extraTodo, failed, alreadySent: sent.filter(function (x) { return x.status !== 'failed'; }).length, today, remaining: Math.max(0, WA_DAILY - today) };
 }
 
 async function broadcastAudience(token, audience) {
@@ -174,15 +180,16 @@ module.exports = async (req, res) => {
       }
       const token = process.env.GHL_TOKEN;
       if (!token) return res.status(503).json({ error: 'Registrations are not connected.' });
-      const st = await waState(token);
-      const plan = Math.min(st.pending.length, st.remaining);
+      const st = await waState(token, body.extra);
+      const plan = Math.min(st.pending.length + st.extraTodo.length, st.remaining);
       const summary = { ok: true, template: WA_TEMPLATE, registered: st.a.list.length, alreadySent: st.alreadySent, failed: st.failed, pending: st.pending.length, sentToday: st.today, dailyLimit: WA_DAILY, remainingToday: st.remaining, plan, skippedStop: st.a.skippedStop };
       if (action === 'wa-status') return res.status(200).json(summary);
       const planned = parseInt(body.plan, 10), already = parseInt(body.already, 10) || 0;
       if (!planned || Number(body.confirm) !== planned || planned > WA_DAILY) return res.status(400).json({ error: 'Type the exact number of people to confirm.' });
-      const take = Math.min(40, planned - already, st.remaining, st.pending.length);
+      const take = Math.min(40, planned - already, st.remaining, st.pending.length + st.extraTodo.length);
       if (take <= 0) return res.status(200).json(Object.assign(summary, { batch: 0, finished: true }));
-      const batch = st.pending.slice(0, take);
+      const named = {}; (Array.isArray(body.extra) ? body.extra : []).forEach(function (r) { named[normPhone(r)] = String((body.extraNames && body.extraNames[r]) || ''); });
+      const batch = st.extraTodo.map(function (n) { return { n, name: named[n] || '' }; }).concat(st.pending).slice(0, take);
       let okN = 0, failN = 0, abort = '';
       for (let i = 0; i < batch.length && !abort; i += 8) {
         await Promise.all(batch.slice(i, i + 8).map(async function (p) {
@@ -192,7 +199,6 @@ module.exports = async (req, res) => {
           if (r.ok) {
             okN++;
             await db.query(`UPDATE kb_wa_sent SET status = 'sent', wa_id = $2, sent_at = now() WHERE phone = $1`, [p.n, r.id || null]);
-            await db.query(`INSERT INTO kb_messages (phone, sender, body, wa_message_id, channel) VALUES ($1, 'bot', $2, $3, NULL) ON CONFLICT (wa_message_id) DO NOTHING`, [p.n, '[Template sent: registration confirmed, with the Open the app button]', r.id || null]);
           } else if (r.code === 132001 || r.code === 132000 || r.code === 190 || r.code === 100) {
             abort = r.error; await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1`, [p.n]);
           } else { failN++; await db.query(`UPDATE kb_wa_sent SET status = 'failed', error = $2 WHERE phone = $1`, [p.n, String(r.error).slice(0, 300)]); }
