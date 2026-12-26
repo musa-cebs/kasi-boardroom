@@ -55,7 +55,7 @@ async function notifyAll(title, text, exceptPhone) {
   if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return { sent: 0, skipped: 'not configured' };
   const wp = require('web-push');
   wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
-  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off' AND phone <> $1`, [exceptPhone || '']);
+  const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off' AND phone <> $1 AND phone NOT LIKE 'team:%'`, [exceptPhone || '']);
   let sent = 0, gone = [];
   for (let i = 0; i < subs.length; i += 40) {
     await Promise.all(subs.slice(i, i + 40).map(async function (s) {
@@ -68,6 +68,20 @@ async function notifyAll(title, text, exceptPhone) {
   }
   if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
   return { sent, removed: gone.length };
+}
+// Private alert to the team (Admin phones that turned alerts on) when someone signs in for the first time.
+async function notifyTeam(title, text) {
+  if (!process.env.VAPID_PUBLIC_KEY || !process.env.VAPID_PRIVATE_KEY) return 0;
+  const wp = require('web-push');
+  wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
+  const subs = await db.query(`SELECT endpoint, p256dh, auth FROM kb_push WHERE mode <> 'off' AND phone LIKE 'team:%'`);
+  let sent = 0, gone = [];
+  await Promise.all(subs.map(async function (s) {
+    try { await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, JSON.stringify({ title, body: text.slice(0, 140), url: '/app/', tag: 'kb-team-join' }), { TTL: 86400 }); sent++; }
+    catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) gone.push(s.endpoint); }
+  }));
+  if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
+  return sent;
 }
 // The Community is always on. Only the replies switch (Admin only) is adjustable.
 async function communityOn() { return true; }
@@ -129,6 +143,7 @@ module.exports = async (req, res) => {
       let town = '';
       try { const c2 = await getContacts(token, 60 * 1000); const h2 = c2.people.find(function (p) { return normPhone(p.phone).slice(-9) === tail; }); town = h2 ? String(h2.town || '').trim() : ''; } catch (e) { /* optional */ }
       const ins = await db.query(`INSERT INTO kb_joined (phone, name, town) VALUES ($1, $2, $3) ON CONFLICT (phone) DO NOTHING RETURNING id`, [tail, name, town]);
+      if (ins[0]) { try { await notifyTeam('New member signed in', (name || 'Someone') + (town ? ' from ' + town : '') + ' (0' + tail + ') just signed in for the first time.'); } catch (e) { /* optional */ } }
       return res.status(200).json({ ok: true, token: t, name, first: !!ins[0], joinedId: ins[0] ? ins[0].id : 0 });
     }
 
@@ -138,8 +153,17 @@ module.exports = async (req, res) => {
 
     if (action === 'joined') {
       const cnt = (await db.query(`SELECT count(*)::int AS n, coalesce(max(id), 0)::int AS maxid FROM kb_joined`))[0];
-      const recent = await db.query(`SELECT id, name, town, joined_at FROM kb_joined WHERE fresh ORDER BY id DESC LIMIT 8`);
-      return res.status(200).json({ ok: true, count: cnt.n, maxId: cnt.maxid, recent: recent.map(function (x) { return { id: x.id, name: x.name || '', town: x.town || '', at: x.joined_at }; }) });
+      const recent = await db.query(`SELECT id, phone, name, town, joined_at FROM kb_joined WHERE fresh ORDER BY id DESC LIMIT 8`);
+      const team = staff === 'owner';
+      return res.status(200).json({ ok: true, team, count: cnt.n, maxId: cnt.maxid, recent: recent.map(function (x) { const o = { id: x.id, name: x.name || '', town: x.town || '', at: x.joined_at }; if (team) o.phone = '0' + x.phone; return o; }) });
+    }
+    if (action === 'team-push-subscribe' || action === 'team-push-status') {
+      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
+      if (action === 'team-push-status') { const r = await db.query(`SELECT count(*)::int AS n FROM kb_push WHERE phone LIKE 'team:%'`); return res.status(200).json({ ok: true, subscribed: r[0].n > 0 }); }
+      const sub = body.subscription || {}, k = sub.keys || {};
+      if (!sub.endpoint || !k.p256dh || !k.auth) return res.status(400).json({ error: 'Bad subscription.' });
+      await db.query(`INSERT INTO kb_push (endpoint, phone, p256dh, auth, mode) VALUES ($1, 'team:owner', $2, $3, 'on') ON CONFLICT (endpoint) DO UPDATE SET phone = 'team:owner', p256dh = EXCLUDED.p256dh, auth = EXCLUDED.auth, mode = 'on'`, [sub.endpoint, k.p256dh, k.auth]);
+      return res.status(200).json({ ok: true });
     }
 
     if (action === 'me') return res.status(200).json({ ok: true, name: m ? m.name : 'Team', role: staff || 'member', community: await communityOn(), replies: await repliesOn(), pushKey: process.env.VAPID_PUBLIC_KEY || '' });
