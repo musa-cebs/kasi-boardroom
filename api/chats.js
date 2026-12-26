@@ -247,6 +247,11 @@ module.exports = async (req, res) => {
       const r = await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [n]);
       return res.status(200).json({ ok: true, cleared: r.length });
     }
+    if (action === 'wa-undelivered') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const rows = await db.query(`SELECT phone, status, error, sent_at FROM kb_wa_sent WHERE status IN ('undelivered','failed') OR phone = ANY($1) ORDER BY sent_at DESC LIMIT 50`, [(Array.isArray(body.phones) ? body.phones : []).map(normPhone)]);
+      return res.status(200).json({ ok: true, rows: rows.map(function (r) { return { phone: r.phone.slice(0, 4) + '****' + r.phone.slice(-3), status: r.status, error: r.error, at: r.sent_at }; }) });
+    }
     if (action === 'sms-fallback') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       if (body.on === true || body.on === false) await db.query(`INSERT INTO kb_health (key, value) VALUES ('sms-fallback', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [body.on ? '1' : '0']);
