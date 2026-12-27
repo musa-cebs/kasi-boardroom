@@ -52,6 +52,12 @@ html,body{height:100%}body{background:radial-gradient(circle at 20% 0,#14100a,#0
 </div>
 
 <div id="app" hidden>
+<div class="card" id="pcard" style="margin-top:14px"><h2 style="margin-top:0">Who has been reached</h2>
+<div class="stat" style="margin-bottom:8px"><span>Messaged, not signed in yet</span><b id="p_ns">...</b></div>
+<div class="row" id="pchips" style="gap:6px;flex-wrap:wrap"></div>
+<input class="in" id="psearch" placeholder="Search name or number" style="margin-top:10px">
+<div id="plist" class="small" style="margin-top:10px"></div>
+<button class="btn ghost" id="pmore" type="button" style="width:100%;margin-top:8px" hidden>Show more</button></div>
 <div class="card" id="autocard" style="margin-top:14px"><h2 style="margin-top:0">Automatic daily sending</h2>
 <p class="muted small" id="autotxt">Checking...</p>
 <p><button class="btn" id="autobtn" type="button" style="width:100%" disabled>...</button></p></div>
@@ -105,7 +111,15 @@ var $=function(i){return document.getElementById(i)};
 var KEY='';try{KEY=sessionStorage.getItem('kb-agent-key')||''}catch(e){}
 function api(action,body){return fetch('/api/chats?action='+action,{method:'POST',headers:{'Content-Type':'application/json','x-agent-key':KEY,'x-agent-name':'Lerato'},body:JSON.stringify(body||{})}).then(function(r){return r.json().then(function(j){return{ok:r.ok,status:r.status,j:j}})}).catch(function(){return{ok:false,status:0,j:{error:'No connection.'}}})}
 function show(id,t){var e=$(id);e.textContent=t||'';e.hidden=!t}
-function enter(){document.querySelector('.snav').hidden=false;$('gate').hidden=true;$('app').hidden=false;autoLoad()}
+function enter(){document.querySelector('.snav').hidden=false;$('gate').hidden=true;$('app').hidden=false;autoLoad();pLoad()}
+
+var PEOPLE=[],PF='ns',PSHOW=50,LAB={waiting:'Waiting',sent:'WhatsApp sent',sms:'Got SMS',undelivered:'Not delivered',retrying:'Retrying'};
+function pLoad(){api('wa-people').then(function(r){if(!r.ok)return;PEOPLE=r.j.people;var c=r.j.counts;$('p_ns').textContent=c.notSignedIn;var ch=[['ns','Messaged, not signed in ('+c.notSignedIn+')'],['all','Everyone ('+c.total+')'],['waiting','Waiting ('+c.waiting+')'],['sent','WhatsApp sent ('+c.sent+')'],['sms','Got SMS ('+c.sms+')'],['undelivered','Not delivered ('+(c.undelivered+c.retrying)+')'],['in','Signed in ('+c.signedIn+')']];$('pchips').innerHTML=ch.map(function(x){return '<button class="btn sm '+(PF===x[0]?'':'ghost')+'" data-f="'+x[0]+'" type="button">'+x[1]+'</button>'}).join('');pDraw()})}
+function pDraw(){var q=$('psearch').value.trim().toLowerCase();var L=PEOPLE.filter(function(p){var ok=PF==='all'||(PF==='ns'&&p.messaged&&!p.signedIn)||(PF==='in'&&p.signedIn)||(PF==='undelivered'&&(p.msg==='undelivered'||p.msg==='retrying'))||PF===p.msg;return ok&&(!q||(p.name||'').toLowerCase().indexOf(q)>-1||p.n.indexOf(q.replace(/\D/g,'')||'zz')>-1)});$('plist').innerHTML=L.slice(0,PSHOW).map(function(p){return '<div style="padding:8px 0;border-top:1px solid var(--line)"><b>'+esc(p.name||'(no name)')+'</b> &middot; <a href="https://wa.me/'+p.n+'" target="_blank" rel="noopener" style="color:var(--gold2)">+'+p.n+'</a><br><span class="muted">'+LAB[p.msg]+(p.signedIn?' &middot; signed in':' &middot; not signed in')+'</span></div>'}).join('')||'<div class="muted">Nobody here.</div>';$('pmore').hidden=L.length<=PSHOW}
+function esc(s){var d=document.createElement('div');d.textContent=s;return d.innerHTML}
+$('pchips').onclick=function(e){var b=e.target.closest('button');if(!b)return;PF=b.dataset.f;PSHOW=50;pLoad()};
+$('psearch').oninput=function(){PSHOW=50;pDraw()};
+$('pmore').onclick=function(){PSHOW+=50;pDraw()};
 function autoLoad(){api('wa-status').then(function(r){if(!r.ok)return;var a=r.j.auto||{};var on=!!a.on;$('autotxt').textContent=on?'ON. Every day at 11:00 (South African time) up to '+r.j.dailyLimit+' of the oldest people who have not had the message are sent it, until everyone is covered. Left to send: '+r.j.pending+'.':'OFF. Nothing is sent automatically. '+(a.stoppedBy?'('+a.stoppedBy+') ':'')+'People left to send: '+r.j.pending+'.';$('autobtn').textContent=on?'Stop automatic sending':'Start automatic sending (11:00 daily)';$('autobtn').dataset.on=on?'1':'';$('autobtn').disabled=false})}
 $('autobtn').onclick=function(){var on=!$('autobtn').dataset.on;$('autobtn').disabled=true;api('wa-auto',{on:on}).then(function(){autoLoad()})};
 

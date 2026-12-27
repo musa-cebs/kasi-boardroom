@@ -274,6 +274,27 @@ module.exports = async (req, res) => {
       const v = await db.query(`SELECT value FROM kb_health WHERE key = 'sms-fallback'`);
       return res.status(200).json({ ok: true, on: !v[0] || v[0].value === '1' });
     }
+    if (action === 'wa-people') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const token = process.env.GHL_TOKEN;
+      if (!token) return res.status(503).json({ error: 'Registrations are not connected.' });
+      const aud = await broadcastAudience(token, 'all');
+      const wa = {}; (await db.query(`SELECT phone, status, sent_at FROM kb_wa_sent WHERE template = $1`, [WA_TEMPLATE])).forEach(function (x) { wa[x.phone] = x; });
+      const sms = {}; (await db.query(`SELECT DISTINCT phone FROM kb_sms_sent`)).forEach(function (x) { sms[x.phone] = 1; });
+      const joined = {}; (await db.query(`SELECT phone, joined_at FROM kb_joined`)).forEach(function (x) { joined[x.phone] = x.joined_at; });
+      const c0 = Date.parse(WA_SMS_CUTOFF), c1 = Date.parse(WA_SMS_ERA_END);
+      const people = aud.list.map(function (x) {
+        const t = Date.parse(x.added), w = wa[x.n];
+        let msg = 'waiting';
+        if (w && w.status === 'sent') msg = 'sent'; else if (w && w.status === 'undelivered') msg = 'undelivered'; else if (w && w.status === 'failed') msg = 'retrying';
+        else if (sms[x.n] || (!isNaN(t) && t >= c0 && t < c1)) msg = 'sms';
+        const sentOk = msg === 'sent' || msg === 'sms';
+        return { n: x.n, name: x.name, added: x.added, msg, signedIn: !!joined[x.n.slice(-9)], at: w ? w.sent_at : null, messaged: sentOk };
+      }).sort(function (a, b) { return String(a.added).localeCompare(String(b.added)); });
+      const c = { total: people.length, waiting: 0, sent: 0, sms: 0, undelivered: 0, retrying: 0, signedIn: 0, notSignedIn: 0 };
+      people.forEach(function (p) { c[p.msg]++; if (p.signedIn) c.signedIn++; else if (p.messaged) c.notSignedIn++; });
+      return res.status(200).json({ ok: true, counts: c, people });
+    }
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       const cur = await waAutoGet();
