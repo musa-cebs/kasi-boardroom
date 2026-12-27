@@ -443,7 +443,17 @@ module.exports = async (req, res) => {
       if (String(req.query.ghl || '') === '1') {
         try { ghl = await require('../lib/ghlcontact').deleteByPhone(process.env.GHL_TOKEN, ph); } catch (e) { ghl = 'failed: ' + e.message; }
       }
-      return res.status(200).json({ ok: true, messages: m.length, conversations: c.length, ghl });
+      let appData = 'skipped';
+      if (String(req.query.app || '') === '1') {
+        const tail = ph.slice(-9); const n = {};
+        n.sessions = (await db.query(`DELETE FROM kb_sessions WHERE phone = $1 RETURNING 1`, [tail])).length;
+        n.joined = (await db.query(`DELETE FROM kb_joined WHERE phone = $1 RETURNING 1`, [tail])).length;
+        n.codes = (await db.query(`DELETE FROM kb_otp WHERE phone = $1 RETURNING 1`, [tail])).length;
+        n.whatsapp = (await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [ph])).length;
+        n.sms = (await db.query(`DELETE FROM kb_sms_sent WHERE phone = $1 RETURNING 1`, [ph])).length;
+        appData = n;
+      }
+      return res.status(200).json({ ok: true, messages: m.length, conversations: c.length, ghl, appData });
     }
 
     if (action === 'backfill-enquiries') {
