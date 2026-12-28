@@ -67,6 +67,7 @@ function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;
 function digits(p){var d=String(p||'').replace(/\D/g,'');if(d.charAt(0)==='0')d='27'+d.slice(1);return d}
 function ago(iso){var t=new Date(iso).getTime();if(!t)return '';var m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';return new Date(t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}
 function isToday(iso){var d=new Date(iso),n=new Date();return d.toDateString()===n.toDateString()}
+function statusLabel(p){if(p.msg==='sent'&&p.receipt)return p.receipt==='read'?'WhatsApp read':'WhatsApp delivered';return({sent:'WhatsApp sent',sms:'Got SMS',waiting:'Message waiting',undelivered:'Not delivered',retrying:'Retrying'}[p.msg])||''}
 function parseStory(t){var o={},m,re=/(?:^|\n)\s*(Current situation|Gender|Why me|Source|Consent):\s*/g,idx=[],str=String(t||'');while((m=re.exec(str)))idx.push({k:m[1],s:m.index,e:re.lastIndex});
   if(!idx.length)return{why:str.trim()};
   idx.forEach(function(x,i){o[x.k]=str.slice(x.e,i+1<idx.length?idx[i+1].s:str.length).trim()});
@@ -84,7 +85,7 @@ function render(){
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
-    +'<div class="w">'+(p.msg?'<b>'+(p.msg==='sent'&&p.receipt?(p.receipt==='read'?'WhatsApp read':'WhatsApp delivered'):'')||({sent:'WhatsApp sent',sms:'Got SMS',waiting:'Message waiting',undelivered:'Not delivered',retrying:'Retrying'}[p.msg]||'')+'</b> · '+(p.signedIn?'<b style="color:#7fd49a">signed in</b>':'not signed in')+'<br>':'')+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
+    +'<div class="w">'+(p.msg?'<b>'+statusLabel(p)+'</b> · '+(p.signedIn?'<b style="color:#7fd49a">signed in</b>':'not signed in')+'<br>':'')+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
     +(function(){var q=parseStory(p.story),tg=[q.situation,q.gender].filter(Boolean).map(function(x){return '<span class="tg">'+esc(x)+'</span>'});if(q.noMkt)tg.push('<span class="tg warn">No marketing consent</span>');
       return (tg.length?'<div class="tgs">'+tg.join('')+'</div>':'')+(q.why?'<div class="s">“'+esc(q.why)+'”</div>':'')})()
     +(d?'<div class="act"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a><a class="c" href="tel:+'+d+'">'+esc(p.phone)+'</a></div>':'')+'</div>'
