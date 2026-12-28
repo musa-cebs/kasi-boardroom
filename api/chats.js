@@ -50,6 +50,7 @@ function smsParts(t) {
 }
 // ---- WhatsApp template send (first message with the app link), sent by Lerato from the WhatsApp page ----
 const WA_TEMPLATE = 'kasi_registration_confirmed';
+const WA_REMIND = 'kasi_join_community';
 const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
 const WA_SMS_CUTOFF = '2026-12-24T21:00:00Z';
 const WA_SMS_ERA_END = '2026-12-26T10:21:00Z'; // set to the moment registrations switch to WhatsApp
@@ -57,10 +58,10 @@ function waFirst(name) {
   const f = String(name || '').trim().split(/\s+/)[0] || '';
   return /^[A-Za-z\u00C0-\u024F'’-]{2,30}$/.test(f) ? f : 'there';
 }
-async function sendTemplate(to, first) {
+async function sendTemplate(to, first, tname) {
   const r = await fetch('https://graph.facebook.com/v21.0/' + process.env.WHATSAPP_PHONE_NUMBER_ID + '/messages', {
     method: 'POST', headers: { Authorization: 'Bearer ' + process.env.WHATSAPP_ACCESS_TOKEN, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name: WA_TEMPLATE, language: { code: 'en' },
+    body: JSON.stringify({ messaging_product: 'whatsapp', to, type: 'template', template: { name: tname || WA_TEMPLATE, language: { code: 'en' },
       components: [{ type: 'body', parameters: [{ type: 'text', parameter_name: 'first_name', text: first }] }] } })
   });
   const j = await r.json().catch(function () { return {}; });
@@ -122,6 +123,49 @@ async function waRunDaily(token, budgetMs, maxSend) {
     }
     if (r.abort) { auto.on = false; auto.stoppedBy = 'Meta error: ' + r.abort; await waAutoSave(auto); return { ran: true, sent, failed, error: r.abort }; }
   }
+}
+// Reminder to people who were messaged but have not signed in. Own switch (kb_health 'wa-remind'), own record table, never twice per person.
+async function remindEligible(token) {
+  const a = await broadcastAudience(token, 'all');
+  const wa = {}; (await db.query(`SELECT phone, status, sent_at FROM kb_wa_sent WHERE template = $1`, [WA_TEMPLATE])).forEach(function (x) { wa[x.phone] = x; });
+  const sms = {}; (await db.query(`SELECT DISTINCT phone FROM kb_sms_sent`)).forEach(function (x) { sms[x.phone] = 1; });
+  const joined = {}; (await db.query(`SELECT phone FROM kb_joined`)).forEach(function (x) { joined[x.phone] = 1; });
+  const rem = {}; (await db.query(`SELECT phone, status FROM kb_wa_remind`)).forEach(function (x) { rem[x.phone] = x.status; });
+  const c0 = Date.parse(WA_SMS_CUTOFF), c1 = Date.parse(WA_SMS_ERA_END);
+  return a.list.filter(function (x) {
+    const n = x.n, w = wa[n], t = Date.parse(x.added);
+    if (joined[n.slice(-9)]) return false;
+    if (rem[n] && rem[n] !== 'failed') return false;
+    if (w && w.status === 'sent') return Date.now() - Date.parse(w.sent_at) > 24 * 3600e3; // first message at least a day old
+    if (w) return false; // waiting / undelivered / retrying
+    return !!(sms[n] || (!isNaN(t) && t >= c0 && t < c1));
+  }).sort(function (x, y) { return String(x.added).localeCompare(String(y.added)); });
+}
+async function waRemindRun(token, maxSend) {
+  const sw = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-remind'`);
+  if (!sw[0] || sw[0].value !== '1') return { ran: false, reason: 'reminders are off' };
+  const sastHour = (new Date().getUTCHours() + 2) % 24;
+  if (sastHour < 8 || sastHour > 17) return { ran: false, reason: 'outside sending hours' };
+  const cd = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
+  if (cd[0] && Date.parse(cd[0].value) > Date.now()) return { ran: false, reason: 'paused after a WhatsApp rate limit' };
+  const used = (await db.query(`SELECT (SELECT count(*) FROM kb_wa_sent WHERE template = $1 AND status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours') + (SELECT count(*) FROM kb_wa_remind WHERE status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours') AS n`, [WA_TEMPLATE]))[0].n;
+  const elig = await remindEligible(token);
+  const take = Math.min(maxSend, Math.max(0, WA_DAILY - Number(used)), elig.length);
+  if (take <= 0) return { ran: true, sent: 0, left: elig.length, reason: elig.length ? 'daily limit reached' : 'nobody left to remind' };
+  let okN = 0, failN = 0, stop = '';
+  const batch = elig.slice(0, take);
+  for (let i = 0; i < batch.length && !stop; i += 8) {
+    await Promise.all(batch.slice(i, i + 8).map(async function (p) {
+      const claim = await db.query(`INSERT INTO kb_wa_remind (phone, status) VALUES ($1, 'sending') ON CONFLICT (phone) DO UPDATE SET status = 'sending', sent_at = now() WHERE kb_wa_remind.status = 'failed' RETURNING phone`, [p.n]);
+      if (!claim.length) return;
+      const r = await sendTemplate(p.n, waFirst(p.name), WA_REMIND);
+      if (r.ok) { okN++; await db.query(`UPDATE kb_wa_remind SET status = 'sent', wa_id = $2, sent_at = now() WHERE phone = $1`, [p.n, r.id || null]); }
+      else if (r.code === 132001 || r.code === 132000) { stop = 'template not approved yet'; await db.query(`DELETE FROM kb_wa_remind WHERE phone = $1`, [p.n]); }
+      else if (r.code === 190 || r.code === 100) { stop = 'Meta error: ' + r.error; await db.query(`DELETE FROM kb_wa_remind WHERE phone = $1`, [p.n]); await db.query(`UPDATE kb_health SET value = '0' WHERE key = 'wa-remind'`); }
+      else { failN++; await db.query(`UPDATE kb_wa_remind SET status = 'failed', error = $2 WHERE phone = $1`, [p.n, String(r.error).slice(0, 300)]); }
+    }));
+  }
+  return { ran: true, sent: okN, failed: failN, left: elig.length - okN, stopped: stop || undefined };
 }
 async function waState(token, extraRaw) {
   const a = await broadcastAudience(token, 'all');
@@ -192,7 +236,7 @@ module.exports = async (req, res) => {
     const cs = process.env.CRON_SECRET || '';
     if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
     if (!db.isConfigured() || !process.env.GHL_TOKEN || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ran: false, reason: 'not connected' });
-    try { return res.status(200).json(await waRunDaily(process.env.GHL_TOKEN, 45000, parseInt(req.query.max, 10) || 15)); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
+    try { const mx = parseInt(req.query.max, 10) || 15; const r1 = await waRunDaily(process.env.GHL_TOKEN, 45000, mx); const left = mx - ((r1 && r1.sent) || 0); const r2 = left > 0 ? await waRemindRun(process.env.GHL_TOKEN, left) : { ran: false, reason: 'first messages used this run' }; return res.status(200).json(Object.assign({}, r1, { remind: r2 })); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
   }
   const key = process.env.AGENT_KEY;
   if (!key) return res.status(503).json({ error: 'AGENT_KEY is not set on this project.' });
@@ -294,6 +338,14 @@ module.exports = async (req, res) => {
       const c = { total: people.length, waiting: 0, sent: 0, sms: 0, undelivered: 0, retrying: 0, signedIn: 0, notSignedIn: 0 };
       people.forEach(function (p) { c[p.msg]++; if (p.signedIn) c.signedIn++; else if (p.messaged) c.notSignedIn++; });
       return res.status(200).json({ ok: true, counts: c, people });
+    }
+    if (action === 'wa-remind') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      if (typeof body.on === 'boolean') await db.query(`INSERT INTO kb_health (key, value) VALUES ('wa-remind', $1) ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`, [body.on ? '1' : '0']);
+      const sw = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-remind'`);
+      const elig = await remindEligible(process.env.GHL_TOKEN);
+      const rc = await db.query(`SELECT status, count(*)::int AS n FROM kb_wa_remind GROUP BY status`);
+      return res.status(200).json({ ok: true, on: !!(sw[0] && sw[0].value === '1'), toRemind: elig.length, sofar: rc });
     }
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });

@@ -100,6 +100,11 @@ const FALLBACK_DAILY_MAX = 30;
 const FALLBACK_TEXT = 'Hi, welcome to Kasi Boardroom! Get the app: https://kasi-boardroom.vercel.app/app/ and sign in with this number. - Lerato Sennelo';
 async function onUndelivered(waId, err) {
   const msg = String(err ? ((err.code || '') + ' ' + (err.title || err.message || '')) : 'failed').slice(0, 300);
+  const rr = await db.query(`UPDATE kb_wa_remind SET status = $3, error = $2 WHERE wa_id = $1 AND status = 'sent' RETURNING phone`, [waId, msg, err && Number(err.code) === 131048 ? 'failed' : 'undelivered']);
+  if (rr[0]) {
+    if (err && Number(err.code) === 131048) await db.query(`INSERT INTO kb_health (key, value) VALUES ('wa-cooldown', $1) ON CONFLICT (key) DO UPDATE SET value = $1`, [new Date(Date.now() + 20 * 3600e3).toISOString()]);
+    return; // reminders never trigger the SMS fallback
+  }
   if (err && Number(err.code) === 131048) {
     // Meta's spam rate limit on our number: not the person's fault. Make them eligible again later and pause automatic sending for 20 hours.
     await db.query(`UPDATE kb_wa_sent SET status = 'failed', error = $2 WHERE wa_id = $1 AND status IN ('sent','undelivered')`, [waId, msg]);
@@ -146,6 +151,8 @@ async function handleInbound(body) {
         try {
           if (st.status === 'read') await db.query(`UPDATE kb_wa_sent SET read_at = COALESCE(read_at, to_timestamp($2)), delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
           else await db.query(`UPDATE kb_wa_sent SET delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
+          if (st.status === 'read') await db.query(`UPDATE kb_wa_remind SET read_at = COALESCE(read_at, to_timestamp($2)), delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
+          else await db.query(`UPDATE kb_wa_remind SET delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
         } catch (e) { console.error('wa receipt save failed', e); }
       }
       if (st && st.status === 'failed' && st.id) {
