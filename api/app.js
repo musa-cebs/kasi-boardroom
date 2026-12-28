@@ -111,6 +111,21 @@ module.exports = async (req, res) => {
   const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
   const action = (req.query && req.query.action) || body.action;
   try {
+    // Called by Make when BulkSMS refuses a message or the balance is low. Alerts the team's phones (at most once per 30 minutes per reason).
+    if (action === 'sms-alert') {
+      const sec = process.env.WA_HOOK_SECRET || '';
+      const given = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+      if (!sec || !given || !safeEqual(given, sec)) return res.status(401).json({ error: 'Not allowed.' });
+      const low = body.reason === 'low';
+      const key = low ? 'sms-alert-low' : 'sms-alert-fail';
+      const r = await db.query(`SELECT value FROM kb_health WHERE key = $1 AND updated_at > now() - interval '${low ? 720 : 30} minutes'`, [key]).catch(function () { return []; });
+      if (r.length) return res.status(200).json({ ok: true, alerted: false, reason: 'recently alerted' });
+      await db.query(`INSERT INTO kb_health (key, value) VALUES ($1, '1') ON CONFLICT (key) DO UPDATE SET value = '1', updated_at = now()`, [key]);
+      const n = await notifyTeam(low ? 'SMS credits are low' : 'Sign-in codes are not sending',
+        low ? 'BulkSMS has about ' + (parseInt(body.balance, 10) || 'few') + ' credits left. Top up so sign-in codes keep working.' : 'BulkSMS refused a sign-in code (' + String(body.detail || 'no credits?').slice(0, 60) + '). Check the BulkSMS balance.');
+      return res.status(200).json({ ok: true, alerted: true, devices: n });
+    }
+
     if (action === 'staff-login') {
       const role = staffRole(req);
       if (!role) return res.status(401).json({ error: 'Wrong password.' });
