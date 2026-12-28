@@ -50,7 +50,7 @@ function smsParts(t) {
 }
 // ---- WhatsApp template send (first message with the app link), sent by Lerato from the WhatsApp page ----
 const WA_TEMPLATE = 'kasi_registration_confirmed';
-const WA_REMIND = 'kasi_join_community';
+const WA_REMIND = 'kasi_app_reminder';
 const WA_DAILY = parseInt(process.env.WA_DAILY || '250', 10);
 const WA_SMS_CUTOFF = '2026-12-24T21:00:00Z';
 const WA_SMS_ERA_END = '2026-12-26T10:21:00Z'; // set to the moment registrations switch to WhatsApp
