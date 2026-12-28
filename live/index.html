@@ -48,7 +48,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 <div id="app" hidden>
   <div class="big"><div class="stat"><b id="tot">0</b><span>people joined</span></div><div class="stat"><b id="today">0</b><span>joined today</span></div></div>
   <div class="upd" id="upd">Loading…</div>
-  <div class="ctl"><button data-f="all" class="on">All</button><button data-f="today">Today</button><button data-f="new">New</button><button data-f="ns">Not signed in</button><button data-f="wait">Waiting</button></div>
+  <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button><button data-f="wait">Waiting <span id="c_wait"></span></button></div>
   <div id="err"></div>
   <div id="list"></div>
 </div>
@@ -73,6 +73,8 @@ function render(){
   $('tot').textContent=data.total;
   $('today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
   $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
+  $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
+  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_wait').textContent=ps.filter(function(p){return p.msg==='waiting'}).length;
   var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='wait'?p.msg==='waiting':true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
