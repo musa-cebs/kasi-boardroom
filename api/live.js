@@ -4,6 +4,7 @@
 // Environment variables: LIVE_KEY, GHL_TOKEN
 const crypto = require('crypto');
 const { getContacts } = require('../lib/kbcontacts');
+const { annotate } = require('../lib/wastatus');
 const TTL_MS = 20 * 1000;
 
 function safeEqual(a, b) {
@@ -23,7 +24,9 @@ module.exports = async (req, res) => {
   if (!token) return res.status(503).json({ error: 'GHL_TOKEN is not set.' });
   try {
     const cache = await getContacts(token, TTL_MS);
-    return res.status(200).json({ updated: new Date(cache.at).toISOString(), total: cache.people.length, people: cache.people.slice(0, 300) });
+    let people = cache.people.slice(0, 2000);
+    try { people = await annotate(people); } catch (e) { /* status columns are optional */ }
+    return res.status(200).json({ updated: new Date(cache.at).toISOString(), total: cache.people.length, people });
   } catch (e) {
     return res.status(502).json({ error: 'Could not read GoHighLevel: ' + e.message });
   }
