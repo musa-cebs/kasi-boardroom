@@ -77,7 +77,7 @@ function render(){
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
-    +'<div class="w">'+(p.msg?'<b>'+({sent:'WhatsApp sent',sms:'Got SMS',waiting:'Message waiting',undelivered:'Not delivered',retrying:'Retrying'}[p.msg]||'')+'</b> · '+(p.signedIn?'<b style="color:#7fd49a">signed in</b>':'not signed in')+'<br>':'')+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
+    +'<div class="w">'+(p.msg?'<b>'+(p.msg==='sent'&&p.receipt?(p.receipt==='read'?'WhatsApp read':'WhatsApp delivered'):'')||({sent:'WhatsApp sent',sms:'Got SMS',waiting:'Message waiting',undelivered:'Not delivered',retrying:'Retrying'}[p.msg]||'')+'</b> · '+(p.signedIn?'<b style="color:#7fd49a">signed in</b>':'not signed in')+'<br>':'')+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
     +(p.story?'<div class="s">“'+esc(p.story)+'”</div>':'')
     +(d?'<div class="act"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a><a class="c" href="tel:+'+d+'">'+esc(p.phone)+'</a></div>':'')+'</div>'
   }).join(''):'<div class="upd">Nothing here yet.</div>';

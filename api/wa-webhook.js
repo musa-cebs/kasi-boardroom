@@ -141,6 +141,13 @@ async function handleInbound(body) {
     const sts = (value && value.statuses) || [];
     for (let i = 0; i < sts.length; i++) {
       const st = sts[i];
+      if (st && (st.status === 'delivered' || st.status === 'read') && st.id) {
+        const ts = parseInt(st.timestamp, 10) || Math.floor(Date.now() / 1000);
+        try {
+          if (st.status === 'read') await db.query(`UPDATE kb_wa_sent SET read_at = COALESCE(read_at, to_timestamp($2)), delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
+          else await db.query(`UPDATE kb_wa_sent SET delivered_at = COALESCE(delivered_at, to_timestamp($2)) WHERE wa_id = $1`, [st.id, ts]);
+        } catch (e) { console.error('wa receipt save failed', e); }
+      }
       if (st && st.status === 'failed' && st.id) {
         const err = st.errors && st.errors[0];
         try { await onUndelivered(st.id, err); } catch (e) { console.error('wa status save failed', e); }
