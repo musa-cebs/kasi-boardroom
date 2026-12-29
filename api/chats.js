@@ -96,8 +96,8 @@ async function waAutoSave(o) {
 async function waRunDaily(token, budgetMs, maxSend) {
   const auto = await waAutoGet();
   if (!auto.on) return { ran: false, reason: 'automatic sending is off' };
-  const sastHour = (new Date().getUTCHours() + 2) % 24;
-  if (sastHour < 8 || sastHour > 17) return { ran: false, reason: 'outside sending hours (08:00 to 18:00 South African time)' };
+  const sastMin = ((new Date().getUTCHours() + 2) % 24) * 60 + new Date().getUTCMinutes();
+  if (sastMin < 450 || sastMin >= 1080) return { ran: false, reason: 'outside sending hours (07:30 to 18:00 South African time)' };
   maxSend = Math.max(1, Math.min(250, maxSend || 15));
   const cd = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
   if (cd[0] && Date.parse(cd[0].value) > Date.now()) return { ran: false, reason: 'paused after a WhatsApp rate limit, until ' + cd[0].value };
@@ -144,8 +144,8 @@ async function remindEligible(token) {
 async function waRemindRun(token, maxSend) {
   const sw = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-remind'`);
   if (!sw[0] || sw[0].value !== '1') return { ran: false, reason: 'reminders are off' };
-  const sastHour = (new Date().getUTCHours() + 2) % 24;
-  if (sastHour < 8 || sastHour > 17) return { ran: false, reason: 'outside sending hours' };
+  const sastMin = ((new Date().getUTCHours() + 2) % 24) * 60 + new Date().getUTCMinutes();
+  if (sastMin < 450 || sastMin >= 1080) return { ran: false, reason: 'outside sending hours' };
   const cd = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-cooldown'`);
   if (cd[0] && Date.parse(cd[0].value) > Date.now()) return { ran: false, reason: 'paused after a WhatsApp rate limit' };
   const used = (await db.query(`SELECT (SELECT count(*) FROM kb_wa_sent WHERE template = $1 AND status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours') + (SELECT count(*) FROM kb_wa_remind WHERE status IN ('sent','undelivered') AND sent_at > now() - interval '24 hours') AS n`, [WA_TEMPLATE]))[0].n;
