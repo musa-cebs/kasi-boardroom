@@ -145,8 +145,18 @@ module.exports = async (req, res) => {
     if (action === 'survey-switch') {
       if (staffRole(req) !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       if (typeof body.on === 'boolean') await db.query(`INSERT INTO kb_health (key, value) VALUES ('survey-on', $1) ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`, [body.on ? '1' : '0']);
+      const put = function (k, v) { return db.query(`INSERT INTO kb_health (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = now()`, [k, v]); };
+      if (typeof body.waOn === 'boolean') await put('survey-wa-on', body.waOn ? '1' : '0');
+      if (body.addTester) {
+        const tl = String(body.addTester).replace(/\D/g, '').slice(-9);
+        const cur = ((await db.query(`SELECT value FROM kb_health WHERE key = 'survey-wa-testers'`))[0] || { value: '' }).value.split(',').filter(Boolean);
+        if (tl.length === 9 && cur.indexOf(tl) < 0) cur.push(tl);
+        await put('survey-wa-testers', cur.join(','));
+      }
+      if (body.resetPhone) { const rl = String(body.resetPhone).replace(/\D/g, '').slice(-9); await db.query(`DELETE FROM kb_survey WHERE phone = $1`, [rl]); await db.query(`DELETE FROM kb_survey_wa WHERE phone = $1`, [rl]); }
       const n = (await db.query(`SELECT count(*)::int AS n FROM kb_survey`))[0].n;
-      return res.status(200).json({ ok: true, on: await flag('survey-on', false), answered: n });
+      const tst = ((await db.query(`SELECT value FROM kb_health WHERE key = 'survey-wa-testers'`))[0] || { value: '' }).value.split(',').filter(Boolean).length;
+      return res.status(200).json({ ok: true, on: await flag('survey-on', false), waOn: await flag('survey-wa-on', false), waTesters: tst, answered: n });
     }
     if (action === 'staff-login') {
       const role = staffRole(req);
