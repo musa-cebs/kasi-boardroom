@@ -345,7 +345,9 @@ module.exports = async (req, res) => {
       const sw = await db.query(`SELECT value FROM kb_health WHERE key = 'wa-remind'`);
       const elig = await remindEligible(process.env.GHL_TOKEN);
       const rc = await db.query(`SELECT status, count(*)::int AS n FROM kb_wa_remind GROUP BY status`);
-      return res.status(200).json({ ok: true, on: !!(sw[0] && sw[0].value === '1'), toRemind: elig.length, sofar: rc });
+      const why = await db.query(`SELECT 'reminder' AS kind, status, left(coalesce(error, 'no reason recorded'), 140) AS error, count(*)::int AS n FROM kb_wa_remind WHERE status IN ('failed','undelivered') GROUP BY 1, 2, 3
+        UNION ALL SELECT 'first message', status, left(coalesce(error, 'no reason recorded'), 140), count(*)::int FROM kb_wa_sent WHERE status IN ('failed','undelivered') GROUP BY 1, 2, 3 ORDER BY 1, 4 DESC`);
+      return res.status(200).json({ ok: true, on: !!(sw[0] && sw[0].value === '1'), toRemind: elig.length, sofar: rc, whyFailed: why });
     }
     if (action === 'wa-auto') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
