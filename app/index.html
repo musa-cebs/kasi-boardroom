@@ -87,6 +87,7 @@ textarea.in{min-height:110px;resize:vertical}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .sw button{min-width:84px;min-height:44px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-weight:700;cursor:pointer}
 .sw button.on{background:var(--gold);color:var(--dark);border-color:var(--gold)}
+.sq{margin:0 0 16px}.sq b{display:block;margin-bottom:8px;font-size:15px}.so{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line,#2a241b);border-radius:10px;margin-bottom:6px;font-size:14px}.so input{accent-color:#e0b04a}.sq textarea{width:100%;min-height:64px}
 .banner{margin:0 0 12px;padding:12px 14px;border:1px solid var(--gold);border-radius:12px;background:#1d1606;font-size:14px}
 .post.member{border-radius:16px 16px 16px 4px;background:#120e08}.post.member .who{color:var(--muted)}
 .post.own{margin-left:auto;background:#241a07;border-color:#4a3510;border-radius:16px 16px 4px 16px}.post.own .who{color:var(--gold2)}
@@ -157,6 +158,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="banner" id="pvbar" hidden style="margin:0;border-radius:0">Preview. This is what members see. Reactions and replies are switched off here.</div>
  <div class="scroll" id="mscroll">
   <div id="jbar" hidden role="status" aria-live="polite"></div>
+  <div id="sbar" class="banner" hidden>Before 6 January: answer 8 quick questions so Lerato can make sure the programme fits you. <button class="lnk" id="sopen" type="button" style="color:var(--gold2)">Answer now</button></div>
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
@@ -197,6 +199,7 @@ textarea.in{min-height:110px;resize:vertical}
 </div>
 
 <div id="cel" role="status" aria-live="polite"></div><canvas id="confetti" hidden></canvas>
+<div id="ssheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="ss_t"><h3 id="ss_t">8 quick questions</h3><p class="muted small" id="ss_o"></p><div id="ss_q"></div><p class="muted small" id="ss_c" style="margin-top:12px"></p><p id="ss_e" class="small" style="color:#f0b37e;min-height:18px"></p><button class="btn" id="ss_go" type="button">Send my answers</button><button class="btn ghost" id="ss_x" type="button" style="margin-top:8px">Not now</button></div></div>
 <div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div>
 <script>
 (function(){
@@ -232,7 +235,7 @@ $('sout').onclick=function(){ls('r','kb-agent-key-keep');ss('r','kb-agent-key');
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
-function enterMember(name){MODE='member';show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false);loadJoined()}
+function enterMember(name){MODE='member';setTimeout(function(){surveyInit()},0);show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false);loadJoined()}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
 $('rs').onclick=function(){if(PV){sheet('Preview only','<p>Members can reply here when you switch replies on in Admin. It is switched off while you preview.</p>');return}var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
@@ -362,6 +365,17 @@ setInterval(function(){if(!document.hidden)loadJoined()},20000);
 
 function teamPushInit(){if(!('serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window)){$('tcard').hidden=true;return}$('tcard').hidden=false;if(Notification.permission==='denied'){$('tmsg').textContent='Notifications are blocked for this app. Allow them in your phone settings to get team alerts.';$('ton').hidden=true;return}api('team-push-status').then(function(s){if(s.ok&&s.j.subscribed&&Notification.permission==='granted'){$('tmsg').textContent='Team alerts are on for this phone.';$('ton').hidden=true}})}
 $('ton').onclick=function(){api('me').then(function(r){var key=(r.j&&r.j.pushKey)||'';if(!key){$('tmsg').textContent='Alerts are not set up yet.';return}Notification.requestPermission().then(function(p){if(p!=='granted')return teamPushInit();return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)})})}).then(function(sub){return api('team-push-subscribe',{subscription:sub.toJSON()})}).then(function(){teamPushInit()})}).catch(function(){$('tmsg').textContent='Could not turn on alerts. Try again.'})})};
+// Applicant questions: private form, switched on by the owner after Lerato approves it.
+var SV=null;
+function surveyInit(){if(PV||MODE!=='member')return;api('survey-status').then(function(r){if(!r.ok||!r.j.on||r.j.done){$('sbar').hidden=true;return}SV=r.j;$('sbar').hidden=false})}
+function surveyOpen(){if(!SV)return;$('ss_o').textContent=SV.opening;$('ss_c').textContent=SV.closing;$('ss_e').textContent='';
+ $('ss_q').innerHTML=SV.questions.map(function(q,i){var h='<div class="sq"><b>'+(i+1)+'. '+esc(q.label)+'</b>';if(q.text)h+='<textarea id="sq_'+q.id+'" maxlength="200" placeholder="Type one line"></textarea>';else h+=q.options.map(function(o){return '<label class="so"><input type="radio" name="sq_'+q.id+'" value="'+esc(o)+'"> '+esc(o)+'</label>'}).join('');return h+'</div>'}).join('');
+ $('ssheet').hidden=false}
+function surveySend(){var a={},miss=0;SV.questions.forEach(function(q){if(q.text){a[q.id]=($('sq_'+q.id).value||'').trim();return}var c=document.querySelector('input[name="sq_'+q.id+'"]:checked');if(!c)miss++;else a[q.id]=c.value});
+ if(miss){$('ss_e').textContent='Please answer all the tap questions ('+miss+' left).';return}
+ $('ss_go').disabled=true;api('survey-submit',{answers:a}).then(function(r){$('ss_go').disabled=false;if(!r.ok){$('ss_e').textContent=(r.j&&r.j.error)||'Could not send. Try again.';return}$('sbar').hidden=true;SV=null;$('ss_o').textContent='';$('ss_q').innerHTML='<p><b>Thank you.</b> Lerato will see your answers before 6 January.</p>';$('ss_c').textContent='';$('ss_go').hidden=true;$('ss_x').textContent='Close'})}
+$('sopen').onclick=surveyOpen;$('ss_x').onclick=function(){$('ssheet').hidden=true};$('ss_go').onclick=surveySend;
+
 })();
 
 </script>

@@ -3,6 +3,7 @@
 // Staff use the same passwords as the inbox (x-agent-key). Community can be switched on/off by the Admin.
 const crypto = require('crypto');
 const db = require('../lib/db');
+const survey = require('../lib/survey');
 const { getContacts } = require('../lib/kbcontacts');
 
 const EMOJIS = ['👍', '❤️', '🔥', '👏', '🙌', '💪'];
@@ -126,6 +127,27 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, alerted: true, devices: n });
     }
 
+    if (action === 'survey-status' || action === 'survey-submit') {
+      const me = await member(req);
+      if (!me) return res.status(401).json({ error: 'Please sign in.' });
+      const tail = String(me.phone).slice(-9);
+      const on = await flag('survey-on', false);
+      const done = (await db.query(`SELECT 1 FROM kb_survey WHERE phone = $1`, [tail])).length > 0;
+      if (action === 'survey-status') {
+        return res.status(200).json(on && !done ? { ok: true, on: true, done: false, questions: survey.QUESTIONS, opening: survey.OPENING.replace('{name}', cleanName(me.name) || 'there'), closing: survey.CLOSING } : { ok: true, on, done });
+      }
+      if (!on) return res.status(400).json({ error: 'Not open yet.' });
+      const ans = survey.clean(body.answers);
+      if (!ans) return res.status(400).json({ error: 'Please answer every question.' });
+      await db.query(`INSERT INTO kb_survey (phone, answers) VALUES ($1, $2) ON CONFLICT (phone) DO UPDATE SET answers = $2, created_at = now()`, [tail, JSON.stringify(ans)]);
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'survey-switch') {
+      if (staffRole(req) !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      if (typeof body.on === 'boolean') await db.query(`INSERT INTO kb_health (key, value) VALUES ('survey-on', $1) ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = now()`, [body.on ? '1' : '0']);
+      const n = (await db.query(`SELECT count(*)::int AS n FROM kb_survey`))[0].n;
+      return res.status(200).json({ ok: true, on: await flag('survey-on', false), answered: n });
+    }
     if (action === 'staff-login') {
       const role = staffRole(req);
       if (!role) return res.status(401).json({ error: 'Wrong password.' });
