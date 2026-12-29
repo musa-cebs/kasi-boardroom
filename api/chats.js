@@ -236,7 +236,7 @@ module.exports = async (req, res) => {
     const cs = process.env.CRON_SECRET || '';
     if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
     if (!db.isConfigured() || !process.env.GHL_TOKEN || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ran: false, reason: 'not connected' });
-    try { const mx = parseInt(req.query.max, 10) || 15; const r1 = await waRunDaily(process.env.GHL_TOKEN, 45000, mx); const left = mx - ((r1 && r1.sent) || 0); const r2 = left > 0 ? await waRemindRun(process.env.GHL_TOKEN, left) : { ran: false, reason: 'first messages used this run' }; return res.status(200).json(Object.assign({}, r1, { remind: r2 })); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
+    try { const mx = parseInt(req.query.max, 10) || 15; const r1 = await waRunDaily(process.env.GHL_TOKEN, 45000, Math.ceil(mx / 2)); /* first messages get half of each run; reminders get the rest */ const left = mx - ((r1 && r1.sent) || 0); const r2 = left > 0 ? await waRemindRun(process.env.GHL_TOKEN, left) : { ran: false, reason: 'first messages used this run' }; return res.status(200).json(Object.assign({}, r1, { remind: r2 })); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
   }
   const key = process.env.AGENT_KEY;
   if (!key) return res.status(503).json({ error: 'AGENT_KEY is not set on this project.' });
