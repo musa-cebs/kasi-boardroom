@@ -307,6 +307,13 @@ module.exports = async (req, res) => {
       const r = await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [n]);
       return res.status(200).json({ ok: true, cleared: r.length });
     }
+    if (action === 'bot-resume') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const n = normPhone(body.phone);
+      if (n.length < 10) return res.status(400).json({ error: 'Enter a number.' });
+      const r = await db.query(`UPDATE kb_conversations SET bot_state = 'done', needs_reply = FALSE WHERE phone = $1 AND bot_state = 'paused' RETURNING 1`, [n]);
+      return res.status(200).json({ ok: true, resumed: r.length });
+    }
     if (action === 'wa-undelivered') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
       const rows = await db.query(`SELECT phone, status, error, sent_at FROM kb_wa_sent WHERE status IN ('undelivered','failed') OR phone = ANY($1) ORDER BY sent_at DESC LIMIT 50`, [(Array.isArray(body.phones) ? body.phones : []).map(normPhone)]);
