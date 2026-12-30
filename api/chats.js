@@ -236,6 +236,7 @@ module.exports = async (req, res) => {
     const cs = process.env.CRON_SECRET || '';
     if (!cs || !safeEqual(String(req.headers.authorization || ''), 'Bearer ' + cs)) return res.status(401).json({ error: 'Not allowed.' });
     if (!db.isConfigured() || !process.env.GHL_TOKEN || !process.env.WHATSAPP_ACCESS_TOKEN) return res.status(200).json({ ran: false, reason: 'not connected' });
+    if (new Date().getUTCHours() === 16) { try { await require('../lib/digest').run(); } catch (e) { console.error('digest failed:', e && e.message); } }
     try { const mx = parseInt(req.query.max, 10) || 15; const r1 = await waRunDaily(process.env.GHL_TOKEN, 45000, Math.ceil(mx / 2)); /* first messages get half of each run; reminders get the rest */ const left = mx - ((r1 && r1.sent) || 0); const r2 = left > 0 ? await waRemindRun(process.env.GHL_TOKEN, left) : { ran: false, reason: 'first messages used this run' }; return res.status(200).json(Object.assign({}, r1, { remind: r2 })); } catch (e) { return res.status(500).json({ error: String(e.message || e).slice(0, 200) }); }
   }
   const key = process.env.AGENT_KEY;
@@ -306,6 +307,11 @@ module.exports = async (req, res) => {
       if (n.length < 10) return res.status(400).json({ error: 'Enter a number.' });
       const r = await db.query(`DELETE FROM kb_wa_sent WHERE phone = $1 RETURNING 1`, [n]);
       return res.status(200).json({ ok: true, cleared: r.length });
+    }
+    if (action === 'ai-digest') {
+      if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });
+      const d = body.run ? await require('../lib/digest').run() : await require('../lib/digest').latest();
+      return res.status(200).json({ ok: true, digest: d });
     }
     if (action === 'bot-resume') {
       if (role !== 'owner') return res.status(403).json({ error: 'Owner only.' });

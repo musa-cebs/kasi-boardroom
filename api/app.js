@@ -359,3 +359,4 @@ module.exports = async (req, res) => {
   }
 };
 module.exports.notifyPhone = notifyPhone;
+module.exports.notifyTeam = notifyTeam;
