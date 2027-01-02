@@ -50,7 +50,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
   <div class="big"><div class="stat"><b id="tot">0</b><span>people joined</span></div><div class="stat"><b id="today">0</b><span>joined today</span></div></div>
   <div class="upd" id="upd">Loading…</div>
   <div id="svsum" class="upd" style="margin:0 0 10px"></div>
-  <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily digest</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
+  <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily report</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
   <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button><button data-f="wait">Waiting <span id="c_wait"></span></button></div>
   <div id="err"></div>
   <div id="list"></div>
@@ -77,7 +77,7 @@ function parseStory(t){var o={},m,re=/(?:^|\n)\s*(Current situation|Gender|Why m
 function render(){
   if(!data)return;
   var ps=data.people,newCount=0;
-  (function(){var g=data.digest;if(!g||!g.text)return;$('dg').style.display='';$('dgat').textContent='('+new Date(g.at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')';$('dgtx').textContent=g.text})();
+  (function(){var g=data.digest;if(!g||!g.text)return;$('dg').style.display='';$('dgat').textContent='('+new Date(g.at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')';$('dgtx').textContent=String(g.text).replace(/^Daily digest/,'Daily report')})();
   ps.forEach(function(p){if(new Date(p.added).getTime()>seen)newCount++});
   $('tot').textContent=data.total;
   $('today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
