@@ -245,6 +245,7 @@ textarea.in{min-height:110px;resize:vertical}
 </div>
 
 <div id="cel" role="status" aria-live="polite"></div><canvas id="confetti" hidden></canvas>
+<div id="npre" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="np_t"><h3 id="np_t">Stay in the loop</h3><p class="muted" style="margin:0 0 14px">You will get an alert when Lerato posts something new. Your phone is about to ask you to allow alerts. Please tap <b>Allow</b>.</p><button class="btn" id="npok" type="button">OK</button></div></div>
 <div id="ssheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true" aria-labelledby="ss_t"><h3 id="ss_t">8 quick questions</h3><p class="muted small" id="ss_o"></p><div id="ss_q"></div><p class="muted small" id="ss_c" style="margin-top:12px"></p><p id="ss_e" class="small" style="color:#f0b37e;min-height:18px"></p><button class="btn" id="ss_go" type="button">Send my answers</button><button class="btn ghost" id="ss_x" type="button" style="margin-top:8px">Not now</button></div></div>
 <div id="sheet" class="sheet" hidden><div class="sheetbox" role="dialog" aria-modal="true"><h3 id="sh_t"></h3><div id="sh_b" class="muted"></div><button class="btn" id="sh_x" type="button" style="width:100%;margin-top:14px">Got it</button></div></div>
 <script>
@@ -297,7 +298,7 @@ function initNotif(){if(PV)return;if(!('serviceWorker' in navigator&&'PushManage
  if(Notification.permission==='denied')return nUI('blocked');
  api('me').then(function(r){PUSHKEY=(r.j&&r.j.pushKey)||'';if(!PUSHKEY)return nUI('nope');return api('push-status').then(function(s){if(s.j.subscribed&&Notification.permission==='granted')nUI('on',s.j.mode);else{nUI('off');autoPush()}})})}
 var AUTOARMED=false;
-function autoPush(){if(PV||!PUSHKEY)return;if(Notification.permission==='granted'){enablePush();return}if(Notification.permission!=='default'||AUTOARMED)return;AUTOARMED=true;var go=function(){document.removeEventListener('click',go,true);document.removeEventListener('touchend',go,true);if(Notification.permission==='default')enablePush()};document.addEventListener('click',go,true);document.addEventListener('touchend',go,true)}
+function autoPush(){if(PV||!PUSHKEY)return;if(Notification.permission==='granted'){enablePush();return}if(Notification.permission!=='default'||AUTOARMED)return;AUTOARMED=true;var pre=$('npre');if(!pre)return;setTimeout(function(){if(Notification.permission!=='default'||PV)return;pre.hidden=false;$('npok').onclick=function(){pre.hidden=true;enablePush()}},1500)}
 function enablePush(){if(!PUSHKEY)return;Notification.requestPermission().then(function(p){if(p!=='granted')return nUI(p==='denied'?'blocked':'off');
  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSHKEY)})})}).then(function(sub){return api('push-subscribe',{subscription:sub.toJSON()})}).then(function(r){nUI(r.ok?'on':'off','on')})}).catch(function(){$('nmsg').textContent='Could not turn on notifications. Try again.'})}
 $('non').onclick=enablePush;$('nbtn').onclick=enablePush;
