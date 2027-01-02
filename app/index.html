@@ -80,6 +80,7 @@ textarea.in{min-height:110px;resize:vertical}
 .picker button{font-size:24px;min-width:44px;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .day{text-align:center;margin:4px 0 12px}.day span{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 10px;border-radius:999px}
 .empty{text-align:center;color:var(--muted);padding:40px 16px}
+.lib{margin:0 0 16px}.lib h4{margin:10px 0 2px;font-size:16px}.lib p{margin:0 0 8px}.lib video{display:block;width:100%;max-height:68vh;border-radius:12px;background:#000}.lib .meta2{color:var(--muted);font-size:13px}
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 .card h3{margin:0 0 8px;font-size:15px;color:var(--gold2)}
 .tile{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;color:var(--ink);text-decoration:none;font-weight:600}
@@ -160,6 +161,7 @@ textarea.in{min-height:110px;resize:vertical}
   <div id="jbar" hidden role="status" aria-live="polite"></div>
   <div id="sbar" class="banner" hidden>Before 6 January: answer 8 quick questions so Lerato can make sure the programme fits you. <button class="lnk" id="sopen" type="button" style="color:var(--gold2)">Answer now</button></div>
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
+  <div id="m_library" hidden><div id="m_lib"></div></div>
   <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
    <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button">Show me how</button></div>
@@ -177,7 +179,7 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="composer" id="ccomp" hidden><textarea id="ct" rows="1" maxlength="1000" placeholder="Ask a question"></textarea><button id="cs" type="button" aria-label="Send">&#10148;</button></div>
  <div class="err" id="cerr2" hidden style="margin:0;padding:6px 16px"></div>
  <div class="composer" id="comp"><textarea id="rt" rows="1" maxlength="500" placeholder="Write a message"></textarea><button id="rs" type="button" aria-label="Send">&#10148;</button></div>
- <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="chat"><span>&#128222;<i id="cdot" hidden></i></span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
+ <div class="tabs"><button class="on" data-t="com"><span>&#128172;</span>Community</button><button data-t="library"><span>&#127916;</span>Library</button><button data-t="chat"><span>&#128222;<i id="cdot" hidden></i></span>Chat</button><button data-t="me"><span>&#128100;</span>Me</button></div>
 </div>
 
 <div id="sapp" class="view" hidden>
@@ -193,6 +195,7 @@ textarea.in{min-height:110px;resize:vertical}
    <div class="err" id="e4" role="alert"></div>
    <button class="btn sm" id="npb" type="button">Post to Community</button>
   </div>
+  <div class="card" id="libcard"><h3>Library</h3><p class="muted small" style="margin:0 0 10px">Tap to copy a ready-made WhatsApp message with the link. Paste it into the WhatsApp community.</p><div id="s_lib"></div></div>
   <div id="s_feed"></div>
  </div>
  <nav class="snav" aria-label="Team"><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/" class="on"><span>&#127968;</span>Hub</a></nav>
@@ -254,9 +257,19 @@ function enablePush(){if(!PUSHKEY)return;Notification.requestPermission().then(f
  return navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription().then(function(sub){return sub||reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(PUSHKEY)})})}).then(function(sub){return api('push-subscribe',{subscription:sub.toJSON()})}).then(function(r){nUI(r.ok?'on':'off','on')})}).catch(function(){$('nmsg').textContent='Could not turn on notifications. Try again.'})}
 $('non').onclick=enablePush;$('nbtn').onclick=enablePush;
 $('nseg').onclick=function(e){var b=e.target.closest('button');if(!b)return;api('push-mode',{mode:b.getAttribute('data-m')}).then(function(r){if(r.ok)nUI('on',r.j.mode)})};
-function goTab(t){if(['com','chat','me'].indexOf(t)<0)t='com';Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x.getAttribute('data-t')===t?'on':''});['com','chat','me'].forEach(function(k){$('m_'+k).hidden=k!==t});$('comp').hidden=t!=='com';$('ccomp').hidden=t!=='chat';$('cerr2').hidden=true;if(t==='chat')loadChat(true);$('cerr').hidden=true;if(t!=='com')$('pill').hidden=true}
+function goTab(t){if(['com','library','chat','me'].indexOf(t)<0)t='com';if(t!=='library')Array.prototype.forEach.call(document.querySelectorAll('#m_lib video'),function(v){try{v.pause()}catch(e){}});Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(x){x.className=x.getAttribute('data-t')===t?'on':''});['com','library','chat','me'].forEach(function(k){$('m_'+k).hidden=k!==t});$('comp').hidden=t!=='com';$('ccomp').hidden=t!=='chat';$('cerr2').hidden=true;if(t==='chat')loadChat(true);$('cerr').hidden=true;if(t!=='com')$('pill').hidden=true}
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){var t=b.getAttribute('data-t');if(location.hash.slice(1)===t||(t==='com'&&!location.hash))return goTab(t);location.hash=t}});
 window.addEventListener('hashchange',function(){if(MODE==='member')goTab(location.hash.slice(1)||'com')});
+
+var LIB=[{id:'welcome',title:'A message from Lerato',desc:'Start here. A short word from Lerato to everyone in Kasi Boardroom.',src:'/app/library/welcome.mp4',poster:'/app/library/welcome.jpg',len:'0:49'}];
+var APPURL='https://kasi-boardroom.vercel.app/app/#library';
+function libHtml(){return LIB.map(function(v){return '<div class="card lib"><video controls playsinline preload="none" poster="'+v.poster+'" src="'+v.src+'"></video><h4>'+esc(v.title)+'</h4><p class="meta2">'+esc(v.len)+'</p><p class="small muted">'+esc(v.desc)+'</p></div>'}).join('')}
+function libShareText(v){return 'NEW IN THE APP: '+v.title+'\n'+v.desc+'\nWatch it here: '+APPURL+'\nSign in with the number you registered.'}
+function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml()||'<div class="empty">Nothing here yet.</div>';
+ var st=$('s_lib');if(st){st.innerHTML=LIB.map(function(v,i){return '<div style="margin:0 0 10px"><b>'+esc(v.title)+'</b> <span class="muted small">'+esc(v.len)+'</span><div style="margin-top:6px"><button class="btn sm" data-lc="'+i+'" type="button">Copy WhatsApp message</button> <a class="btn sm ghost" href="'+v.src+'" target="_blank" rel="noopener">Watch</a></div></div>'}).join('');
+  st.onclick=function(ev){var b=ev.target.closest('button[data-lc]');if(!b)return;var t=libShareText(LIB[+b.getAttribute('data-lc')]);var done=function(){b.textContent='Copied. Paste into WhatsApp';setTimeout(function(){b.textContent='Copy WhatsApp message'},2500)};
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(function(){window.prompt&&0;b.textContent='Copy failed';});else{b.textContent='Copy failed'}}}}
+renderLib();
 var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
 function linkify(t){return esc(t).replace(/((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9-]+\.)+(?:vercel\.app|co\.za|com|org|net)(?:\/[^\s<]*)?)/gi,function(u){var tail='';var m=u.match(/[.,!?)]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}var h=/^https?:/i.test(u)?u:'https://'+u;return '<a href="'+h+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
 function dayLabel(t){var d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
