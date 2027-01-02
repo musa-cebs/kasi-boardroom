@@ -587,14 +587,12 @@ function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
    +'<p style="margin:0 0 10px;color:var(--ink)">Thank you for taking the first step towards changing your life.</p>'
    +'<p style="margin:0 0 16px;color:var(--ink)"><b>NEXT STEP:</b> get the Kasi Boardroom app. This is where I will share all important updates, so you must be signed in. Sign in with the number you just registered.</p>'
    +'<a class="btn" id="getapp" href="https://kasi-boardroom.vercel.app/app/" rel="noopener" style="display:flex;width:100%;min-height:52px;align-items:center;justify-content:center;text-decoration:none">Get App</a>'
-   +'<button type="button" class="btn ghost" id="nothx" style="width:100%;min-height:52px;margin-top:10px">No thanks</button>'
    +'<p class="hint" style="margin:12px 0 0">- Lerato Sennelo</p></div>';
   document.body.appendChild(d);document.body.style.overflow='hidden';
   function closeAsk(){d.remove();document.body.style.overflow='';}
-  document.getElementById('nothx').onclick=closeAsk;
   document.getElementById('getapp').addEventListener('click',function(){setTimeout(closeAsk,400);});
   document.getElementById('getapp').focus();
-  d.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();return;}if(e.key==='Tab'){var a=document.getElementById('getapp'),b=document.getElementById('nothx');if(e.shiftKey&&document.activeElement===a){e.preventDefault();b.focus();}else if(!e.shiftKey&&document.activeElement===b){e.preventDefault();a.focus();}}});
+  d.addEventListener('keydown',function(e){if(e.key==='Escape'){e.preventDefault();return;}if(e.key==='Tab'){e.preventDefault();document.getElementById('getapp').focus();}});
  })();
  fetch('/api/towns').then(function(r){return r.json();}).then(function(j){var el=$('race');if(!el||!j||!j.top||!j.top.length)return;
   el.innerHTML='<h3 class="wz-q" style="margin-top:22px">Which town is leading?</h3><p class="hint">Applications so far. Get your friends to push your town up the list.</p><ol style="padding-left:20px;margin:10px 0 0">'+j.top.map(function(t){return '<li style="margin:4px 0"><b>'+esc(t.town)+'</b> · '+t.n+'</li>';}).join('')+'</ol>';}).catch(function(){});}
