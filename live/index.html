@@ -61,6 +61,8 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
   <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily report</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
   <div class="ctl"><button data-f="all">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="nc" class="on">To call <span id="c_nc"></span></button><button data-f="cb">Call back <span id="c_cb"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button></div>
   <div id="err"></div>
+  <div id="nxt" style="margin:0 0 12px"><button id="cnb" type="button" style="width:100%;min-height:58px;border:0;border-radius:14px;background:#25d366;color:#06220f;font-weight:800;font-size:18px">Call next member</button><div class="upd" id="cnm" style="margin-top:6px"></div></div>
+  <div id="cur"></div>
   <div id="list"></div>
   <div style="margin:18px 0 6px;text-align:center"><button id="cplink" type="button" style="background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 14px;font-size:14px">Copy private link for another phone</button><div class="upd" id="cpmsg" style="margin-top:6px"></div></div>
 </div>
@@ -80,6 +82,11 @@ function whoAmI(){if(AGENT)return AGENT;var n=(window.prompt('Your first name (f
 var OUT=[['spoke','Spoke'],['none','No answer'],['back','Call back'],['no','Not interested']];
 function hhmm(t){return new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
 function needsCall(p){var d=digits(p.phone),c=CALLS[d];return !!d&&(!c||c.o==='undo')&&!parseStory(p.story).noMkt&&(!p.signedIn||!p.push)}
+var CUR='',WARNED=false;
+function nextToCall(){return data?data.people.filter(function(p){var d=digits(p.phone);return needsCall(p)&&d!==CUR}):[]}
+function renderCur(){var el=$('cur');if(!el)return;if(!CUR||!data){el.innerHTML='';return}var p=data.people.filter(function(x){return digits(x.phone)===CUR})[0];if(!p){el.innerHTML='';return}
+ var q=parseStory(p.story),where=[p.town,p.province].filter(Boolean).join(', ');
+ el.innerHTML='<div class="p new" style="margin-bottom:14px"><div class="n" style="font-size:12px;letter-spacing:.08em;color:var(--gold)">NOW CALLING</div><div class="n" style="font-size:20px;margin-top:2px">'+esc(p.name)+'</div><div class="w">'+esc(where||'Location not given')+(p.signedIn?' \u00b7 in the app, notifications off':' \u00b7 not in the app yet')+'</div>'+(q.why?'<div class="s">\u201c'+esc(q.why)+'\u201d</div>':'')+callHtml(p,CUR)+'</div>'}
 function callStatus(c){if(!c||c.o==='undo')return 'Not called yet';var l=(OUT.filter(function(x){return x[0]===c.o})[0]||[0,'Calling'])[1];return l+' \u00b7 '+hhmm(c.t)+(c.by?' \u00b7 '+c.by:'')}
 function callHtml(p,d){var c=CALLS[d],nm=parseStory(p.story).noMkt;
  return '<a class="call" data-d="'+d+'" data-n="'+esc(p.name)+'" href="tel:+'+d+'">&#128222; Call '+esc(p.phone)+'</a>'
@@ -119,7 +126,7 @@ function render(){
   $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
   (function(){var sv=ps.filter(function(p){return p.survey}),c=function(v){return sv.filter(function(p){return p.survey.cost===v}).length};$('svsum').innerHTML=sv.length?'Questions answered: <b>'+sv.length+'</b> · Can afford now: <b>'+c('Yes, now')+'</b> · Within a month: <b>'+c('Within a month')+'</b> · Not sure: <b>'+c('Not sure')+'</b> · No: <b>'+c('No')+'</b>':''})();
   $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
-  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(needsCall).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
+  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(needsCall).length;var nl=nextToCall().length;if($('cnb'))$('cnb').textContent=nl?'Call next member ('+nl+' left)':'Everyone has been called';renderCur();$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
   var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?(needsCall(p)||!!KEEP[digits(p.phone)]):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
@@ -138,12 +145,17 @@ function load(){
   }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;CALLS=j.calls||{};if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('cn'))return;render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
 }
 function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(function(){if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}
-$('list').addEventListener('click',function(ev){
+document.addEventListener('click',function(ev){
  var a=ev.target.closest('a.inv');if(a){var d=a.getAttribute('data-d');if(INV.indexOf(d)<0){INV.push(d);try{localStorage.setItem('kb-live-inv',JSON.stringify(INV))}catch(e){}}a.textContent='Invite sent \u2713';return}
  var c=ev.target.closest('a.call');if(c){var d2=c.getAttribute('data-d'),nm=whoAmI();KEEP[d2]=1;var cur=CALLS[d2];if(!cur||cur.o==='undo'){CALLS[d2]={o:'',t:Date.now(),by:nm}}else{CALLS[d2]=Object.assign({},cur,{t:Date.now()})}postCall('call',{phone:d2,person:c.getAttribute('data-n')||'',outcome:'',agent:nm});callCount(1);return}
  var o=ev.target.closest('.oc button');if(o){var d3=o.getAttribute('data-d');KEEP[d3]=1;var v=o.getAttribute('data-o'),nm2=whoAmI(),pn=o.getAttribute('data-n')||'';var same=CALLS[d3]&&CALLS[d3].o===v;var nv=same?'undo':v;CALLS[d3]={o:nv,t:Date.now(),by:nm2,n:(CALLS[d3]&&CALLS[d3].n)||''};postCall('call',{phone:d3,person:pn,outcome:nv,agent:nm2});var y=window.scrollY;render();window.scrollTo(0,y)}
 });
-$('list').addEventListener('change',function(ev){var n=ev.target.closest('input.cn');if(!n)return;var d=n.getAttribute('data-d');if(CALLS[d])CALLS[d].n=n.value;postCall('call-note',{phone:d,note:n.value})});
+document.addEventListener('change',function(ev){var n=ev.target.closest('input.cn');if(!n)return;var d=n.getAttribute('data-d');if(CALLS[d])CALLS[d].n=n.value;postCall('call-note',{phone:d,note:n.value})});
+if($('cnb'))$('cnb').onclick=function(){
+ var c0=CUR&&CALLS[CUR];if(c0&&c0.o===''&&!WARNED){$('cnm').textContent='Tap a result for the last call first (Spoke, No answer...). Tap again to skip.';WARNED=true;return}
+ var q=nextToCall();if(!q.length){$('cnm').textContent='Everyone on the list has been called.';return}
+ var p=q[0],d=digits(p.phone),nm=whoAmI();WARNED=false;CUR=d;KEEP[d]=1;CALLS[d]={o:'',t:Date.now(),by:nm};postCall('call',{phone:d,person:p.name,outcome:'',agent:nm});callCount(1);$('cnm').textContent='Calling '+p.name+'. Log the result below when you finish.';render();
+ var a=document.createElement('a');a.href='tel:+'+d;document.body.appendChild(a);a.click();a.remove();window.scrollTo(0,0)};
 document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
 // mark everything seen when the page is left, so "NEW" means since your last visit
 addEventListener('pagehide',function(){if(data&&data.people[0])s(KEYS,String(new Date(data.people[0].added).getTime()))});
