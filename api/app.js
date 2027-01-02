@@ -233,7 +233,8 @@ module.exports = async (req, res) => {
       const posts = await db.query(`SELECT id, body, author, author_phone, created_at FROM kb_posts ORDER BY created_at DESC LIMIT 60`);
       const ids = posts.map(function (p) { return p.id; });
       const rx = ids.length ? await db.query(`SELECT post_id, emoji, count(*)::int AS n FROM kb_reactions WHERE post_id = ANY($1) GROUP BY post_id, emoji`, [ids]) : [];
-      const mine = (m && ids.length) ? await db.query(`SELECT post_id, emoji FROM kb_reactions WHERE phone = $1 AND post_id = ANY($2)`, [m.phone, ids]) : [];
+      const rid = m ? m.phone : 'team:' + staff;
+      const mine = ids.length ? await db.query(`SELECT post_id, emoji FROM kb_reactions WHERE phone = $1 AND post_id = ANY($2)`, [rid, ids]) : [];
       const out = posts.map(function (p) {
         const counts = {}; rx.forEach(function (x) { if (x.post_id === p.id) counts[x.emoji] = x.n; });
         const my = mine.filter(function (x) { return x.post_id === p.id; })[0];
@@ -274,13 +275,13 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'react') {
-      if (!m) return res.status(403).json({ error: 'Members only.' });
-      if (!(await communityOn())) return res.status(403).json({ error: 'The Community is paused.' });
+      const rid = m ? m.phone : 'team:' + staff;
+      if (!(await communityOn()) && !staff) return res.status(403).json({ error: 'The Community is paused.' });
       const id = parseInt(body.postId, 10), e = String(body.emoji || '');
       if (!id || EMOJIS.indexOf(e) < 0) return res.status(400).json({ error: 'Bad reaction.' });
-      const cur = await db.query(`SELECT emoji FROM kb_reactions WHERE post_id = $1 AND phone = $2`, [id, m.phone]);
-      if (cur[0] && cur[0].emoji === e) await db.query(`DELETE FROM kb_reactions WHERE post_id = $1 AND phone = $2`, [id, m.phone]);
-      else await db.query(`INSERT INTO kb_reactions (post_id, phone, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, phone) DO UPDATE SET emoji = EXCLUDED.emoji`, [id, m.phone, e]);
+      const cur = await db.query(`SELECT emoji FROM kb_reactions WHERE post_id = $1 AND phone = $2`, [id, rid]);
+      if (cur[0] && cur[0].emoji === e) await db.query(`DELETE FROM kb_reactions WHERE post_id = $1 AND phone = $2`, [id, rid]);
+      else await db.query(`INSERT INTO kb_reactions (post_id, phone, emoji) VALUES ($1, $2, $3) ON CONFLICT (post_id, phone) DO UPDATE SET emoji = EXCLUDED.emoji`, [id, rid, e]);
       return res.status(200).json({ ok: true });
     }
 

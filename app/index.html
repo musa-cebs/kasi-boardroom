@@ -261,8 +261,8 @@ var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
 function linkify(t){return esc(t).replace(/((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9-]+\.)+(?:vercel\.app|co\.za|com|org|net)(?:\/[^\s<]*)?)/gi,function(u){var tail='';var m=u.match(/[.,!?)]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}var h=/^https?:/i.test(u)?u:'https://'+u;return '<a href="'+h+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
 function dayLabel(t){var d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
 function clock(t){return new Date(t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}
-function postHtml(p,staff,isNew){var chips='';Object.keys(p.counts).forEach(function(e){if(p.counts[e]>0)chips+='<button class="chip'+(p.mine===e?' on':'')+'" data-p="'+p.id+'" data-e="'+e+'"'+(staff?' disabled':'')+'>'+e+' <i>'+p.counts[e]+'</i></button>'});
- var add=staff?'':'<button class="chip add" data-pick="'+p.id+'" aria-label="Add reaction">&#9786;+</button>';
+function postHtml(p,staff,isNew){var chips='';Object.keys(p.counts).forEach(function(e){if(p.counts[e]>0)chips+='<button class="chip'+(p.mine===e?' on':'')+'" data-p="'+p.id+'" data-e="'+e+'"'>'+e+' <i>'+p.counts[e]+'</i></button>'});
+ var add='<button class="chip add" data-pick="'+p.id+'" aria-label="Add reaction">&#9786;+</button>';
  return '<div class="post'+(p.own?' own':p.member?' member':'')+(isNew?' new':'')+'" id="p'+p.id+'"><div class="who">'+esc(p.own?'You':(p.author||'Lerato Sennelo'))+'</div><div class="txt">'+linkify(p.body)+'</div><div class="rx">'+chips+add+'</div><div class="picker" id="pk'+p.id+'" hidden></div><div class="meta"><span>'+clock(p.at)+'</span>'+(staff?'<button class="del" data-del="'+p.id+'">Delete</button>':'')+'</div></div>'}
 function renderFeed(staff,keepPos){var root=staff?$('s_feed'):$('m_com'),sc=staff?null:$('mscroll');
  var near=sc?(sc.scrollHeight-sc.scrollTop-sc.clientHeight<140):false,top=sc?sc.scrollTop:0,first=SEEN===null;
@@ -276,11 +276,11 @@ function bindFeed(root,staff){root.onclick=function(ev){var t=ev.target.closest(
  if(t.hasAttribute('data-del')){if(t.getAttribute('data-confirm')!=='1'){t.setAttribute('data-confirm','1');t.textContent='Tap again to delete';return}api('delete-post',{id:t.getAttribute('data-del')}).then(function(){loadFeed(true)});return}
  if(PV&&(t.hasAttribute('data-pick')||t.hasAttribute('data-p'))){sheet('Preview only','<p>Members tap here to react. It is switched off while you preview.</p>');return}
  if(t.hasAttribute('data-pick')){var id=t.getAttribute('data-pick'),pk=$('pk'+id);if(!pk.hidden){pk.hidden=true;return}pk.innerHTML=EMOJIS.map(function(e){return '<button data-p="'+id+'" data-e="'+e+'">'+e+'</button>'}).join('');pk.hidden=false;return}
- if(t.hasAttribute('data-p')&&!staff){var id2=+t.getAttribute('data-p'),e2=t.getAttribute('data-e'),p=POSTS.filter(function(x){return x.id===id2})[0];if(!p)return;
+ if(t.hasAttribute('data-p')){var id2=+t.getAttribute('data-p'),e2=t.getAttribute('data-e'),p=POSTS.filter(function(x){return x.id===id2})[0];if(!p)return;
   if(p.mine){p.counts[p.mine]=Math.max(0,(p.counts[p.mine]||1)-1)}
   if(p.mine===e2){p.mine=null}else{p.counts[e2]=(p.counts[e2]||0)+1;p.mine=e2}
   if(navigator.vibrate)try{navigator.vibrate(8)}catch(x){}
-  renderFeed(false);api('react',{postId:id2,emoji:e2}).then(function(r){if(!r.ok)loadFeed(false)}).catch(function(){loadFeed(false)})}}}
+  renderFeed(staff,'keep');api('react',{postId:id2,emoji:e2}).then(function(r){if(!r.ok)loadFeed(staff)}).catch(function(){loadFeed(staff)})}}}
 function loadFeed(staff){return api('feed').then(function(r){
  if(r.status===401){if(!staff){ls('r','kb-app-token');TOKEN='';location.reload()}return}
  var root=staff?$('s_feed'):$('m_com');if(!r.ok){if(!POSTS.length)root.innerHTML='<div class="empty">Could not load. <button class="lnk" id="retry" type="button" style="color:var(--gold2)">Try again</button></div>';var rb=$('retry');if(rb)rb.onclick=function(){loadFeed(staff)};return}
