@@ -195,7 +195,7 @@ textarea.in{min-height:110px;resize:vertical}
    <div class="err" id="e4" role="alert"></div>
    <button class="btn sm" id="npb" type="button">Post to Community</button>
   </div>
-  <div class="card" id="libcard"><h3>Library</h3><p class="muted small" style="margin:0 0 10px">Tap to copy a ready-made WhatsApp message with the link. Paste it into the WhatsApp community.</p><div id="s_lib"></div></div>
+  <div class="card" id="libcard"><h3>Library</h3><div id="s_lib"></div><div style="border-top:1px solid var(--line);margin-top:14px;padding-top:14px"><b>Add a video</b><input class="in" id="lt" maxlength="120" placeholder="Title" style="margin-top:8px"><textarea class="in" id="ld" maxlength="500" placeholder="One or two lines about the video" style="margin-top:8px"></textarea><input id="lf" type="file" accept="video/*" style="margin-top:8px;width:100%"><div class="err" id="le" role="alert"></div><p class="muted small" id="lp" style="margin:8px 0 0"></p><button class="btn sm" id="lgo" type="button" style="margin-top:8px">Upload video</button><p class="muted small" style="margin:8px 0 0">On iPhone, for best results on every phone, set Camera to Most Compatible (Settings, Camera, Formats). Keep videos under 500 MB.</p></div><p class="muted small" style="margin:12px 0 0">To tell people on WhatsApp, tap Copy WhatsApp message on a video and paste it into the community.</p></div>
   <div id="s_feed"></div>
  </div>
  <nav class="snav" aria-label="Team"><a href="/team/chats/"><span>&#128172;</span>Chats</a><a href="/team/broadcast/"><span>&#128227;</span>Broadcast</a><a href="/app/" class="on"><span>&#127968;</span>Hub</a></nav>
@@ -238,7 +238,7 @@ $('sout').onclick=function(){ls('r','kb-agent-key-keep');ss('r','kb-agent-key');
 $('mout').onclick=function(){ls('r','kb-app-token');TOKEN='';location.reload()};
 
 /* ---- member ---- */
-function enterMember(name){MODE='member';setTimeout(function(){surveyInit()},0);show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false);loadJoined()}
+function enterMember(name){loadLib();MODE='member';setTimeout(function(){surveyInit()},0);show('mapp');goTab(location.hash.slice(1)||'com');$('hello').textContent=name?'Hi '+name:'Community';loadFeed(false);initNotif();loadChat(false);loadJoined()}
 function setComposer(enabled){var off=!enabled||!REPL;$('rt').disabled=off;$('rs').disabled=off;$('rt').placeholder=!enabled?'The Community is paused':!REPL?'Replies are switched off. You can still react.':'Write a message'}
 $('rs').onclick=function(){if(PV){sheet('Preview only','<p>Members can reply here when you switch replies on in Admin. It is switched off while you preview.</p>');return}var v=$('rt').value.trim();$('cerr').hidden=true;if(!v)return;$('rs').disabled=true;api('reply',{body:v}).then(function(r){$('rs').disabled=false;if(!r.ok){$('cerr').textContent=r.j.error||'Could not send.';$('cerr').hidden=false;return}$('rt').value='';SEEN=SEEN||{};api('feed').then(function(r2){if(r2.ok){POSTS=r2.j.posts;renderFeed(false,'bottom')}})}).catch(function(){$('rs').disabled=false;$('cerr').textContent='No connection. Try again.';$('cerr').hidden=false})};
 setInterval(function(){if(!document.hidden&&MODE==='member'&&!$('mapp').hidden&&!$('m_com').hidden&&!document.querySelector('.picker:not([hidden])'))loadFeed(false)},20000);
@@ -261,15 +261,28 @@ function goTab(t){if(['com','library','chat','me'].indexOf(t)<0)t='com';if(t!=='
 Array.prototype.forEach.call(document.querySelectorAll('.tabs button'),function(b){b.onclick=function(){var t=b.getAttribute('data-t');if(location.hash.slice(1)===t||(t==='com'&&!location.hash))return goTab(t);location.hash=t}});
 window.addEventListener('hashchange',function(){if(MODE==='member')goTab(location.hash.slice(1)||'com')});
 
-var LIB=[{id:'welcome',title:'A message from Lerato',desc:'Start here. A short word from Lerato to everyone in Kasi Boardroom.',src:'/app/library/welcome.mp4',poster:'/app/library/welcome.jpg',len:'0:49'}];
+var LIB0=[{id:0,title:'A message from Lerato',desc:'Start here. A short word from Lerato to everyone in Kasi Boardroom.',src:'/app/library/welcome.mp4',poster:'/app/library/welcome.jpg',len:'0:49'}],LIBX=[];
 var APPURL='https://kasi-boardroom.vercel.app/app/#library';
-function libHtml(){return LIB.map(function(v){return '<div class="card lib"><video controls playsinline preload="none" poster="'+v.poster+'" src="'+v.src+'"></video><h4>'+esc(v.title)+'</h4><p class="meta2">'+esc(v.len)+'</p><p class="small muted">'+esc(v.desc)+'</p></div>'}).join('')}
-function libShareText(v){return 'NEW IN THE APP: '+v.title+'\n'+v.desc+'\nWatch it here: '+APPURL+'\nSign in with the number you registered.'}
-function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml()||'<div class="empty">Nothing here yet.</div>';
- var st=$('s_lib');if(st){st.innerHTML=LIB.map(function(v,i){return '<div style="margin:0 0 10px"><b>'+esc(v.title)+'</b> <span class="muted small">'+esc(v.len)+'</span><div style="margin-top:6px"><button class="btn sm" data-lc="'+i+'" type="button">Copy WhatsApp message</button> <a class="btn sm ghost" href="'+v.src+'" target="_blank" rel="noopener">Watch</a></div></div>'}).join('');
-  st.onclick=function(ev){var b=ev.target.closest('button[data-lc]');if(!b)return;var t=libShareText(LIB[+b.getAttribute('data-lc')]);var done=function(){b.textContent='Copied. Paste into WhatsApp';setTimeout(function(){b.textContent='Copy WhatsApp message'},2500)};
-   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(function(){window.prompt&&0;b.textContent='Copy failed';});else{b.textContent='Copy failed'}}}}
-renderLib();
+function libAll(){return LIB0.concat(LIBX)}
+function libHtml(){return libAll().map(function(v){return '<div class="card lib"><video controls playsinline preload="metadata"'+(v.poster?' poster="'+v.poster+'"':'')+' src="'+v.src+(v.poster?'':'#t=0.1')+'"></video><h4>'+esc(v.title)+'</h4><p class="meta2">'+esc(v.len||'')+'</p><p class="small muted">'+esc(v.desc||'')+'</p></div>'}).join('')}
+function libShareText(v){return 'NEW IN THE APP: '+v.title+'\n'+(v.desc?v.desc+'\n':'')+'Watch it here: '+APPURL+'\nSign in with the number you registered.'}
+function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml();
+ var st=$('s_lib');if(st){var all=libAll();st.innerHTML=all.map(function(v,i){return '<div style="margin:0 0 12px"><b>'+esc(v.title)+'</b> <span class="muted small">'+esc(v.len||'')+'</span><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-lc="'+i+'" type="button">Copy WhatsApp message</button><a class="btn sm ghost" href="'+v.src+'" target="_blank" rel="noopener">Watch</a>'+(v.id?'<button class="btn sm ghost" data-ld="'+v.id+'" type="button">Delete</button>':'')+'</div></div>'}).join('');
+  st.onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
+   if(b.hasAttribute('data-ld')){if(b.getAttribute('data-c')!=='1'){b.setAttribute('data-c','1');b.textContent='Tap again to delete';return}api('lib-delete',{id:b.getAttribute('data-ld')}).then(function(){loadLib()});return}
+   if(!b.hasAttribute('data-lc'))return;var t=libShareText(libAll()[+b.getAttribute('data-lc')]);var done=function(){b.textContent='Copied. Paste into WhatsApp';setTimeout(function(){b.textContent='Copy WhatsApp message'},2500)};
+   if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(function(){b.textContent='Copy failed'});else b.textContent='Copy failed'}}}
+function loadLib(){return api('library').then(function(r){if(r.ok&&r.j.items){LIBX=r.j.items;renderLib()}}).catch(function(){})}
+function libDur(file){return new Promise(function(res){var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;function fin(x){if(done)return;done=true;URL.revokeObjectURL(u);res(x)}v.preload='metadata';v.onloadedmetadata=function(){var d=Math.round(v.duration||0);fin(d?Math.floor(d/60)+':'+('0'+d%60).slice(-2):'')};v.onerror=function(){fin('')};setTimeout(function(){fin('')},5000);v.src=u})}
+function libUploadInit(){var go=$('lgo');if(!go)return;go.onclick=function(){var f=$('lf').files[0],t=$('lt').value.trim(),e=$('le'),pr=$('lp');e.textContent='';
+ if(!t)return e.textContent='Give the video a title.';if(!f)return e.textContent='Choose a video first.';if(f.size>500*1024*1024)return e.textContent='The video must be under 500 MB.';
+ go.disabled=true;pr.textContent='Getting ready...';
+ var load=window.KBBlob?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='/app/vendor/blob-client.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+ Promise.all([api('lib-upload-token',{name:f.name,size:f.size,type:f.type||'video/mp4'}),load,libDur(f)]).then(function(x){var r=x[0],len=x[2];if(!r.ok)throw new Error(r.j&&r.j.error||'Could not start the upload.');
+  return window.KBBlob.put(r.j.pathname,f,{access:'public',token:r.j.clientToken,multipart:f.size>15*1024*1024,contentType:f.type||'video/mp4',onUploadProgress:function(p){pr.textContent='Uploading '+Math.round(p.percentage)+'%. Keep this screen open.'}}).then(function(b){pr.textContent='Saving...';return api('lib-add',{title:t,desc:$('ld').value.trim(),url:b.url,len:len})})})
+ .then(function(r){if(!r.ok)throw new Error(r.j&&r.j.error||'Could not save the video.');$('lt').value='';$('ld').value='';$('lf').value='';pr.textContent='Done. The video is in the Library.';go.disabled=false;loadLib()})
+ .catch(function(x){pr.textContent='';e.textContent=(x&&x.message)||'The upload failed. Check your connection and try again.';go.disabled=false})}}
+renderLib();libUploadInit();
 var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
 function linkify(t){return esc(t).replace(/((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9-]+\.)+(?:vercel\.app|co\.za|com|org|net)(?:\/[^\s<]*)?)/gi,function(u){var tail='';var m=u.match(/[.,!?)]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}var h=/^https?:/i.test(u)?u:'https://'+u;return '<a href="'+h+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
 function dayLabel(t){var d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
@@ -304,7 +317,7 @@ function loadFeed(staff){return api('feed').then(function(r){
 /* ---- staff ---- */
 function setSw(){}
 function setRw(on){var b=$('rwb');b.textContent=on?'On':'Off';b.className=on?'on':''}
-function enterStaff(info){MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
+function enterStaff(info){loadLib();MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
  if(info.role!=='owner'){$('rrow').hidden=true}
  $('rwb').onclick=function(){var next=$('rwb').textContent!=='On';api('replies-toggle',{enabled:next}).then(function(r){if(r.ok){setRw(r.j.enabled);loadFeed(true)}})};
  $('npb').onclick=function(){$('e4').textContent='';$('e4').style.color='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';$('e4').style.color='var(--ok)';$('e4').textContent='Posted. '+(r.j.notified?r.j.notified+' phones notified.':'No phones were subscribed to notifications yet.');loadFeed(true)})};

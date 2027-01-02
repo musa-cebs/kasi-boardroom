@@ -244,6 +244,11 @@ module.exports = async (req, res) => {
       return res.status(200).json({ ok: true, enabled: on, replies: await repliesOn(), emojis: EMOJIS, posts: out });
     }
 
+    if (action === 'library') {
+      const rows = await db.query(`SELECT id, title, descr, url, len, created_at FROM kb_library ORDER BY id DESC LIMIT 100`);
+      return res.status(200).json({ ok: true, items: rows.map(function (r) { return { id: r.id, title: r.title, desc: r.descr, src: r.url, len: r.len, at: r.created_at }; }) });
+    }
+
     if (action === 'chat' || action === 'chat-send') {
       if (!m) return res.status(403).json({ error: 'Members only.' });
       const tail = m.phone;
@@ -329,11 +334,36 @@ module.exports = async (req, res) => {
 
     if (!staff) return res.status(403).json({ error: 'Team only.' });
 
+    if (action === 'lib-upload-token') {
+      if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).json({ error: 'Video storage is not connected yet.' });
+      const size = parseInt(body.size, 10) || 0, type = String(body.type || '');
+      if (!/^video\//.test(type)) return res.status(400).json({ error: 'Please choose a video file.' });
+      if (size < 1 || size > 500 * 1024 * 1024) return res.status(400).json({ error: 'The video must be under 500 MB.' });
+      const ext = (String(body.name || '').match(/\.([A-Za-z0-9]{2,5})$/) || [, 'mp4'])[1].toLowerCase();
+      const pathname = 'library/' + Date.now() + '.' + ext;
+      const { generateClientTokenFromReadWriteToken } = require('@vercel/blob/client');
+      const clientToken = await generateClientTokenFromReadWriteToken({ token: process.env.BLOB_READ_WRITE_TOKEN, pathname, maximumSizeInBytes: 500 * 1024 * 1024, allowedContentTypes: ['video/*'], validUntil: Date.now() + 3 * 60 * 60 * 1000 });
+      return res.status(200).json({ ok: true, pathname, clientToken });
+    }
+    if (action === 'lib-add') {
+      const title = String(body.title || '').trim().slice(0, 120), desc = String(body.desc || '').trim().slice(0, 500);
+      const url = String(body.url || ''), len = String(body.len || '').slice(0, 12);
+      if (!title) return res.status(400).json({ error: 'Give the video a title.' });
+      if (!/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) return res.status(400).json({ error: 'That video link is not valid.' });
+      const r = await db.query(`INSERT INTO kb_library (title, descr, url, len, added_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`, [title, desc, url, len, staff]);
+      return res.status(200).json({ ok: true, id: r[0].id });
+    }
+    if (action === 'lib-delete') {
+      const id = parseInt(body.id, 10) || 0;
+      const r = await db.query(`DELETE FROM kb_library WHERE id = $1 RETURNING url`, [id]);
+      if (r[0]) { try { await require('@vercel/blob').del(r[0].url, { token: process.env.BLOB_READ_WRITE_TOKEN }); } catch (e) { console.error('blob del', e && e.message); } }
+      return res.status(200).json({ ok: !!r[0] });
+    }
     if (action === 'push-stats') {
       if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
       const s = (await db.query(`SELECT count(*) FILTER (WHERE phone NOT LIKE 'team:%')::int AS devices, count(DISTINCT phone) FILTER (WHERE phone NOT LIKE 'team:%')::int AS people, count(*) FILTER (WHERE phone NOT LIKE 'team:%' AND mode = 'off')::int AS muted, count(*) FILTER (WHERE phone LIKE 'team:%')::int AS team FROM kb_push`))[0];
       const mem = (await db.query(`SELECT count(*)::int AS n FROM kb_joined`))[0];
-      return res.status(200).json({ ok: true, configured: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), devices: s.devices, people: s.people, muted: s.muted, team: s.team, signedIn: mem.n });
+      return res.status(200).json({ ok: true, blob: !!process.env.BLOB_READ_WRITE_TOKEN, configured: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), devices: s.devices, people: s.people, muted: s.muted, team: s.team, signedIn: mem.n });
     }
     if (action === 'push-test') {
       if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
