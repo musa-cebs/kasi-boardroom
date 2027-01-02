@@ -37,6 +37,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 .ctl{display:flex;gap:8px;margin-bottom:12px}
 .ctl button{margin:0;padding:10px;background:var(--card);color:var(--txt);border:1px solid var(--line);font-weight:600;font-size:14px}
 .ctl button.on{border-color:var(--gold);color:var(--gold)}
+.act a.inv{background:#f7dc7a;color:#1a1408;font-weight:700}
 </style>
 </head>
 <body>
@@ -51,7 +52,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
   <div class="upd" id="upd">Loading…</div>
   <div id="svsum" class="upd" style="margin:0 0 10px"></div>
   <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily report</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
-  <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button><button data-f="wait">Waiting <span id="c_wait"></span></button></div>
+  <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button><button data-f="wait">Waiting <span id="c_wait"></span></button><button data-f="inv">Not invited <span id="c_inv"></span></button></div>
   <div id="err"></div>
   <div id="list"></div>
 </div>
@@ -59,6 +60,11 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 <script>
 (function(){
 var LS='kb-live-key',KEYS='kb-live-seen',key='',seen=0,filter='all',data=null;
+var INV=(function(){try{return JSON.parse(localStorage.getItem('kb-live-inv')||'[]')}catch(e){return[]}})();
+var JOIN='https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo';
+function inviteText(name){var f=String(name||'').trim().split(/\s+/)[0]||'';f=f.replace(/[^A-Za-z\u00C0-\u024F'-]/g,'');
+ return (f.length>1?'Hi '+f+',\n\n':'')+"Kasi Boardroom family, some of you are coming in with big dreams and tired hearts, but you're here. And that matters.\n\nOn January sixth, we begin. This is a space to stop counting yourself out, build your confidence, sharpen your voice, and take action on the future you know is possible.\n\nWhatsApp is our quick connection space, for updates, reminders and questions. The app is our training home, with the videos, lessons and material for deeper learning.\n\nSo stay connected with us on WhatsApp, then do the work inside the app. Bring your story, bring your hunger, and let's build together.\n\nTap the link below and join the family:\n"+JOIN+"\n\nLerato Sennelo"}
+function isInv(d){return INV.indexOf(d)>-1}
 function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
 var m=location.hash.match(/k=([^&]+)/);
@@ -84,8 +90,8 @@ function render(){
   $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
   (function(){var sv=ps.filter(function(p){return p.survey}),c=function(v){return sv.filter(function(p){return p.survey.cost===v}).length};$('svsum').innerHTML=sv.length?'Questions answered: <b>'+sv.length+'</b> · Can afford now: <b>'+c('Yes, now')+'</b> · Within a month: <b>'+c('Within a month')+'</b> · Not sure: <b>'+c('Not sure')+'</b> · No: <b>'+c('No')+'</b>':''})();
   $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
-  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_wait').textContent=ps.filter(function(p){return p.msg==='waiting'}).length;
-  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='wait'?p.msg==='waiting':true});
+  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_wait').textContent=ps.filter(function(p){return p.msg==='waiting'}).length;$('c_inv').textContent=ps.filter(function(p){return !isInv(digits(p.phone))&&!parseStory(p.story).noMkt}).length;
+  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='wait'?p.msg==='waiting':filter==='inv'?(!isInv(digits(p.phone))&&!parseStory(p.story).noMkt):true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
@@ -93,7 +99,7 @@ function render(){
     +(p.survey?'<div class="tgs"><span class="tg gd">Can afford: '+esc(p.survey.cost||'-')+'</span><span class="tg">Data: '+esc(p.survey.data||'-')+'</span><span class="tg">Time: '+esc(p.survey.time||'-')+'</span><span class="tg">Reach: '+esc(p.survey.reach||'-')+'</span></div>'+(p.survey.need?'<div class="s">Needs: “'+esc(p.survey.need)+'”</div>':''):'')
     +(function(){var q=parseStory(p.story),tg=[q.situation,q.gender].filter(Boolean).map(function(x){return '<span class="tg">'+esc(x)+'</span>'});if(q.noMkt)tg.push('<span class="tg warn">No marketing consent</span>');
       return (tg.length?'<div class="tgs">'+tg.join('')+'</div>':'')+(q.why?'<div class="s">“'+esc(q.why)+'”</div>':'')})()
-    +(d?'<div class="act"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a><a class="c" href="tel:+'+d+'">'+esc(p.phone)+'</a></div>':'')+'</div>'
+    +(d?'<div class="act"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a>'+(parseStory(p.story).noMkt?'':'<a class="inv" data-d="'+d+'" data-n="'+esc(p.name)+'" href="https://wa.me/'+d+'?text='+encodeURIComponent(inviteText(p.name))+'" target="_blank" rel="noopener">'+(isInv(d)?'Invite sent ✓ (again)':'Send invite')+'</a>')+'<a class="c" href="tel:+'+d+'">'+esc(p.phone)+'</a></div>':'')+'</div>'
   }).join(''):'<div class="upd">Nothing here yet.</div>';
 }
 function load(){
@@ -103,6 +109,7 @@ function load(){
   }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
 }
 function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(function(){if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}
+$('list').addEventListener('click',function(ev){var a=ev.target.closest('a.inv');if(!a)return;var d=a.getAttribute('data-d');if(INV.indexOf(d)<0){INV.push(d);try{localStorage.setItem('kb-live-inv',JSON.stringify(INV))}catch(e){}}a.textContent='Invite sent ✓ (again)';var ci=$('c_inv');if(ci&&filter!=='inv')setTimeout(render,400)});
 document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
 // mark everything seen when the page is left, so "NEW" means since your last visit
 addEventListener('pagehide',function(){if(data&&data.people[0])s(KEYS,String(new Date(data.people[0].added).getTime()))});
