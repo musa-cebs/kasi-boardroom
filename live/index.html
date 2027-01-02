@@ -42,6 +42,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 .oc{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
 .oc button{font:inherit;font-size:12.5px;font-weight:600;padding:9px 4px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);cursor:pointer}
 .oc button.on{background:#f7dc7a;color:#1a1408;border-color:#f7dc7a}
+.cn{width:100%;margin-top:8px;padding:9px 10px;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--txt);font:inherit;font-size:14px}
 .sm{display:flex;gap:14px;margin-top:10px}.sm a{color:var(--txt);opacity:.7;font-size:13px}
 </style>
 </head>
@@ -55,6 +56,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 <div id="app" hidden>
   <div class="big"><div class="stat"><b id="tot">0</b><span>people joined</span></div><div class="stat"><b id="today">0</b><span>joined today</span></div></div>
   <div class="upd" id="upd">Loading…</div>
+  <div class="upd" id="cc" style="font-weight:700;color:var(--gold)"></div>
   <div id="svsum" class="upd" style="margin:0 0 10px"></div>
   <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily report</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
   <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="nc">Not called <span id="c_nc"></span></button><button data-f="cb">Call back <span id="c_cb"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button></div>
@@ -71,15 +73,18 @@ var JOIN='https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo';
 function inviteText(name){
  return "Sawubona! \ud83d\ude0a\n\nIf you\u2019re receiving this message, you now have my personal WhatsApp number. Yes, it\u2019s me, Lerato Sennelo!\n\nYou recently registered for Kasi Boardroom, and I\u2019m excited to welcome you to a journey that could potentially change your life.\n\nOn 6 January 2027, we officially begin!\n\n* WhatsApp: Communication, updates and motivation.\n* Kasi Boardroom App: Training videos and learning material.\n\nIf you\u2019re ready to invest in yourself and your dreams, click the WhatsApp link below to join our official community.\n\n\ud83d\udc47\n"+JOIN+"\n\nLet\u2019s make 2027 the year that changes everything!\n\nLerato Sennelo\nFounder of Kasi Boardroom"}
 function isInv(d){return INV.indexOf(d)>-1}
-var CALLS=(function(){try{return JSON.parse(localStorage.getItem('kb-live-calls')||'{}')||{}}catch(e){return{}}})();
-function saveCalls(){try{localStorage.setItem('kb-live-calls',JSON.stringify(CALLS))}catch(e){}}
+var CALLS={},AGENT=(function(){try{return localStorage.getItem('kb-live-agent')||''}catch(e){return''}})();
+function callCount(n){if(!data)return;data.callsToday=(data.callsToday||0)+n;$('cc').textContent='Calls today (whole team): '+data.callsToday}
+function postCall(action,obj){return fetch('/api/live?action='+action,{method:'POST',headers:{'x-live-key':key,'Content-Type':'application/json'},body:JSON.stringify(obj)}).then(function(r){if(!r.ok)throw new Error('x')}).catch(function(){var m=$('err');if(m)m.innerHTML='<div class="err">Could not save the last call. Check your connection.</div>'})}
+function whoAmI(){if(AGENT)return AGENT;var n=(window.prompt('Your first name (for the call log):')||'').trim().slice(0,40);if(n){AGENT=n;try{localStorage.setItem('kb-live-agent',n)}catch(e){}}return AGENT}
 var OUT=[['spoke','Spoke'],['none','No answer'],['back','Call back'],['no','Not interested']];
 function hhmm(t){return new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
-function callStatus(c){if(!c)return 'Not called yet';var l=(OUT.filter(function(x){return x[0]===c.o})[0]||[0,'Calling'])[1];return l+' \u00b7 '+hhmm(c.t)}
+function callStatus(c){if(!c||c.o==='undo')return 'Not called yet';var l=(OUT.filter(function(x){return x[0]===c.o})[0]||[0,'Calling'])[1];return l+' \u00b7 '+hhmm(c.t)+(c.by?' \u00b7 '+c.by:'')}
 function callHtml(p,d){var c=CALLS[d],nm=parseStory(p.story).noMkt;
- return '<a class="call" data-d="'+d+'" href="tel:+'+d+'">&#128222; Call '+esc(p.phone)+'</a>'
+ return '<a class="call" data-d="'+d+'" data-n="'+esc(p.name)+'" href="tel:+'+d+'">&#128222; Call '+esc(p.phone)+'</a>'
  +'<div class="cst" data-st="'+d+'">'+esc(callStatus(c))+'</div>'
- +'<div class="oc">'+OUT.map(function(x){return '<button type="button" data-d="'+d+'" data-o="'+x[0]+'" class="'+(c&&c.o===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'
+ +'<div class="oc">'+OUT.map(function(x){return '<button type="button" data-d="'+d+'" data-n="'+esc(p.name)+'" data-o="'+x[0]+'" class="'+(c&&c.o===x[0]?'on':'')+'">'+x[1]+'</button>'}).join('')+'</div>'
+ +'<input class="cn" data-d="'+d+'" maxlength="300" placeholder="Add a note (optional)" value="'+esc((c&&c.n)||'')+'">'
  +'<div class="sm"><a href="https://wa.me/'+d+'" target="_blank" rel="noopener">WhatsApp</a>'+(nm?'':'<a class="inv" data-d="'+d+'" href="https://wa.me/'+d+'?text='+encodeURIComponent(inviteText(p.name))+'" target="_blank" rel="noopener">'+(isInv(d)?'Invite sent \u2713':'Send invite')+'</a>')+'</div>'}
 var MOB=/Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
 function pendingInv(){return data?data.people.filter(function(p){return digits(p.phone)&&!isInv(digits(p.phone))&&!parseStory(p.story).noMkt}):[]}
@@ -108,13 +113,13 @@ function render(){
   var ps=data.people,newCount=0;
   (function(){var g=data.digest;if(!g||!g.text)return;$('dg').style.display='';$('dgat').textContent='('+new Date(g.at).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+')';$('dgtx').textContent=String(g.text).replace(/^Daily digest/,'Daily report')})();
   ps.forEach(function(p){if(new Date(p.added).getTime()>seen)newCount++});
-  $('tot').textContent=data.total;
+  $('tot').textContent=data.total;$('cc').textContent='Calls today (whole team): '+(data.callsToday||0);
   $('today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
   $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
   (function(){var sv=ps.filter(function(p){return p.survey}),c=function(v){return sv.filter(function(p){return p.survey.cost===v}).length};$('svsum').innerHTML=sv.length?'Questions answered: <b>'+sv.length+'</b> · Can afford now: <b>'+c('Yes, now')+'</b> · Within a month: <b>'+c('Within a month')+'</b> · Not sure: <b>'+c('Not sure')+'</b> · No: <b>'+c('No')+'</b>':''})();
   $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
-  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(function(p){return digits(p.phone)&&!CALLS[digits(p.phone)]}).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
-  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?(digits(p.phone)&&!CALLS[digits(p.phone)]):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
+  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(function(p){return digits(p.phone)&&(!CALLS[digits(p.phone)]||CALLS[digits(p.phone)].o==='undo')}).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
+  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?(digits(p.phone)&&(!CALLS[digits(p.phone)]||CALLS[digits(p.phone)].o==='undo')):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
@@ -129,13 +134,15 @@ function load(){
   fetch('/api/live',{headers:{'x-live-key':key},cache:'no-store'}).then(function(r){
     if(r.status===401){s(LS,'');key='';$('app').hidden=true;$('gate').hidden=false;return null}
     return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})
-  }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
+  }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;CALLS=j.calls||{};render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
 }
 function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(function(){if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}
 $('list').addEventListener('click',function(ev){
  var a=ev.target.closest('a.inv');if(a){var d=a.getAttribute('data-d');if(INV.indexOf(d)<0){INV.push(d);try{localStorage.setItem('kb-live-inv',JSON.stringify(INV))}catch(e){}}a.textContent='Invite sent \u2713';return}
- var c=ev.target.closest('a.call');if(c){var d2=c.getAttribute('data-d');if(!CALLS[d2]){CALLS[d2]={o:'',t:Date.now()};saveCalls()}return}
- var o=ev.target.closest('.oc button');if(o){var d3=o.getAttribute('data-d'),v=o.getAttribute('data-o');if(CALLS[d3]&&CALLS[d3].o===v){delete CALLS[d3]}else{CALLS[d3]={o:v,t:Date.now()}}saveCalls();var y=window.scrollY;render();window.scrollTo(0,y)}});
+ var c=ev.target.closest('a.call');if(c){var d2=c.getAttribute('data-d'),nm=whoAmI();var cur=CALLS[d2];if(!cur||cur.o==='undo'){CALLS[d2]={o:'',t:Date.now(),by:nm}}else{CALLS[d2]=Object.assign({},cur,{t:Date.now()})}postCall('call',{phone:d2,person:c.getAttribute('data-n')||'',outcome:'',agent:nm});callCount(1);return}
+ var o=ev.target.closest('.oc button');if(o){var d3=o.getAttribute('data-d'),v=o.getAttribute('data-o'),nm2=whoAmI(),pn=o.getAttribute('data-n')||'';var same=CALLS[d3]&&CALLS[d3].o===v;var nv=same?'undo':v;CALLS[d3]={o:nv,t:Date.now(),by:nm2,n:(CALLS[d3]&&CALLS[d3].n)||''};postCall('call',{phone:d3,person:pn,outcome:nv,agent:nm2});var y=window.scrollY;render();window.scrollTo(0,y)}
+});
+$('list').addEventListener('change',function(ev){var n=ev.target.closest('input.cn');if(!n)return;var d=n.getAttribute('data-d');if(CALLS[d])CALLS[d].n=n.value;postCall('call-note',{phone:d,note:n.value})});
 document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
 // mark everything seen when the page is left, so "NEW" means since your last visit
 addEventListener('pagehide',function(){if(data&&data.people[0])s(KEYS,String(new Date(data.people[0].added).getTime()))});

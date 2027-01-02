@@ -229,6 +229,7 @@ textarea.in{min-height:110px;resize:vertical}
    <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office</div></a>
    <button class="tile" id="pvgo" type="button"><span>&#128241;</span><div>See what members see</div></button>
   </div>
+  <div class="card" id="callcard" hidden><h3>Call log</h3><div id="callbody" class="muted small">Loading...</div></div>
   <div id="jbar2" class="card" hidden role="status"></div>
   <div class="card" id="tcard" hidden><h3>Team alerts</h3><p class="muted small" id="tmsg" style="margin:0 0 10px">Get a private alert on this phone whenever someone signs in to the app for the first time.</p><button class="btn sm" id="ton" type="button">Turn on team alerts</button></div>
   <div class="card" id="comcard"><h3>Community</h3>
@@ -370,7 +371,14 @@ function loadFeed(staff){return api('feed').then(function(r){
 /* ---- staff ---- */
 function setSw(){}
 function setRw(on){var b=$('rwb');b.textContent=on?'On':'Off';b.className=on?'on':''}
-function enterStaff(info){loadLib();MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
+function loadCalls(){if(MODE!=='staff'||!$('callcard'))return;api('call-log').then(function(r){if(!r.ok||!r.j.today){$('callcard').hidden=true;return}var j=r.j,t=j.today,T=j.total,OL={spoke:'Spoke',none:'No answer',back:'Call back',no:'Not interested'};$('callcard').hidden=false;
+ var box=function(n,l){return '<div style="flex:1;text-align:center;padding:8px 4px;border:1px solid var(--line);border-radius:10px"><b style="display:block;font-size:20px;color:var(--gold2)">'+n+'</b><span class="muted" style="font-size:12px">'+l+'</span></div>'};
+ var h='<div style="display:flex;gap:6px;margin:4px 0 8px">'+box(t.dialed,'Calls today')+box(t.spoke,'Spoke')+box(t.none,'No answer')+box(t.back,'Call back')+box(t.no,'Not interested')+'</div>';
+ h+='<div class="muted small" style="margin-bottom:8px">All time: <b>'+T.dialed+'</b> calls, <b>'+j.reached+'</b> people spoken to.</div>';
+ if(j.agents.length)h+='<div style="margin-bottom:8px">'+j.agents.map(function(a){return '<div class="small"><b>'+esc(a.agent)+'</b> &middot; '+a.dialed+' calls, '+a.spoke+' spoke &middot; last '+esc(fmt(a.last))+'</div>'}).join('')+'</div>';
+ h+=j.recent.length?'<details><summary style="cursor:pointer;font-weight:700;color:var(--gold2);padding:4px 0">Recent calls ('+j.recent.length+')</summary>'+j.recent.map(function(x){return '<div class="small" style="margin-top:8px"><b>'+esc(x.person||('...'+x.tail))+'</b> &middot; '+esc(OL[x.outcome]||x.outcome)+' &middot; '+esc(x.agent)+' &middot; '+esc(fmt(x.at))+(x.note?'<div class="muted">&ldquo;'+esc(x.note)+'&rdquo;</div>':'')+'</div>'}).join('')+'</details>':'<div class="muted small">No calls logged yet.</div>';
+ $('callbody').innerHTML=h}).catch(function(){})}
+function enterStaff(info){loadLib();setTimeout(loadCalls,300);MODE='staff';ss('s','kb-via-app','1');ss('s','kb-agent-key',SKEY);if(info.role==='owner')ss('s','kb-key',SKEY);else $('boff').hidden=true;show('sapp');$('srole').textContent=info.role==='owner'?'Admin':'Agent';setSw(info.community);setRw(info.replies);
  if(info.role!=='owner'){$('rrow').hidden=true}
  $('rwb').onclick=function(){var next=$('rwb').textContent!=='On';api('replies-toggle',{enabled:next}).then(function(r){if(r.ok){setRw(r.j.enabled);loadFeed(true)}})};
  $('npb').onclick=function(){$('e4').textContent='';$('e4').style.color='';var v=$('np').value.trim();if(!v)return $('e4').textContent='Write something first.';$('npb').disabled=true;api('post',{body:v}).then(function(r){$('npb').disabled=false;if(!r.ok)return $('e4').textContent=r.j.error||'Could not post.';$('np').value='';$('e4').style.color='var(--ok)';$('e4').textContent='Posted. '+(r.j.notified?r.j.notified+' phones notified.':'No phones were subscribed to notifications yet.');loadFeed(true)})};
@@ -383,7 +391,7 @@ $('resend').onclick=function(){$('e2').textContent='';$('resend').disabled=true;
  $('imsg').textContent=ios?'No install button exists on iPhone. Tap below and I will show you the three taps.':'Add the app to your home screen to get alerts and open it in one tap.';
  window.addEventListener('beforeinstallprompt',function(){void 0})})();
 function net(){$('off').hidden=navigator.onLine}window.addEventListener('online',function(){net();if(MODE==='member')loadFeed(false)});window.addEventListener('offline',net);net();
-document.addEventListener('visibilitychange',function(){if(document.hidden)return;try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}if(MODE==='member'&&!$('mapp').hidden)loadFeed(false);else if(MODE==='staff'&&!$('sapp').hidden)loadFeed(true)});
+document.addEventListener('visibilitychange',function(){if(document.hidden)return;loadCalls();try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}if(MODE==='member'&&!$('mapp').hidden)loadFeed(false);else if(MODE==='staff'&&!$('sapp').hidden)loadFeed(true)});
 try{if(navigator.clearAppBadge)navigator.clearAppBadge()}catch(e){}
 if('serviceWorker' in navigator){var had=!!navigator.serviceWorker.controller,rl=false;
  navigator.serviceWorker.addEventListener('message',function(e){if(e.data&&e.data.hash&&MODE==='member')location.hash=e.data.hash;if(e.data==='refresh'&&MODE==='member'&&!document.querySelector('.picker:not([hidden])')){loadFeed(false);loadChat(false)}else if(e.data==='refresh'&&MODE==='staff')loadFeed(true)});

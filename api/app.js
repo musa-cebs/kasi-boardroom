@@ -334,6 +334,16 @@ module.exports = async (req, res) => {
 
     if (!staff) return res.status(403).json({ error: 'Team only.' });
 
+    if (action === 'call-log') {
+      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
+      const DAY = `(date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')`;
+      const cnt = async function (where) { const r = await db.query(`SELECT COUNT(*) FILTER (WHERE outcome = '')::int AS dialed, COUNT(*) FILTER (WHERE outcome = 'spoke')::int AS spoke, COUNT(*) FILTER (WHERE outcome = 'none')::int AS none, COUNT(*) FILTER (WHERE outcome = 'back')::int AS back, COUNT(*) FILTER (WHERE outcome = 'no')::int AS no FROM kb_calls ${where}`); return r[0]; };
+      const today = await cnt(`WHERE created_at >= ${DAY}`), total = await cnt('');
+      const agents = await db.query(`SELECT COALESCE(NULLIF(agent, ''), 'Unnamed') AS agent, COUNT(*) FILTER (WHERE outcome = '')::int AS dialed, COUNT(*) FILTER (WHERE outcome = 'spoke')::int AS spoke, MAX(created_at) AS last FROM kb_calls WHERE created_at >= ${DAY} GROUP BY 1 ORDER BY 2 DESC`);
+      const recent = await db.query(`SELECT person, phone, outcome, note, agent, created_at FROM kb_calls WHERE outcome <> '' AND outcome <> 'undo' ORDER BY id DESC LIMIT 40`);
+      const reached = (await db.query(`SELECT COUNT(*)::int AS n FROM (SELECT DISTINCT ON (phone) phone, outcome FROM kb_calls ORDER BY phone, id DESC) x WHERE outcome = 'spoke'`))[0].n;
+      return res.status(200).json({ ok: true, today, total, reached, agents: agents.map(function (a) { return { agent: a.agent, dialed: a.dialed, spoke: a.spoke, last: a.last }; }), recent: recent.map(function (r) { return { person: r.person, tail: String(r.phone).slice(-4), outcome: r.outcome, note: r.note, agent: r.agent || 'Unnamed', at: r.created_at }; }) });
+    }
     if (action === 'lib-upload-token') {
       if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).json({ error: 'Video storage is not connected yet.' });
       const size = parseInt(body.size, 10) || 0, type = String(body.type || '');
