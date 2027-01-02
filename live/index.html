@@ -55,6 +55,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
   <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button><button data-f="wait">Waiting <span id="c_wait"></span></button><button data-f="inv">Not invited <span id="c_inv"></span></button></div>
   <div id="err"></div>
   <div id="list"></div>
+  <div style="margin:18px 0 6px;text-align:center"><button id="cplink" type="button" style="background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 14px;font-size:14px">Copy private link for another phone</button><div class="upd" id="cpmsg" style="margin-top:6px"></div></div>
 </div>
 </div>
 <script>
@@ -71,6 +72,8 @@ var m=location.hash.match(/k=([^&]+)/);
 if(m){key=decodeURIComponent(m[1]);s(LS,key);history.replaceState(null,'',location.pathname)}else key=g(LS);
 seen=parseInt(g(KEYS)||'0',10)||0;
 var $=function(i){return document.getElementById(i)};
+if($('cplink'))$('cplink').onclick=function(){var u=location.origin+'/live/#k='+encodeURIComponent(key),msg=$('cpmsg');function ok(){msg.textContent='Copied. Send it to yourself, then open it once on the other phone in Safari.'}function no(){msg.textContent='Could not copy. Try again.'}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(u).then(ok).catch(no);else no()};
 function esc(t){return String(t).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function digits(p){var d=String(p||'').replace(/\D/g,'');if(d.charAt(0)==='0')d='27'+d.slice(1);return d}
 function ago(iso){var t=new Date(iso).getTime();if(!t)return '';var m=Math.round((Date.now()-t)/60000);if(m<1)return 'just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';return new Date(t).toLocaleDateString('en-ZA',{day:'numeric',month:'short'})}
