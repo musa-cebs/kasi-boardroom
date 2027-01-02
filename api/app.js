@@ -328,6 +328,12 @@ module.exports = async (req, res) => {
 
     if (!staff) return res.status(403).json({ error: 'Team only.' });
 
+    if (action === 'push-stats') {
+      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
+      const s = (await db.query(`SELECT count(*) FILTER (WHERE phone NOT LIKE 'team:%')::int AS devices, count(DISTINCT phone) FILTER (WHERE phone NOT LIKE 'team:%')::int AS people, count(*) FILTER (WHERE phone NOT LIKE 'team:%' AND mode = 'off')::int AS muted, count(*) FILTER (WHERE phone LIKE 'team:%')::int AS team FROM kb_push`))[0];
+      const mem = (await db.query(`SELECT count(*)::int AS n FROM kb_joined`))[0];
+      return res.status(200).json({ ok: true, configured: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), devices: s.devices, people: s.people, muted: s.muted, team: s.team, signedIn: mem.n });
+    }
     if (action === 'post') {
       const text = String(body.body || '').replace(/\r/g, '').trim();
       if (!text) return res.status(400).json({ error: 'Write something first.' });
