@@ -62,8 +62,8 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 var LS='kb-live-key',KEYS='kb-live-seen',key='',seen=0,filter='all',data=null;
 var INV=(function(){try{return JSON.parse(localStorage.getItem('kb-live-inv')||'[]')}catch(e){return[]}})();
 var JOIN='https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo';
-function inviteText(name){var f=String(name||'').trim().split(/\s+/)[0]||'';f=f.replace(/[^A-Za-z\u00C0-\u024F'-]/g,'');
- return (f.length>1?'Hi '+f+',\n\n':'')+"Kasi Boardroom family, some of you are coming in with big dreams and tired hearts, but you're here. And that matters.\n\nOn January sixth, we begin. This is a space to stop counting yourself out, build your confidence, sharpen your voice, and take action on the future you know is possible.\n\nWhatsApp is our quick connection space, for updates, reminders and questions. The app is our training home, with the videos, lessons and material for deeper learning.\n\nSo stay connected with us on WhatsApp, then do the work inside the app. Bring your story, bring your hunger, and let's build together.\n\nTap the link below and join the family:\n"+JOIN+"\n\nLerato Sennelo"}
+function inviteText(name){
+ return "Sawubona! \ud83d\ude0a\n\nIf you\u2019re receiving this message, you now have my personal WhatsApp number. Yes, it\u2019s me, Lerato Sennelo!\n\nYou recently registered for Kasi Boardroom, and I\u2019m excited to welcome you to a journey that could potentially change your life.\n\nOn 6 January 2027, we officially begin!\n\n* WhatsApp: Communication, updates and motivation.\n* Kasi Boardroom App: Training videos and learning material.\n\nIf you\u2019re ready to invest in yourself and your dreams, click the WhatsApp link below to join our official community.\n\n\ud83d\udc47\n"+JOIN+"\n\nLet\u2019s make 2027 the year that changes everything!\n\nLerato Sennelo\nFounder of Kasi Boardroom"}
 function isInv(d){return INV.indexOf(d)>-1}
 function g(k){try{return localStorage.getItem(k)||''}catch(e){return ''}}
 function s(k,v){try{localStorage.setItem(k,v)}catch(e){}}
