@@ -185,6 +185,20 @@ body{background:radial-gradient(circle at 20% 0,#14100a,#000 60%) fixed,#000}
  .shell,.agentview .shell{padding-bottom:10px}
  .in,textarea,select{font-size:16px}
 }
+@media(max-width:900px){
+ /* phones: give the chat list the screen. Compact header, one-line alerts, borderless filter chips */
+ .ownerview .bar{grid-template-columns:1fr auto auto;grid-template-areas:"brand pill out";align-items:center;padding:8px 14px;padding-top:max(8px,env(safe-area-inset-top))}
+ .ownerview .bar #out{width:auto;min-height:36px;padding:6px 14px;font-size:13px}
+ .ownerview .bar .pill{padding:4px 10px;font-size:12px}
+ #attn{font-size:12px!important;padding:6px 10px!important;line-height:1.35;margin-top:6px!important}
+ .filters{padding:8px 14px 0}.chip{min-height:34px;font-size:13.5px}
+ .shell,.agentview .shell{padding-top:6px;gap:6px}
+ .col.roster{background:transparent;border:0;padding:2px 0;box-shadow:none}
+ .col.roster .rail{min-height:36px;padding:6px 12px;font-size:13.5px}
+ .search{padding:6px 0;background:transparent;border:0}
+ .search .in{min-height:40px}
+ .chat-row{min-height:0;padding:10px 14px}
+}
 </style>
 </head>
 <body>
@@ -296,7 +310,7 @@ function showHealth(){
  var el=$('health');if(!el)return;var h=state.health;
  if(state.role==='agent'||!h){el.hidden=true;return;}
  var ev=h.lastEvent,recent=ev&&(Date.now()-new Date(ev.at).getTime())<48*3600*1000;
- if(!h.configured){el.hidden=false;el.style.background='#fbf1da';el.style.color='#7a4f00';el.textContent='Sign-up watchdog is off: it needs the Make API token.';return;}
+ if(!h.configured){el.hidden=true;return;}
  if(ev&&recent&&(ev.kind==='restarted'||ev.kind==='restart_failed')){el.hidden=false;el.style.background=ev.kind==='restarted'?'#fbf1da':'#fbe3e0';el.style.color=ev.kind==='restarted'?'#7a4f00':'#8f1d12';el.textContent=(ev.kind==='restarted'?'Sign-up automation was found switched off and was restarted automatically at ':'Sign-up automation is switched off and could not be restarted (found at ')+new Date(ev.at).toLocaleString('en-ZA')+(ev.kind==='restarted'?'. Queued sign-ups have been processed.':'). Please check Make.');return;}
  el.hidden=true;
 }
@@ -351,8 +365,8 @@ function renderRoster(){
  $('clockbtn').className=on?'btn ghost sm':'btn sm';
  var convs=state.conversations;
  var unassigned=convs.filter(function(c){return !c.assigned_agent_id;}).length;
- var h='<button class="rail'+(scope==='all'?' active':'')+'" data-s="all"><span>Everyone</span><span class="c">'+convs.length+'</span></button>'
-  +'<button class="rail'+(scope==='unassigned'?' active':'')+'" data-s="unassigned"><span>Unassigned</span><span class="c'+(unassigned?' red':'')+'">'+unassigned+'</span></button>'
+ var h='<button class="rail'+(scope==='all'?' active':'')+'" data-s="all"><span>All chats</span><span class="c">'+convs.length+'</span></button>'
+  +'<button class="rail'+(scope==='unassigned'?' active':'')+'" data-s="unassigned"><span>No agent yet</span><span class="c'+(unassigned?' red':'')+'">'+unassigned+'</span></button>'
   +'<button class="rail'+(scope==='registered'?' active':'')+'" data-s="registered"><span>All registered</span><span class="c">'+people.length+'</span></button>'
   +'<div class="section">My team</div>';
  state.agents.forEach(function(a){
