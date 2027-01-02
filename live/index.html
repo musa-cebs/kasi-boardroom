@@ -73,7 +73,7 @@ var JOIN='https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo';
 function inviteText(name){
  return "Sawubona! \ud83d\ude0a\n\nIf you\u2019re receiving this message, you now have my personal WhatsApp number. Yes, it\u2019s me, Lerato Sennelo!\n\nYou recently registered for Kasi Boardroom, and I\u2019m excited to welcome you to a journey that could potentially change your life.\n\nOn 6 January 2027, we officially begin!\n\n* WhatsApp: Communication, updates and motivation.\n* Kasi Boardroom App: Training videos and learning material.\n\nIf you\u2019re ready to invest in yourself and your dreams, click the WhatsApp link below to join our official community.\n\n\ud83d\udc47\n"+JOIN+"\n\nLet\u2019s make 2027 the year that changes everything!\n\nLerato Sennelo\nFounder of Kasi Boardroom"}
 function isInv(d){return INV.indexOf(d)>-1}
-var CALLS={},AGENT=(function(){try{return localStorage.getItem('kb-live-agent')||''}catch(e){return''}})();
+var KEEP={},CALLS={},AGENT=(function(){try{return localStorage.getItem('kb-live-agent')||''}catch(e){return''}})();
 function callCount(n){if(!data)return;data.callsToday=(data.callsToday||0)+n;$('cc').textContent='Calls today (whole team): '+data.callsToday}
 function postCall(action,obj){return fetch('/api/live?action='+action,{method:'POST',headers:{'x-live-key':key,'Content-Type':'application/json'},body:JSON.stringify(obj)}).then(function(r){if(!r.ok)throw new Error('x')}).catch(function(){var m=$('err');if(m)m.innerHTML='<div class="err">Could not save the last call. Check your connection.</div>'})}
 function whoAmI(){if(AGENT)return AGENT;var n=(window.prompt('Your first name (for the call log):')||'').trim().slice(0,40);if(n){AGENT=n;try{localStorage.setItem('kb-live-agent',n)}catch(e){}}return AGENT}
@@ -120,7 +120,7 @@ function render(){
   (function(){var sv=ps.filter(function(p){return p.survey}),c=function(v){return sv.filter(function(p){return p.survey.cost===v}).length};$('svsum').innerHTML=sv.length?'Questions answered: <b>'+sv.length+'</b> · Can afford now: <b>'+c('Yes, now')+'</b> · Within a month: <b>'+c('Within a month')+'</b> · Not sure: <b>'+c('Not sure')+'</b> · No: <b>'+c('No')+'</b>':''})();
   $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
   $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(needsCall).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
-  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?needsCall(p):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
+  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?(needsCall(p)||!!KEEP[digits(p.phone)]):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
@@ -135,13 +135,13 @@ function load(){
   fetch('/api/live',{headers:{'x-live-key':key},cache:'no-store'}).then(function(r){
     if(r.status===401){s(LS,'');key='';$('app').hidden=true;$('gate').hidden=false;return null}
     return r.json().then(function(j){if(!r.ok)throw new Error(j.error||r.status);return j})
-  }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;CALLS=j.calls||{};render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
+  }).then(function(j){if(!j)return;$('err').innerHTML='';data=j;CALLS=j.calls||{};if(document.activeElement&&document.activeElement.classList&&document.activeElement.classList.contains('cn'))return;render()}).catch(function(e){$('err').innerHTML='<div class="err">Could not refresh: '+esc(e.message)+'</div>'})
 }
 function start(){$('gate').hidden=true;$('app').hidden=false;load();setInterval(function(){if(!document.hidden)load()},30000);document.addEventListener('visibilitychange',function(){if(!document.hidden)load()})}
 $('list').addEventListener('click',function(ev){
  var a=ev.target.closest('a.inv');if(a){var d=a.getAttribute('data-d');if(INV.indexOf(d)<0){INV.push(d);try{localStorage.setItem('kb-live-inv',JSON.stringify(INV))}catch(e){}}a.textContent='Invite sent \u2713';return}
- var c=ev.target.closest('a.call');if(c){var d2=c.getAttribute('data-d'),nm=whoAmI();var cur=CALLS[d2];if(!cur||cur.o==='undo'){CALLS[d2]={o:'',t:Date.now(),by:nm}}else{CALLS[d2]=Object.assign({},cur,{t:Date.now()})}postCall('call',{phone:d2,person:c.getAttribute('data-n')||'',outcome:'',agent:nm});callCount(1);return}
- var o=ev.target.closest('.oc button');if(o){var d3=o.getAttribute('data-d'),v=o.getAttribute('data-o'),nm2=whoAmI(),pn=o.getAttribute('data-n')||'';var same=CALLS[d3]&&CALLS[d3].o===v;var nv=same?'undo':v;CALLS[d3]={o:nv,t:Date.now(),by:nm2,n:(CALLS[d3]&&CALLS[d3].n)||''};postCall('call',{phone:d3,person:pn,outcome:nv,agent:nm2});var y=window.scrollY;render();window.scrollTo(0,y)}
+ var c=ev.target.closest('a.call');if(c){var d2=c.getAttribute('data-d'),nm=whoAmI();KEEP[d2]=1;var cur=CALLS[d2];if(!cur||cur.o==='undo'){CALLS[d2]={o:'',t:Date.now(),by:nm}}else{CALLS[d2]=Object.assign({},cur,{t:Date.now()})}postCall('call',{phone:d2,person:c.getAttribute('data-n')||'',outcome:'',agent:nm});callCount(1);return}
+ var o=ev.target.closest('.oc button');if(o){var d3=o.getAttribute('data-d');KEEP[d3]=1;var v=o.getAttribute('data-o'),nm2=whoAmI(),pn=o.getAttribute('data-n')||'';var same=CALLS[d3]&&CALLS[d3].o===v;var nv=same?'undo':v;CALLS[d3]={o:nv,t:Date.now(),by:nm2,n:(CALLS[d3]&&CALLS[d3].n)||''};postCall('call',{phone:d3,person:pn,outcome:nv,agent:nm2});var y=window.scrollY;render();window.scrollTo(0,y)}
 });
 $('list').addEventListener('change',function(ev){var n=ev.target.closest('input.cn');if(!n)return;var d=n.getAttribute('data-d');if(CALLS[d])CALLS[d].n=n.value;postCall('call-note',{phone:d,note:n.value})});
 document.querySelectorAll('.ctl button').forEach(function(b){b.onclick=function(){filter=b.getAttribute('data-f');document.querySelectorAll('.ctl button').forEach(function(x){x.classList.toggle('on',x===b)});render()}});
