@@ -59,7 +59,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
   <div class="upd" id="cc" style="font-weight:700;color:var(--gold)"></div>
   <div id="svsum" class="upd" style="margin:0 0 10px"></div>
   <details id="dg" class="upd" style="margin:0 0 10px;display:none"><summary><b>Daily report</b> <span id="dgat"></span></summary><pre id="dgtx" style="white-space:pre-wrap;font:inherit;margin:8px 0 0"></pre></details>
-  <div class="ctl"><button data-f="all" class="on">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="nc">Not called <span id="c_nc"></span></button><button data-f="cb">Call back <span id="c_cb"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button></div>
+  <div class="ctl"><button data-f="all">All <span id="c_all"></span></button><button data-f="today">Today <span id="c_today"></span></button><button data-f="nc" class="on">To call <span id="c_nc"></span></button><button data-f="cb">Call back <span id="c_cb"></span></button><button data-f="ns">Not signed in <span id="c_ns"></span></button></div>
   <div id="err"></div>
   <div id="list"></div>
   <div style="margin:18px 0 6px;text-align:center"><button id="cplink" type="button" style="background:transparent;border:1px solid var(--line);color:var(--txt);border-radius:12px;padding:10px 14px;font-size:14px">Copy private link for another phone</button><div class="upd" id="cpmsg" style="margin-top:6px"></div></div>
@@ -67,7 +67,7 @@ button{font:inherit;font-weight:700;padding:14px;border-radius:12px;border:0;bac
 </div>
 <script>
 (function(){
-var LS='kb-live-key',KEYS='kb-live-seen',key='',seen=0,filter='all',data=null;
+var LS='kb-live-key',KEYS='kb-live-seen',key='',seen=0,filter='nc',data=null;
 var INV=(function(){try{return JSON.parse(localStorage.getItem('kb-live-inv')||'[]')}catch(e){return[]}})();
 var JOIN='https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo';
 function inviteText(name){
@@ -79,6 +79,7 @@ function postCall(action,obj){return fetch('/api/live?action='+action,{method:'P
 function whoAmI(){if(AGENT)return AGENT;var n=(window.prompt('Your first name (for the call log):')||'').trim().slice(0,40);if(n){AGENT=n;try{localStorage.setItem('kb-live-agent',n)}catch(e){}}return AGENT}
 var OUT=[['spoke','Spoke'],['none','No answer'],['back','Call back'],['no','Not interested']];
 function hhmm(t){return new Date(t).toLocaleString('en-ZA',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}
+function needsCall(p){var d=digits(p.phone),c=CALLS[d];return !!d&&(!c||c.o==='undo')&&!parseStory(p.story).noMkt&&(!p.signedIn||!p.push)}
 function callStatus(c){if(!c||c.o==='undo')return 'Not called yet';var l=(OUT.filter(function(x){return x[0]===c.o})[0]||[0,'Calling'])[1];return l+' \u00b7 '+hhmm(c.t)+(c.by?' \u00b7 '+c.by:'')}
 function callHtml(p,d){var c=CALLS[d],nm=parseStory(p.story).noMkt;
  return '<a class="call" data-d="'+d+'" data-n="'+esc(p.name)+'" href="tel:+'+d+'">&#128222; Call '+esc(p.phone)+'</a>'
@@ -118,14 +119,14 @@ function render(){
   $('upd').textContent='Updates every 30 seconds · last checked '+new Date(data.updated).toLocaleTimeString('en-ZA',{hour:'2-digit',minute:'2-digit'});
   (function(){var sv=ps.filter(function(p){return p.survey}),c=function(v){return sv.filter(function(p){return p.survey.cost===v}).length};$('svsum').innerHTML=sv.length?'Questions answered: <b>'+sv.length+'</b> · Can afford now: <b>'+c('Yes, now')+'</b> · Within a month: <b>'+c('Within a month')+'</b> · Not sure: <b>'+c('Not sure')+'</b> · No: <b>'+c('No')+'</b>':''})();
   $('c_all').textContent=ps.length;$('c_today').textContent=ps.filter(function(p){return isToday(p.added)}).length;
-  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(function(p){return digits(p.phone)&&(!CALLS[digits(p.phone)]||CALLS[digits(p.phone)].o==='undo')}).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
-  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?(digits(p.phone)&&(!CALLS[digits(p.phone)]||CALLS[digits(p.phone)].o==='undo')):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
+  $('c_ns').textContent=ps.filter(function(p){return (p.msg==='sent'||p.msg==='sms')&&!p.signedIn}).length;$('c_nc').textContent=ps.filter(needsCall).length;$('c_cb').textContent=ps.filter(function(p){var c=CALLS[digits(p.phone)];return c&&c.o==='back'}).length;
+  var shown=ps.filter(function(p){return filter==='today'?isToday(p.added):filter==='new'?new Date(p.added).getTime()>seen:filter==='ns'?((p.msg==='sent'||p.msg==='sms')&&!p.signedIn):filter==='nc'?needsCall(p):filter==='cb'?(CALLS[digits(p.phone)]&&CALLS[digits(p.phone)].o==='back'):true});
   $('list').innerHTML=shown.length?shown.map(function(p){
     var isNew=new Date(p.added).getTime()>seen,d=digits(p.phone),where=[p.town,p.province].filter(Boolean).join(', ');
     return '<div class="p'+(isNew?' new':'')+'"><div class="row"><div class="n">'+esc(p.name)+(isNew?'<span class="badge">NEW</span>':'')+'</div><div class="t">'+esc(ago(p.added))+'</div></div>'
     +'<div class="w">'+(p.msg?'<b>'+statusLabel(p)+'</b> · '+(p.signedIn?'<b style="color:#7fd49a">signed in</b>':'not signed in')+'<br>':'')+esc(where||'Location not given')+(p.source?' · via '+esc(p.source):'')+'</div>'
     +(p.survey?'<div class="tgs"><span class="tg gd">Can afford: '+esc(p.survey.cost||'-')+'</span><span class="tg">Data: '+esc(p.survey.data||'-')+'</span><span class="tg">Time: '+esc(p.survey.time||'-')+'</span><span class="tg">Reach: '+esc(p.survey.reach||'-')+'</span></div>'+(p.survey.need?'<div class="s">Needs: “'+esc(p.survey.need)+'”</div>':''):'')
-    +(function(){var q=parseStory(p.story),tg=[q.situation,q.gender].filter(Boolean).map(function(x){return '<span class="tg">'+esc(x)+'</span>'});if(q.noMkt)tg.push('<span class="tg warn">No marketing consent</span>');
+    +(function(){var q=parseStory(p.story),tg=[q.situation,q.gender].filter(Boolean).map(function(x){return '<span class="tg">'+esc(x)+'</span>'});if(q.noMkt)tg.push('<span class="tg warn">No marketing consent</span>');if(p.signedIn&&!p.push)tg.push('<span class="tg warn">In the app, notifications off</span>');
       return (tg.length?'<div class="tgs">'+tg.join('')+'</div>':'')+(q.why?'<div class="s">“'+esc(q.why)+'”</div>':'')})()
     +(d?callHtml(p,d):'')+'</div>'
   }).join(''):'<div class="upd">Nothing here yet.</div>';
