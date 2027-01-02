@@ -160,10 +160,12 @@ textarea.in{min-height:110px;resize:vertical}
  <div class="scroll" id="mscroll">
   <div id="jbar" hidden role="status" aria-live="polite"></div>
   <div id="sbar" class="banner" hidden>Before 6 January: answer 8 quick questions so Lerato can make sure the programme fits you. <button class="lnk" id="sopen" type="button" style="color:var(--gold2)">Answer now</button></div>
+  <div id="wbar" class="banner" hidden>Join the Kasi Boardroom WhatsApp community. You will get a reminder when something new is in the app. <a href="https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo" target="_blank" rel="noopener" style="color:var(--gold2)">Join</a> <button class="lnk" id="wbx" type="button" style="color:var(--muted)">Not now</button></div>
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_library" hidden><div id="m_lib"></div></div>
   <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
+   <div class="card"><h3>WhatsApp community</h3><p class="muted small" style="margin:0 0 10px">Join everyone on WhatsApp. New videos and updates from Lerato are announced there, and each one links back here.</p><a class="btn sm" href="https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo" target="_blank" rel="noopener">Join the WhatsApp community</a></div>
    <div class="card" id="icard" hidden><h3>Install the app</h3><p class="muted small" id="imsg" style="margin:0 0 10px"></p><button class="btn sm" id="ibtn" type="button">Show me how</button></div>
    <div class="card" id="ncard"><h3>Notifications</h3><p class="muted small" id="nmsg" style="margin:0 0 10px">Get an alert when Lerato posts, even when the app is closed.</p>
     <button class="btn sm" id="non" type="button">Turn on notifications</button><button class="btn sm ghost" id="nwhy" type="button" hidden>Why can't I turn this on?</button>
@@ -272,6 +274,7 @@ function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml();
    if(b.hasAttribute('data-ld')){if(b.getAttribute('data-c')!=='1'){b.setAttribute('data-c','1');b.textContent='Tap again to delete';return}api('lib-delete',{id:b.getAttribute('data-ld')}).then(function(){loadLib()});return}
    if(!b.hasAttribute('data-lc'))return;var t=libShareText(libAll()[+b.getAttribute('data-lc')]);var done=function(){b.textContent='Copied. Paste into WhatsApp';setTimeout(function(){b.textContent='Copy WhatsApp message'},2500)};
    if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(done).catch(function(){b.textContent='Copy failed'});else b.textContent='Copy failed'}}}
+(function(){var w=$('wbar'),x=$('wbx');if(!w)return;var gone=false;try{gone=localStorage.getItem('kb-wbar')==='1'}catch(e){}w.hidden=gone;if(x)x.onclick=function(){w.hidden=true;try{localStorage.setItem('kb-wbar','1')}catch(e){}}})();
 function loadLib(){return api('library').then(function(r){if(r.ok&&r.j.items){LIBX=r.j.items;renderLib()}}).catch(function(){})}
 function libDur(file){return new Promise(function(res){var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;function fin(x){if(done)return;done=true;URL.revokeObjectURL(u);res(x)}v.preload='metadata';v.onloadedmetadata=function(){var d=Math.round(v.duration||0);fin(d?Math.floor(d/60)+':'+('0'+d%60).slice(-2):'')};v.onerror=function(){fin('')};setTimeout(function(){fin('')},5000);v.src=u})}
 function libUploadInit(){var go=$('lgo');if(!go)return;go.onclick=function(){var f=$('lf').files[0],t=$('lt').value.trim(),e=$('le'),pr=$('lp');e.textContent='';

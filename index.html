@@ -577,6 +577,7 @@ function finish(){sent=true;try{localStorage.removeItem(KEY);}catch(e){}
  +'<div class="row"><a class="btn" href="https://kasi-boardroom.vercel.app/app/" id="toapp" rel="noopener">Open the Kasi Boardroom app</a></div>'
  +(inapp?'<p class="hint" style="margin-top:10px">If the app does not open properly, tap the three dots or the share icon and choose <b>Open in browser</b> (Safari or Chrome).</p>':'')
  +'<p class="hint" style="margin-top:18px">On iPhone: after it opens, tap the Share icon, then <b>Add to Home Screen</b>.</p>'
+ +'<p class="hint" style="margin-top:18px">Join everyone on WhatsApp for reminders when something new is in the app:</p><div class="row"><a class="btn ghost" id="tocomm" target="_blank" rel="noopener" href="https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo">Join the WhatsApp community</a></div>'
  +'<p class="hint" style="margin-top:18px">Also chat to Lerato on WhatsApp:</p><div class="row"><a class="btn ghost" id="tobot" target="_blank" rel="noopener" href="https://wa.me/27620340837?text=Hi+Lerato+I+joined+Kasi+Boardroom">Chat to Lerato on WhatsApp</a></div>'
  +'<p>Your application is in. We will contact you on WhatsApp. Applying does not guarantee selection, and we read every application.</p><p class="hint" style="margin-top:22px;font-size:13px">Optional: <a href="https://wa.me/?text='+encodeURIComponent(share)+'" target="_blank" rel="noopener" style="color:var(--muted);text-decoration:underline">share with friends</a></p><div id="race"></div></div>';
  (function(){var old=document.getElementById('appask');if(old)old.remove();
