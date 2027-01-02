@@ -339,10 +339,37 @@ module.exports = async (req, res) => {
       const DAY = `(date_trunc('day', now() AT TIME ZONE 'Africa/Johannesburg') AT TIME ZONE 'Africa/Johannesburg')`;
       const cnt = async function (where) { const r = await db.query(`SELECT COUNT(*) FILTER (WHERE outcome = '')::int AS dialed, COUNT(*) FILTER (WHERE outcome = 'spoke')::int AS spoke, COUNT(*) FILTER (WHERE outcome = 'none')::int AS none, COUNT(*) FILTER (WHERE outcome = 'back')::int AS back, COUNT(*) FILTER (WHERE outcome = 'no')::int AS no FROM kb_calls ${where}`); return r[0]; };
       const today = await cnt(`WHERE created_at >= ${DAY}`), total = await cnt('');
-      const agents = await db.query(`SELECT COALESCE(NULLIF(agent, ''), 'Unnamed') AS agent, COUNT(*) FILTER (WHERE outcome = '')::int AS dialed, COUNT(*) FILTER (WHERE outcome = 'spoke')::int AS spoke, MAX(created_at) AS last FROM kb_calls WHERE created_at >= ${DAY} GROUP BY 1 ORDER BY 2 DESC`);
-      const recent = await db.query(`SELECT person, phone, outcome, note, agent, created_at FROM kb_calls WHERE outcome <> '' AND outcome <> 'undo' ORDER BY id DESC LIMIT 40`);
       const reached = (await db.query(`SELECT COUNT(*)::int AS n FROM (SELECT DISTINCT ON (phone) phone, outcome FROM kb_calls ORDER BY phone, id DESC) x WHERE outcome = 'spoke'`))[0].n;
-      return res.status(200).json({ ok: true, today, total, reached, agents: agents.map(function (a) { return { agent: a.agent, dialed: a.dialed, spoke: a.spoke, last: a.last }; }), recent: recent.map(function (r) { return { person: r.person, tail: String(r.phone).slice(-4), outcome: r.outcome, note: r.note, agent: r.agent || 'Unnamed', at: r.created_at }; }) });
+      // Results check: people marked "Spoke" who signed in / turned on notifications after that call
+      const rc = (await db.query(`SELECT COUNT(*)::int AS spoke,
+          COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM kb_joined j WHERE j.phone = right(x.phone, 9) AND j.joined_at > x.created_at))::int AS joined,
+          COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM kb_push p WHERE p.phone = right(x.phone, 9) AND p.mode <> 'off' AND p.created_at > x.created_at))::int AS notif
+        FROM (SELECT DISTINCT ON (phone) phone, created_at FROM kb_calls WHERE outcome = 'spoke' ORDER BY phone, id DESC) x`))[0];
+      // Call length and warning flags, worked out in code from the last 3 days of rows
+      const rows = await db.query(`SELECT id, phone, person, outcome, note, agent, created_at FROM kb_calls WHERE created_at > now() - interval '3 days' ORDER BY id ASC LIMIT 5000`);
+      const lastDial = {}, agg = {}, out = [];
+      const todayStart = (await db.query(`SELECT ${DAY} AS d`))[0].d.getTime();
+      rows.forEach(function (r) {
+        const t = new Date(r.created_at).getTime(), ag = r.agent || 'Unnamed';
+        const a = agg[ag] || (agg[ag] = { agent: ag, dialed: 0, spoke: 0, fast: 0, spokeSecs: 0, spokeN: 0, times: [], last: 0 });
+        if (r.outcome === '') { lastDial[r.phone] = t; if (t >= todayStart) { a.dialed++; a.times.push(t); } if (t > a.last) a.last = t; return; }
+        if (r.outcome === 'undo') return;
+        const dt = lastDial[r.phone], secs = dt && t - dt < 2 * 3600 * 1000 ? Math.round((t - dt) / 1000) : null;
+        const flags = [];
+        if (secs === null) flags.push('No call was started first');
+        else if ((r.outcome === 'spoke' || r.outcome === 'back') && secs < 15) flags.push('Result logged ' + secs + 's after dialling');
+        if (t >= todayStart) { if (r.outcome === 'spoke') { a.spoke++; if (secs !== null) { a.spokeSecs += secs; a.spokeN++; } if (secs !== null && secs < 15) a.fast++; } if (t > a.last) a.last = t; }
+        out.push({ person: r.person, tail: String(r.phone).slice(-4), outcome: r.outcome, note: r.note, agent: ag, at: r.created_at, secs: secs, flags: flags });
+      });
+      const agents = Object.keys(agg).map(function (k) {
+        const a = agg[k], flags = []; if (!a.dialed && !a.spoke) return null;
+        let peak = 0; a.times.sort(function (x, y) { return x - y; }); for (let i = 0, j = 0; i < a.times.length; i++) { while (a.times[i] - a.times[j] > 3600 * 1000) j++; peak = Math.max(peak, i - j + 1); }
+        if (peak > 40) flags.push(peak + ' calls in one hour is faster than anyone can phone');
+        if (a.fast >= 3) flags.push(a.fast + ' "Spoke" results logged within 15 seconds');
+        if (a.spoke > a.dialed) flags.push('More results than calls started');
+        return { agent: a.agent, dialed: a.dialed, spoke: a.spoke, avgSpokeSecs: a.spokeN ? Math.round(a.spokeSecs / a.spokeN) : null, peakHour: peak, flags: flags, last: a.last ? new Date(a.last) : null };
+      }).filter(Boolean).sort(function (x, y) { return y.dialed - x.dialed; });
+      return res.status(200).json({ ok: true, today, total, reached, results: rc, agents, recent: out.slice(-40).reverse() });
     }
     if (action === 'lib-upload-token') {
       if (!process.env.BLOB_READ_WRITE_TOKEN) return res.status(503).json({ error: 'Video storage is not connected yet.' });
