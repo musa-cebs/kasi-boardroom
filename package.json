@@ -4,6 +4,6 @@
   "dependencies": {
     "@vercel/functions": "^4.0.8",
     "pg": "^8.13.1",
-    "web-push": "^4.0.0"
+    "web-push": "3.6.7"
   }
 }
