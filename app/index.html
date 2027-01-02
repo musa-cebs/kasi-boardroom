@@ -80,7 +80,25 @@ textarea.in{min-height:110px;resize:vertical}
 .picker button{font-size:24px;min-width:44px;min-height:44px;background:var(--panel);border:1px solid var(--line);border-radius:12px;cursor:pointer}
 .day{text-align:center;margin:4px 0 12px}.day span{background:var(--panel);border:1px solid var(--line);color:var(--muted);font-size:12px;padding:3px 10px;border-radius:999px}
 .empty{text-align:center;color:var(--muted);padding:40px 16px}
-.lib{margin:0 0 16px}.lib h4{margin:10px 0 2px;font-size:16px}.lib p{margin:0 0 8px}.lib video{display:block;width:100%;max-height:68vh;border-radius:12px;background:#000}.lib .meta2{color:var(--muted);font-size:13px}
+.lib h4{margin:0}
+.lhead{margin:2px 2px 14px}.lhead h2{margin:0 0 4px;font-size:22px;font-family:var(--disp);color:var(--gold2)}.lhead p{margin:0;color:var(--muted);font-size:14px}
+.lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
+.lc{display:block;width:100%;padding:0;text-align:left;color:inherit;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer}
+.lc:hover,.lc:focus-visible{border-color:var(--gold);outline:0}
+.lt{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,#2a1f08,#0e0b07);overflow:hidden}
+.lt img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 40%}
+.lt .pl{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:linear-gradient(to top,rgba(0,0,0,.45),rgba(0,0,0,0) 55%)}
+.lt .pl i{width:54px;height:54px;border-radius:50%;background:rgba(0,0,0,.62);border:2px solid var(--gold2);display:flex;align-items:center;justify-content:center;color:var(--gold2);font-style:normal;font-size:22px;padding-left:4px}
+.lt .du{position:absolute;right:8px;bottom:8px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-weight:600;padding:2px 7px;border-radius:6px}
+.lt .nw{position:absolute;left:8px;top:8px;background:var(--gold);color:var(--dark);font-weight:800;font-size:11px;letter-spacing:.04em;padding:3px 9px;border-radius:999px}
+.lb{padding:12px 14px 14px}.lb h4{font-size:16px;margin:0 0 4px}.lb p{margin:0;color:var(--muted);font-size:13px;line-height:1.4}
+.lrow{display:flex;gap:12px;align-items:center;margin:0 0 14px}.lrow .lt{flex:0 0 112px;border-radius:10px}.lrow .lt .pl i{width:34px;height:34px;font-size:14px}.lrow .lt .du{font-size:10px;right:4px;bottom:4px}.lrow .bd{min-width:0;flex:1}
+#lmod{position:fixed;inset:0;z-index:200;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:16px}
+#lmod[hidden]{display:none}
+#lmod video{display:block;max-width:100%;max-height:78vh;border-radius:12px;background:#000}
+#lmod .mt{color:var(--ink);text-align:center;margin-top:12px;max-width:640px}#lmod .mt b{display:block;font-size:17px}#lmod .mt span{color:var(--muted);font-size:14px}
+#lmod .mx{position:absolute;top:max(12px,env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:#17120a;color:var(--ink);font-size:22px;cursor:pointer}
+
 .card{background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
 .card h3{margin:0 0 8px;font-size:15px;color:var(--gold2)}
 .tile{display:flex;align-items:center;gap:12px;min-height:60px;padding:12px 14px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;margin:0 0 10px;color:var(--ink);text-decoration:none;font-weight:600}
@@ -163,6 +181,7 @@ textarea.in{min-height:110px;resize:vertical}
   <div id="wbar" class="banner" hidden>Join the Kasi Boardroom WhatsApp community. You will get a reminder when something new is in the app. <a href="https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo" target="_blank" rel="noopener" style="color:var(--gold2)">Join</a> <button class="lnk" id="wbx" type="button" style="color:var(--muted)">Not now</button></div>
   <div id="nbar" class="banner" hidden>Get alerts when Lerato posts. <button class="lnk" id="nbtn" type="button" style="color:var(--gold2)">Turn on notifications</button></div><div id="m_com"><div class="sk"></div><div class="sk" style="height:70px"></div><div class="sk"></div></div>
   <div id="m_library" hidden><div id="m_lib"></div></div>
+  <div id="lmod" hidden role="dialog" aria-modal="true" aria-label="Video player"><button class="mx" id="lmx" type="button" aria-label="Close video">&times;</button><video id="lmv" controls playsinline></video><div class="mt"><b id="lmt"></b><span id="lmd"></span></div></div>
   <div id="m_chat" hidden><div id="cmsgs"></div></div>
   <div id="m_me" hidden>
    <div class="card"><h3>WhatsApp community</h3><p class="muted small" style="margin:0 0 10px">Join everyone on WhatsApp. New videos and updates from Lerato are announced there, and each one links back here.</p><a class="btn sm" href="https://chat.whatsapp.com/H9ZZrjcOflV1JKDPX47DDo" target="_blank" rel="noopener">Join the WhatsApp community</a></div>
@@ -266,10 +285,16 @@ window.addEventListener('hashchange',function(){if(MODE==='member')goTab(locatio
 var LIB0=[{id:0,title:'A message from Lerato',desc:'Start here. A short word from Lerato to everyone in Kasi Boardroom.',src:'/app/library/welcome.mp4',poster:'/app/library/welcome.jpg',len:'0:49'}],LIBX=[];
 var APPURL='https://kasi-boardroom.vercel.app/app/#library';
 function libAll(){return LIB0.concat(LIBX)}
-function libHtml(){return libAll().map(function(v){return '<div class="card lib"><video controls playsinline preload="metadata"'+(v.poster?' poster="'+v.poster+'"':'')+' src="'+v.src+(v.poster?'':'#t=0.1')+'"></video><h4>'+esc(v.title)+'</h4><p class="meta2">'+esc(v.len||'')+'</p><p class="small muted">'+esc(v.desc||'')+'</p></div>'}).join('')}
+function isNew(v){return v.at&&(Date.now()-new Date(v.at).getTime())<7*864e5}
+function libThumb(v,badge){return '<div class="lt">'+(v.poster?'<img src="'+v.poster+'" alt="" loading="lazy">':'')+'<div class="pl"><i>&#9654;</i></div>'+(v.len?'<span class="du">'+esc(v.len)+'</span>':'')+(badge?'<span class="nw">'+badge+'</span>':'')+'</div>'}
+function libHtml(){var a=libAll();return '<div class="lhead"><h2>Library</h2><p>Training videos from Lerato. Tap a video to watch.</p></div><div class="lgrid">'+a.map(function(v,i){return '<button class="lc" type="button" data-lp="'+i+'" aria-label="Play '+esc(v.title)+'">'+libThumb(v,v.id===0?'START HERE':isNew(v)?'NEW':'')+'<div class="lb"><h4>'+esc(v.title)+'</h4>'+(v.desc?'<p>'+esc(v.desc)+'</p>':'')+'</div></button>'}).join('')+'</div>'}
+function libPlay(i){var v=libAll()[i];if(!v)return;$('lmt').textContent=v.title;$('lmd').textContent=v.desc||'';var pv=$('lmv');pv.poster=v.poster||'';pv.src=v.src;$('lmod').hidden=false;document.body.style.overflow='hidden';var pp=pv.play();if(pp&&pp.catch)pp.catch(function(){})}
+function libClose(){var pv=$('lmv');try{pv.pause()}catch(e){}pv.removeAttribute('src');try{pv.load()}catch(e){}$('lmod').hidden=true;document.body.style.overflow=''}
+document.addEventListener('click',function(ev){var b=ev.target.closest&&ev.target.closest('[data-lp]');if(b){libPlay(+b.getAttribute('data-lp'));return}if(ev.target.id==='lmx'||ev.target.id==='lmod')libClose()});
+document.addEventListener('keydown',function(ev){if(ev.key==='Escape'&&$('lmod')&&!$('lmod').hidden)libClose()});
 function libShareText(v){return 'NEW IN THE APP: '+v.title+'\n'+(v.desc?v.desc+'\n':'')+'Watch it here: '+APPURL+'\nSign in with the number you registered.'}
 function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml();
- var st=$('s_lib');if(st){var all=libAll();st.innerHTML=all.map(function(v,i){return '<div style="margin:0 0 12px"><b>'+esc(v.title)+'</b> <span class="muted small">'+esc(v.len||'')+'</span><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-lc="'+i+'" type="button">Copy WhatsApp message</button><a class="btn sm ghost" href="'+v.src+'" target="_blank" rel="noopener">Watch</a>'+(v.id?'<button class="btn sm ghost" data-ld="'+v.id+'" type="button">Delete</button>':'')+'</div></div>'}).join('');
+ var st=$('s_lib');if(st){var all=libAll();st.innerHTML=all.map(function(v,i){return '<div class="lrow"><button class="lc" type="button" data-lp="'+i+'" style="flex:0 0 112px;width:112px;border-radius:10px" aria-label="Play '+esc(v.title)+'">'+libThumb(v,'')+'</button><div class="bd"><b>'+esc(v.title)+'</b><div style="margin-top:6px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-lc="'+i+'" type="button">Copy WhatsApp message</button>'+(v.id?'<button class="btn sm ghost" data-ld="'+v.id+'" type="button">Delete</button>':'')+'</div></div></div>'}).join('');
   st.onclick=function(ev){var b=ev.target.closest('button');if(!b)return;
    if(b.hasAttribute('data-ld')){if(b.getAttribute('data-c')!=='1'){b.setAttribute('data-c','1');b.textContent='Tap again to delete';return}api('lib-delete',{id:b.getAttribute('data-ld')}).then(function(){loadLib()});return}
    if(!b.hasAttribute('data-lc'))return;var t=libShareText(libAll()[+b.getAttribute('data-lc')]);var done=function(){b.textContent='Copied. Paste into WhatsApp';setTimeout(function(){b.textContent='Copy WhatsApp message'},2500)};
@@ -277,12 +302,13 @@ function renderLib(){var m=$('m_lib');if(m)m.innerHTML=libHtml();
 (function(){var w=$('wbar'),x=$('wbx');if(!w)return;var gone=false;try{gone=localStorage.getItem('kb-wbar')==='1'}catch(e){}w.hidden=gone;if(x)x.onclick=function(){w.hidden=true;try{localStorage.setItem('kb-wbar','1')}catch(e){}}})();
 function loadLib(){return api('library').then(function(r){if(r.ok&&r.j.items){LIBX=r.j.items;renderLib()}}).catch(function(){})}
 function libDur(file){return new Promise(function(res){var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;function fin(x){if(done)return;done=true;URL.revokeObjectURL(u);res(x)}v.preload='metadata';v.onloadedmetadata=function(){var d=Math.round(v.duration||0);fin(d?Math.floor(d/60)+':'+('0'+d%60).slice(-2):'')};v.onerror=function(){fin('')};setTimeout(function(){fin('')},5000);v.src=u})}
+function libPoster(file){return new Promise(function(res){var v=document.createElement('video'),u=URL.createObjectURL(file),done=false;function fin(x){if(done)return;done=true;URL.revokeObjectURL(u);res(x)}v.muted=true;v.playsInline=true;v.preload='auto';v.onloadedmetadata=function(){try{v.currentTime=Math.min(1,(v.duration||2)*0.1)}catch(e){fin('')}};v.onseeked=function(){try{var w=v.videoWidth,h=v.videoHeight;if(!w||!h)return fin('');var sc=Math.min(1,480/w,854/h),c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);c.getContext('2d').drawImage(v,0,0,c.width,c.height);var d=c.toDataURL('image/jpeg',.72);fin(d.length<150000?d:'')}catch(e){fin('')}};v.onerror=function(){fin('')};setTimeout(function(){fin('')},8000);v.src=u})}
 function libUploadInit(){var go=$('lgo');if(!go)return;go.onclick=function(){var f=$('lf').files[0],t=$('lt').value.trim(),e=$('le'),pr=$('lp');e.textContent='';
  if(!t)return e.textContent='Give the video a title.';if(!f)return e.textContent='Choose a video first.';if(f.size>500*1024*1024)return e.textContent='The video must be under 500 MB.';
  go.disabled=true;pr.textContent='Getting ready...';
  var load=window.KBBlob?Promise.resolve():new Promise(function(ok,no){var sc=document.createElement('script');sc.src='/app/vendor/blob-client.js';sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
- Promise.all([api('lib-upload-token',{name:f.name,size:f.size,type:f.type||'video/mp4'}),load,libDur(f)]).then(function(x){var r=x[0],len=x[2];if(!r.ok)throw new Error(r.j&&r.j.error||'Could not start the upload.');
-  return window.KBBlob.put(r.j.pathname,f,{access:'public',token:r.j.clientToken,multipart:f.size>15*1024*1024,contentType:f.type||'video/mp4',onUploadProgress:function(p){pr.textContent='Uploading '+Math.round(p.percentage)+'%. Keep this screen open.'}}).then(function(b){pr.textContent='Saving...';return api('lib-add',{title:t,desc:$('ld').value.trim(),url:b.url,len:len})})})
+ Promise.all([api('lib-upload-token',{name:f.name,size:f.size,type:f.type||'video/mp4'}),load,libDur(f),libPoster(f)]).then(function(x){var r=x[0],len=x[2],poster=x[3];if(!r.ok)throw new Error(r.j&&r.j.error||'Could not start the upload.');
+  return window.KBBlob.put(r.j.pathname,f,{access:'public',token:r.j.clientToken,multipart:f.size>15*1024*1024,contentType:f.type||'video/mp4',onUploadProgress:function(p){pr.textContent='Uploading '+Math.round(p.percentage)+'%. Keep this screen open.'}}).then(function(b){pr.textContent='Saving...';return api('lib-add',{title:t,desc:$('ld').value.trim(),url:b.url,len:len,poster:poster})})})
  .then(function(r){if(!r.ok)throw new Error(r.j&&r.j.error||'Could not save the video.');$('lt').value='';$('ld').value='';$('lf').value='';pr.textContent='Done. The video is in the Library.';go.disabled=false;loadLib()})
  .catch(function(x){pr.textContent='';e.textContent=(x&&x.message)||'The upload failed. Check your connection and try again.';go.disabled=false})}}
 renderLib();libUploadInit();

@@ -245,8 +245,8 @@ module.exports = async (req, res) => {
     }
 
     if (action === 'library') {
-      const rows = await db.query(`SELECT id, title, descr, url, len, created_at FROM kb_library ORDER BY id DESC LIMIT 100`);
-      return res.status(200).json({ ok: true, items: rows.map(function (r) { return { id: r.id, title: r.title, desc: r.descr, src: r.url, len: r.len, at: r.created_at }; }) });
+      const rows = await db.query(`SELECT id, title, descr, url, len, poster, created_at FROM kb_library ORDER BY id DESC LIMIT 100`);
+      return res.status(200).json({ ok: true, items: rows.map(function (r) { return { id: r.id, title: r.title, desc: r.descr, src: r.url, len: r.len, poster: r.poster || '', at: r.created_at }; }) });
     }
 
     if (action === 'chat' || action === 'chat-send') {
@@ -348,9 +348,10 @@ module.exports = async (req, res) => {
     if (action === 'lib-add') {
       const title = String(body.title || '').trim().slice(0, 120), desc = String(body.desc || '').trim().slice(0, 500);
       const url = String(body.url || ''), len = String(body.len || '').slice(0, 12);
+      const poster = /^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(String(body.poster || '')) && String(body.poster).length < 160000 ? String(body.poster) : '';
       if (!title) return res.status(400).json({ error: 'Give the video a title.' });
       if (!/^https:\/\/[a-z0-9-]+\.public\.blob\.vercel-storage\.com\//i.test(url)) return res.status(400).json({ error: 'That video link is not valid.' });
-      const r = await db.query(`INSERT INTO kb_library (title, descr, url, len, added_by) VALUES ($1, $2, $3, $4, $5) RETURNING id`, [title, desc, url, len, staff]);
+      const r = await db.query(`INSERT INTO kb_library (title, descr, url, len, added_by, poster) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, [title, desc, url, len, staff, poster]);
       return res.status(200).json({ ok: true, id: r[0].id });
     }
     if (action === 'lib-delete') {
