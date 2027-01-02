@@ -85,6 +85,14 @@ textarea.in{min-height:110px;resize:vertical}
 .fv{display:flex;gap:12px;align-items:center;width:100%;margin:0 0 12px;padding:10px;text-align:left;color:inherit;font:inherit;background:linear-gradient(135deg,#2a1f08,#17120a);border:1px solid var(--gold);border-radius:16px;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.6)}
 .fv .lt{flex:0 0 96px;border-radius:10px}.fv .lt .pl i{width:34px;height:34px;font-size:14px}.fv .lt .du{font-size:10px;right:4px;bottom:4px}
 .fv .bd{min-width:0;flex:1}.fv .k{display:block;color:var(--gold2);font-size:11px;font-weight:800;letter-spacing:.08em}.fv b{display:block;font-size:16px;margin:2px 0}.fv .s{color:var(--muted);font-size:13px}
+.shead{margin:4px 2px 14px}.shead h1{margin:0;font-size:26px;font-family:var(--disp);color:var(--gold2)}.shead p{margin:4px 0 0;color:var(--muted);font-size:14px}
+.qgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:0 0 14px}
+.qgrid .tile{flex-direction:column;justify-content:center;text-align:center;gap:6px;min-height:92px;margin:0;width:100%;font:inherit;font-weight:600;font-size:14px;cursor:pointer}
+.qgrid .tile span{font-size:26px}
+.fvh{display:block;width:100%;padding:0;margin:0 0 14px;text-align:left;color:inherit;font:inherit;background:var(--panel);border:1px solid var(--gold);border-radius:18px;overflow:hidden;cursor:pointer;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+.fvh .lt{aspect-ratio:16/10;border-radius:0}.fvh .lt .pl i{width:68px;height:68px;font-size:28px}
+.fvh .lb{padding:14px 16px 16px}.fvh .k{display:block;color:var(--gold2);font-size:11px;font-weight:800;letter-spacing:.08em}.fvh b{display:block;font-size:19px;margin:3px 0 4px}.fvh .s{color:var(--muted);font-size:14px}
+@media(min-width:700px){.qgrid{grid-template-columns:repeat(3,1fr)}}
 .lhead{margin:2px 2px 14px}.lhead h2{margin:0 0 4px;font-size:22px;font-family:var(--disp);color:var(--gold2)}.lhead p{margin:0;color:var(--muted);font-size:14px}
 .lgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px}
 .lc{display:block;width:100%;padding:0;text-align:left;color:inherit;font:inherit;background:var(--panel);border:1px solid var(--line);border-radius:16px;overflow:hidden;cursor:pointer}
@@ -211,11 +219,18 @@ textarea.in{min-height:110px;resize:vertical}
 <div id="sapp" class="view" hidden>
  <div class="top"><img src="/app/icon-192.png" alt=""><div><b>Kasi Boardroom</b><small id="srole"></small></div><span class="sp"></span><button class="lnk" id="sout" type="button">Sign out</button></div>
  <div class="scroll">
+  <div class="shead"><h1>Welcome back</h1><p>Your Kasi Boardroom home.</p></div>
   <div id="fvid2" hidden></div>
+  <div class="qgrid">
+   <a class="tile" href="/team/chats/"><span>&#128172;</span><div>Chats</div></a>
+   <a class="tile" href="/team/broadcast/"><span>&#128227;</span><div>Broadcast</div></a>
+   <button class="tile" id="qpost" type="button"><span>&#9997;&#65039;</span><div>Post to Community</div></button>
+   <button class="tile" id="qlib" type="button"><span>&#127916;</span><div>Add a video</div></button>
+   <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office</div></a>
+   <button class="tile" id="pvgo" type="button"><span>&#128241;</span><div>See what members see</div></button>
+  </div>
   <div id="jbar2" class="card" hidden role="status"></div>
   <div class="card" id="tcard" hidden><h3>Team alerts</h3><p class="muted small" id="tmsg" style="margin:0 0 10px">Get a private alert on this phone whenever someone signs in to the app for the first time.</p><button class="btn sm" id="ton" type="button">Turn on team alerts</button></div>
-  <a class="tile" id="boff" href="/team/"><span>&#128202;</span><div>Back office<small>Registrations, people and settings</small></div></a>
-  <button class="tile" id="pvgo" type="button" style="width:100%;text-align:left"><span>&#128241;</span><div>See what members see<small>Preview the member app (read only)</small></div></button>
   <div class="card" id="comcard"><h3>Community</h3>
    <div class="sw" id="rrow" style="margin-top:12px"><span class="small muted">Members can reply (off = reactions only)</span><button id="rwb" type="button">Off</button></div>
    <textarea class="in" id="np" maxlength="2000" placeholder="Write a post for the community..." style="margin-top:12px"></textarea>
@@ -294,7 +309,7 @@ function libAll(){return LIB0.concat(LIBX)}
 function isNew(v){return v.at&&(Date.now()-new Date(v.at).getTime())<7*864e5}
 function libThumb(v,badge){return '<div class="lt">'+(v.poster?'<img src="'+v.poster+'" alt="" loading="lazy">':'')+'<div class="pl"><i>&#9654;</i></div>'+(v.len?'<span class="du">'+esc(v.len)+'</span>':'')+(badge?'<span class="nw">'+badge+'</span>':'')+'</div>'}
 function libHtml(){var a=libAll();return '<div class="lhead"><h2>Library</h2><p>Training videos from Lerato. Tap a video to watch.</p></div><div class="lgrid">'+a.map(function(v,i){return '<button class="lc" type="button" data-lp="'+i+'" aria-label="Play '+esc(v.title)+'">'+libThumb(v,v.id===0?'START HERE':isNew(v)?'NEW':'')+'<div class="lb"><h4>'+esc(v.title)+'</h4>'+(v.desc?'<p>'+esc(v.desc)+'</p>':'')+'</div></button>'}).join('')+'</div>'}
-function fvRender(){var v=LIB0[0];['fvid','fvid2'].forEach(function(id){var f=$(id);if(!f)return;f.hidden=false;f.innerHTML=fvHtml(v)})}
+function fvRender(){var v=LIB0[0];var f=$('fvid');if(f){f.hidden=false;f.innerHTML=fvHtml(v)}var h=$('fvid2');if(h){h.hidden=false;h.innerHTML='<button class="fvh" type="button" data-lp="0" aria-label="Play '+esc(v.title)+'">'+libThumb(v,'')+'<div class="lb"><span class="k">START HERE</span><b>'+esc(v.title)+'</b><span class="s">'+esc(v.desc)+'</span></div></button>'}}
 function fvHtml(v){return '<button class="fv" type="button" data-lp="0" aria-label="Play '+esc(v.title)+'">'+libThumb(v,'')+'<span class="bd"><span class="k">START HERE</span><b>'+esc(v.title)+'</b><span class="s">Tap to watch, '+esc(v.len)+'</span></span></button>'}
 function libPlay(i){var v=libAll()[i];if(!v)return;var md=$('lmod');if(md.parentNode!==document.body)document.body.appendChild(md);$('lmt').textContent=v.title;$('lmd').textContent=v.desc||'';var pv=$('lmv');pv.poster=v.poster||'';pv.src=v.src;$('lmod').hidden=false;document.body.style.overflow='hidden';var pp=pv.play();if(pp&&pp.catch)pp.catch(function(){})}
 function libClose(){var pv=$('lmv');try{pv.pause()}catch(e){}pv.removeAttribute('src');try{pv.load()}catch(e){}$('lmod').hidden=true;document.body.style.overflow=''}
@@ -320,6 +335,7 @@ function libUploadInit(){var go=$('lgo');if(!go)return;go.onclick=function(){var
  .then(function(r){if(!r.ok)throw new Error(r.j&&r.j.error||'Could not save the video.');$('lt').value='';$('ld').value='';$('lf').value='';pr.textContent='Done. The video is in the Library.';go.disabled=false;loadLib()})
  .catch(function(x){pr.textContent='';e.textContent=(x&&x.message)||'The upload failed. Check your connection and try again.';go.disabled=false})}}
 renderLib();fvRender();libUploadInit();
+(function(){function go(id,f){var b=$(id);if(b)b.onclick=function(){var t=$(f);if(t){t.scrollIntoView({behavior:'smooth',block:'start'});if(f==='np')setTimeout(function(){try{t.focus()}catch(e){}},400)}}}go('qpost','np');go('qlib','libcard')})();
 var POSTS=[],EMOJIS=[],SEEN=null,ENABLED=true;
 function linkify(t){return esc(t).replace(/((?:https?:\/\/|www\.)[^\s<]+|(?:[a-z0-9-]+\.)+(?:vercel\.app|co\.za|com|org|net)(?:\/[^\s<]*)?)/gi,function(u){var tail='';var m=u.match(/[.,!?)]+$/);if(m){tail=m[0];u=u.slice(0,-tail.length)}var h=/^https?:/i.test(u)?u:'https://'+u;return '<a href="'+h+'" target="_blank" rel="noopener">'+u+'</a>'+tail})}
 function dayLabel(t){var d=new Date(t),n=new Date(),y=new Date(Date.now()-864e5);if(d.toDateString()===n.toDateString())return 'Today';if(d.toDateString()===y.toDateString())return 'Yesterday';return d.toLocaleDateString([],{weekday:'long',day:'numeric',month:'long'})}
