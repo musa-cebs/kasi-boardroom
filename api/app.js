@@ -69,18 +69,19 @@ async function notifyAll(title, text, exceptPhone) {
   const wp = require('web-push');
   wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY, process.env.VAPID_PRIVATE_KEY);
   const subs = await db.query(`SELECT endpoint, p256dh, auth, mode FROM kb_push WHERE mode <> 'off' AND phone <> $1 AND phone NOT LIKE 'team:%'`, [exceptPhone || '']);
-  let sent = 0, gone = [];
+  let sent = 0, gone = [], codes = {};
   for (let i = 0; i < subs.length; i += 40) {
     await Promise.all(subs.slice(i, i + 40).map(async function (s) {
       try {
         await wp.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } },
           JSON.stringify({ title, body: text.slice(0, 140), quiet: s.mode === 'quiet', url: '/app/' }), { TTL: 86400 });
         sent++;
-      } catch (e) { if (e && (e.statusCode === 404 || e.statusCode === 410)) gone.push(s.endpoint); }
+      } catch (e) { const c = e && e.statusCode || 0; codes[c] = (codes[c] || 0) + 1; if (c === 404 || c === 410) gone.push(s.endpoint); }
     }));
   }
   if (gone.length) await db.query(`DELETE FROM kb_push WHERE endpoint = ANY($1)`, [gone]);
-  return { sent, removed: gone.length };
+  console.log('notifyAll', JSON.stringify({ subs: subs.length, sent, removed: gone.length, failed: codes }));
+  return { sent, removed: gone.length, failed: codes };
 }
 // Private alert to the team (Admin phones that turned alerts on) when someone signs in for the first time.
 async function notifyTeam(title, text) {
@@ -333,6 +334,21 @@ module.exports = async (req, res) => {
       const s = (await db.query(`SELECT count(*) FILTER (WHERE phone NOT LIKE 'team:%')::int AS devices, count(DISTINCT phone) FILTER (WHERE phone NOT LIKE 'team:%')::int AS people, count(*) FILTER (WHERE phone NOT LIKE 'team:%' AND mode = 'off')::int AS muted, count(*) FILTER (WHERE phone LIKE 'team:%')::int AS team FROM kb_push`))[0];
       const mem = (await db.query(`SELECT count(*)::int AS n FROM kb_joined`))[0];
       return res.status(200).json({ ok: true, configured: !!(process.env.VAPID_PUBLIC_KEY && process.env.VAPID_PRIVATE_KEY), devices: s.devices, people: s.people, muted: s.muted, team: s.team, signedIn: mem.n });
+    }
+    if (action === 'push-test') {
+      if (staff !== 'owner') return res.status(403).json({ error: 'Admin only.' });
+      const tail = String(body.phone || '').replace(/\D/g, '').slice(-9);
+      if (tail.length < 9) return res.status(400).json({ error: 'Give a full number.' });
+      const wp = require('web-push');
+      wp.setVapidDetails('https://kasi-boardroom.vercel.app', process.env.VAPID_PUBLIC_KEY || '', process.env.VAPID_PRIVATE_KEY || '');
+      const subs = await db.query(`SELECT endpoint, p256dh, auth FROM kb_push WHERE phone = $1 AND mode <> 'off'`, [tail]);
+      const out = [];
+      for (const x of subs) {
+        let host = ''; try { host = new URL(x.endpoint).host; } catch (e) { /* ignore */ }
+        try { const r = await wp.sendNotification({ endpoint: x.endpoint, keys: { p256dh: x.p256dh, auth: x.auth } }, JSON.stringify({ title: 'Kasi Boardroom', body: 'Test: notifications are working.', url: '/app/' }), { TTL: 600 }); out.push({ host, status: r.statusCode }); }
+        catch (e) { out.push({ host, status: e && e.statusCode || 0, error: String(e && (e.body || e.message) || '').slice(0, 160) }); }
+      }
+      return res.status(200).json({ ok: true, subscriptions: subs.length, results: out });
     }
     if (action === 'post') {
       const text = String(body.body || '').replace(/\r/g, '').trim();
